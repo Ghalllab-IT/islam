@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:islam/core/config/app_branding.dart';
 import 'package:islam/core/storage/settings_provider.dart';
@@ -11,6 +12,7 @@ import 'package:islam/features/prayer_times/presentation/prayer_times_provider.d
 import 'package:islam/features/prayer_times/presentation/widgets/city_picker_sheet.dart';
 import 'package:islam/l10n/app_localizations.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -777,6 +779,98 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     style: TextStyle(fontSize: 12, height: 1.5),
                   ),
                   isThreeLine: true,
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(Icons.email_outlined, color: primary),
+                  title: const Text(
+                    'التواصل والدعم الفني',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(AppBranding.supportEmail),
+                  trailing: const Icon(Icons.copy_rounded, size: 18),
+                  onTap: () async {
+                    await Clipboard.setData(
+                      const ClipboardData(text: AppBranding.supportEmail),
+                    );
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('تم نسخ البريد الإلكتروني للمطوّر'),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(Icons.privacy_tip_outlined, color: primary),
+                  title: const Text(
+                    'سياسة الخصوصية',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'بياناتك تبقى 100% على جهازك بلا إعلانات ولا تتبّع',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {
+                    showModalBottomSheet<void>(
+                      context: context,
+                      useSafeArea: true,
+                      showDragHandle: true,
+                      builder: (ctx) => Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'سياسة الخصوصية — تطبيق ${AppBranding.appNameAr}',
+                              style: TextStyle(
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w700,
+                                color: primary,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              '• لا نجمع أو نرسل أي بيانات شخصية إلى أي خادم خارجي.\n'
+                              '• تُحفظ علامات المصحف والختمة وطاعاتك والسبحة محلياً على جهازك فقط.\n'
+                              '• إذن الموقع (اختياري) يُستخدم محلياً لحساب مواقيت الصلاة والقبلة.\n'
+                              '• التطبيق مجاني 100% وخالٍ تماماً من الإعلانات أو التتبّع.\n'
+                              '• للتواصل: ${AppBranding.supportEmail}',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                height: 1.75,
+                                color: secondaryText,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(Icons.share_rounded, color: primary),
+                  title: const Text(
+                    'مشاركة تطبيق إسلام مع الأصدقاء والعائلة',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'الدالّ على الخير كفاعله — شارك رابط التحميل المباشر',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {
+                    SharePlus.instance.share(
+                      ShareParams(
+                        text: '🕌 تطبيق إسلام — مجاني 100% وبدون إعلانات ويعمل بدون إنترنت:\n'
+                            'مواقيت الصلاة والأذان، المصحف بـ 9 تفاسير، الأذكار وحصن المسلم، السبحة، بوصلة القبلة، المكتبة العلمية، التقويم الهجري، والزكاة.\n\n'
+                            '⬇️ رابط التحميل المباشر للأندرويد:\n${AppBranding.releasesPageUrl}\n\n'
+                            'تطوير: ${AppBranding.developerNameAr}',
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
