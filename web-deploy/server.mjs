@@ -94,7 +94,11 @@ function serveStaticFile(req, res, filePath, isHead) {
     ...SECURITY_HEADERS,
     "Content-Type": contentType,
     "Accept-Ranges": "bytes",
-    "Cache-Control": ext === ".html" ? "public, max-age=300" : "public, max-age=86400",
+    "Cache-Control": isApk
+      ? "no-cache"
+      : ext === ".html"
+        ? "public, max-age=300"
+        : "public, max-age=86400",
   };
 
   if (isApk) {
