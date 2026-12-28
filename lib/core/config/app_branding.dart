@@ -20,7 +20,7 @@ class AppBranding {
   static const String directApkUrl =
       'https://github.com/Ghalllab-IT/islam/releases/download/latest-apk/islam-android-arm64.apk';
   static const String releasesPageUrl =
-      'https://github.com/Ghalllab-IT/islam/releases/tag/latest-apk';
+      'https://ghalllab-it.github.io/islam/';
   static const String privacyPolicyUrl =
       'https://ghalllab-it.github.io/islam/privacy-policy.html';
 }
