@@ -17,6 +17,7 @@ import 'package:islam/features/prayer_times/presentation/prayer_times_provider.d
 import 'package:islam/features/prayer_times/presentation/widgets/city_picker_sheet.dart';
 import 'package:islam/features/quran/presentation/quran_providers.dart';
 import 'package:islam/features/streak/presentation/streak_provider.dart';
+import 'package:islam/features/traveler/presentation/traveler_provider.dart';
 import 'package:islam/l10n/app_localizations.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -36,6 +37,7 @@ class HomeScreen extends ConsumerWidget {
     final streak = ref.watch(streakProvider);
     final lastRead = ref.watch(lastReadProvider);
     final khatmah = ref.watch(khatmahProvider);
+    final traveler = ref.watch(travelerProvider);
 
     final tickNow = ref.watch(liveClockProvider).asData?.value ?? DateTime.now();
     final cityNow = calculator.nowInLocation(settings.location, tickNow);
@@ -86,84 +88,6 @@ class HomeScreen extends ConsumerWidget {
       SharePlus.instance.share(ShareParams(text: text));
     }
 
-    void showStreakDetails() {
-      final countStr = ArabicFormatters.formatInt(
-        streak.currentStreak,
-        useArabicDigits: settings.useArabicDigits,
-      );
-      final headline = streak.isWeekCompleted
-          ? l10n.streakCompletedWeek
-          : (streak.currentStreak <= 1
-              ? l10n.streakSingleDay
-              : l10n.streakCurrentDays(countStr));
-
-      showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
-        useSafeArea: true,
-        builder: (context) {
-          final isDark = Theme.of(context).brightness == Brightness.dark;
-          final primary = isDark ? AppColors.emeraldLight : AppColors.emerald;
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    color: AppColors.gold.withValues(alpha: 0.16),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.star_rounded,
-                    color: AppColors.gold,
-                    size: 34,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  l10n.streakDialogTitle,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  headline,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: primary,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  l10n.streakPhase5Note,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.5,
-                    color: isDark
-                        ? AppColors.darkTextSecondary
-                        : AppColors.lightTextSecondary,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                FilledButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(l10n.done),
-                ),
-              ],
-            ),
-          );
-        },
-      );
-    }
-
     void handleServiceTap(IslamicServiceItem item) {
       switch (item.id) {
         case 'adhan':
@@ -190,46 +114,18 @@ class HomeScreen extends ConsumerWidget {
         case 'qibla':
           context.go('/qibla');
           return;
-        default:
-          showModalBottomSheet<void>(
-            context: context,
-            showDragHandle: true,
-            useSafeArea: true,
-            builder: (context) => Padding(
-              padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircleAvatar(
-                    radius: 30,
-                    backgroundColor: item.color.withValues(alpha: 0.14),
-                    child: Icon(item.icon, color: item.color, size: 30),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    item.title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.comingSoonInPhase(
-                      item.upcomingPhaseLabel ?? l10n.phase4Label,
-                    ),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 14, height: 1.5),
-                  ),
-                  const SizedBox(height: 18),
-                  FilledButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text(l10n.done),
-                  ),
-                ],
-              ),
-            ),
-          );
+        case 'calendar':
+          context.push('/calendar');
+          return;
+        case 'zakat':
+          context.push('/zakat');
+          return;
+        case 'taatak':
+          context.push('/taatak');
+          return;
+        case 'traveler':
+          context.push('/traveler');
+          return;
       }
     }
 
@@ -257,11 +153,38 @@ class HomeScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
             sliver: SliverList.list(
               children: [
-                // 1. شريط «تابع تطورك» (نقاط الأيام 1–7)
+                if (traveler.isTravelerMode) ...[
+                  Card(
+                    color: AppColors.gold.withValues(alpha: 0.14),
+                    child: ListTile(
+                      dense: true,
+                      onTap: () => context.push('/traveler'),
+                      leading: const Icon(
+                        Icons.luggage_rounded,
+                        color: AppColors.gold,
+                      ),
+                      title: Text(
+                        l10n.travelerModeActive,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      subtitle: const Text(
+                        'تذكير برخصة قصر الرباعية وجمع الصلوات',
+                        style: TextStyle(fontSize: 11.5),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+
+                // 1. شريط «تابع تطورك» (نقاط الأيام 1–7) — يفتح صفحة «طاعاتك» مباشرة
                 StreakBarWidget(
                   streak: streak,
                   useArabicDigits: settings.useArabicDigits,
-                  onTap: showStreakDetails,
+                  onTap: () => context.push('/taatak'),
                 ),
                 const SizedBox(height: 10),
 

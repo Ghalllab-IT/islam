@@ -290,24 +290,82 @@ class PrayerNotificationService {
         isPreReminder: alert.isPreReminder,
       );
 
-      try {
-        await _plugin.zonedSchedule(
-          id: alert.id,
-          title: alert.title,
-          body: alert.body,
-          scheduledDate: tzDate,
-          notificationDetails: details,
-          androidScheduleMode: scheduleMode,
-          payload: '${alert.prayer.storageKey}:${alert.isPreReminder}',
-        );
-        scheduledCount++;
-      } catch (e) {
-        debugPrint('Failed scheduling alert ${alert.id}: $e');
-      }
+      final ok = await _zonedScheduleWithFallback(
+        id: alert.id,
+        title: alert.title,
+        body: alert.body,
+        scheduledDate: tzDate,
+        primaryDetails: details,
+        androidScheduleMode: scheduleMode,
+        payload: '${alert.prayer.storageKey}:${alert.isPreReminder}',
+      );
+      if (ok) scheduledCount++;
     }
 
     return scheduledCount;
   }
+
+  /// جدولة إشعار موقّت مع بديل تلقائي بنغمة النظام في حال رفض أي جهاز الصوت المخصص
+  Future<bool> _zonedScheduleWithFallback({
+    required int id,
+    required String title,
+    required String body,
+    required tz.TZDateTime scheduledDate,
+    required NotificationDetails primaryDetails,
+    required AndroidScheduleMode androidScheduleMode,
+    DateTimeComponents? matchDateTimeComponents,
+    String? payload,
+  }) async {
+    try {
+      await _plugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: scheduledDate,
+        notificationDetails: primaryDetails,
+        androidScheduleMode: androidScheduleMode,
+        matchDateTimeComponents: matchDateTimeComponents,
+        payload: payload,
+      );
+      return true;
+    } catch (e) {
+      debugPrint('Primary schedule failed for $id ($e); trying fallback...');
+      try {
+        await _plugin.zonedSchedule(
+          id: id,
+          title: title,
+          body: body,
+          scheduledDate: scheduledDate,
+          notificationDetails: _fallbackNotificationDetails(),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          matchDateTimeComponents: matchDateTimeComponents,
+          payload: payload,
+        );
+        return true;
+      } catch (fallbackErr) {
+        debugPrint('Fallback schedule failed for $id: $fallbackErr');
+        return false;
+      }
+    }
+  }
+
+  NotificationDetails _fallbackNotificationDetails() =>
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'prayer_channel_fallback_v2',
+          'تنبيهات الصلاة والتذكيرات (افتراضي)',
+          icon: '@drawable/ic_stat_islam',
+          importance: Importance.max,
+          priority: Priority.max,
+          playSound: true,
+          visibility: NotificationVisibility.public,
+        ),
+        iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentSound: true,
+          presentBadge: true,
+        ),
+      );
 
   static const int _khatmahReminderId = 8800;
 
@@ -323,36 +381,35 @@ class PrayerNotificationService {
 
     try {
       await _plugin.cancel(id: _khatmahReminderId);
-      final now = tz.TZDateTime.now(tz.local);
-      var scheduled = tz.TZDateTime(
-        tz.local,
-        now.year,
-        now.month,
-        now.day,
-        hour,
-        minute,
-      );
-      if (!scheduled.isAfter(now)) {
-        scheduled = scheduled.add(const Duration(days: 1));
-      }
+    } catch (_) {}
 
-      await _plugin.zonedSchedule(
-        id: _khatmahReminderId,
-        title: 'حان موعد ورد الختمة اليومي 📖',
-        body: 'وردك اليوم ($wirdPages صفحة) — اللهم بارك لنا في القرآن الكريم',
-        scheduledDate: scheduled,
-        notificationDetails: _notificationDetailsFor(
-          channelId: NotificationChannelIds.reminder,
-          soundResource: NotificationSoundResources.gentleChime,
-          isPreReminder: true,
-        ),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
-        payload: 'khatmah_reminder',
-      );
-    } catch (e) {
-      debugPrint('Failed scheduling Khatmah reminder: $e');
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduled = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
+    if (!scheduled.isAfter(now)) {
+      scheduled = scheduled.add(const Duration(days: 1));
     }
+
+    await _zonedScheduleWithFallback(
+      id: _khatmahReminderId,
+      title: 'حان موعد ورد الختمة اليومي 📖',
+      body: 'وردك اليوم ($wirdPages صفحة) — اللهم بارك لنا في القرآن الكريم',
+      scheduledDate: scheduled,
+      primaryDetails: _notificationDetailsFor(
+        channelId: NotificationChannelIds.reminder,
+        soundResource: NotificationSoundResources.gentleChime,
+        isPreReminder: true,
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+      payload: 'khatmah_reminder',
+    );
   }
 
   Future<void> cancelKhatmahReminder() async {
@@ -381,39 +438,78 @@ class PrayerNotificationService {
 
     try {
       await _plugin.cancel(id: id);
-      final now = tz.TZDateTime.now(tz.local);
-      var scheduled = tz.TZDateTime(
-        tz.local,
-        now.year,
-        now.month,
-        now.day,
-        hour,
-        minute,
-      );
-      if (!scheduled.isAfter(now)) {
-        scheduled = scheduled.add(const Duration(days: 1));
-      }
+    } catch (_) {}
 
-      await _plugin.zonedSchedule(
-        id: id,
-        title: title,
-        body: body,
-        scheduledDate: scheduled,
-        notificationDetails: _notificationDetailsFor(
-          channelId: NotificationChannelIds.reminder,
-          soundResource: NotificationSoundResources.gentleChime,
-          isPreReminder: true,
-        ),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
-        payload: 'adhkar_reminder:$id',
-      );
-    } catch (e) {
-      debugPrint('Failed scheduling Adhkar reminder $id: $e');
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduled = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
+    if (!scheduled.isAfter(now)) {
+      scheduled = scheduled.add(const Duration(days: 1));
     }
+
+    await _zonedScheduleWithFallback(
+      id: id,
+      title: title,
+      body: body,
+      scheduledDate: scheduled,
+      primaryDetails: _notificationDetailsFor(
+        channelId: NotificationChannelIds.reminder,
+        soundResource: NotificationSoundResources.gentleChime,
+        isPreReminder: true,
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+      payload: 'adhkar_reminder:$id',
+    );
   }
 
   Future<void> cancelAdhkarReminder(int id) async {
+    if (kIsWeb) return;
+    if (_androidPlugin == null && _iosPlugin == null) return;
+    try {
+      await _plugin.cancel(id: id);
+    } catch (_) {}
+  }
+
+  /// جدولة تذكير لمناسبة إسلامية أو الأيام البيض (معرّفات 9001..9050)
+  Future<bool> scheduleOccasionReminder({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime scheduledAt,
+  }) async {
+    if (kIsWeb) return false;
+    await initialize();
+    if (_androidPlugin == null && _iosPlugin == null) return false;
+    if (!scheduledAt.isAfter(DateTime.now())) return false;
+
+    try {
+      await _plugin.cancel(id: id);
+    } catch (_) {}
+
+    final tzDate = tz.TZDateTime.from(scheduledAt.toUtc(), tz.local);
+    return _zonedScheduleWithFallback(
+      id: id,
+      title: title,
+      body: body,
+      scheduledDate: tzDate,
+      primaryDetails: _notificationDetailsFor(
+        channelId: NotificationChannelIds.reminder,
+        soundResource: NotificationSoundResources.gentleChime,
+        isPreReminder: true,
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: 'occasion:$id',
+    );
+  }
+
+  Future<void> cancelOccasionReminder(int id) async {
     if (kIsWeb) return;
     if (_androidPlugin == null && _iosPlugin == null) return;
     try {
@@ -471,22 +567,7 @@ class PrayerNotificationService {
           id: 9999,
           title: 'تجربة تنبيه الأذان — إسلام',
           body: 'تنبيهات أوقات الصلاة تعمل بنجاح (نغمة النظام الافتراضية)',
-          notificationDetails: const NotificationDetails(
-            android: AndroidNotificationDetails(
-              'prayer_channel_fallback_v2',
-              'تنبيهات الصلاة (افتراضي)',
-              icon: '@drawable/ic_stat_islam',
-              importance: Importance.max,
-              priority: Priority.max,
-              playSound: true,
-              visibility: NotificationVisibility.public,
-            ),
-            iOS: DarwinNotificationDetails(
-              presentAlert: true,
-              presentSound: true,
-              presentBadge: true,
-            ),
-          ),
+          notificationDetails: _fallbackNotificationDetails(),
           payload: 'test',
         );
         return const NotificationTestResult.sent();
@@ -496,6 +577,104 @@ class PrayerNotificationService {
         );
       }
     }
+  }
+
+  /// جدولة تنبيه تجريبي بعد 5 ثوانٍ للتحقق من عمل الجدولة بالخلفية حتى مع قفل الشاشة
+  Future<NotificationTestResult> scheduleTestIn5Seconds() async {
+    if (kIsWeb) {
+      return const NotificationTestResult.error(
+        'الجدولة بالخلفية متاحة على هواتف أندرويد و iOS.',
+      );
+    }
+    await initialize();
+    if (_androidPlugin == null && _iosPlugin == null) {
+      return const NotificationTestResult.sent();
+    }
+
+    final permitted = await requestNotificationPermissionOnly();
+    if (!permitted) {
+      return const NotificationTestResult.permissionDenied();
+    }
+
+    bool canExact = true;
+    final androidPlugin = _androidPlugin;
+    if (androidPlugin != null) {
+      try {
+        canExact =
+            (await androidPlugin.canScheduleExactNotifications()) ?? false;
+      } catch (_) {
+        canExact = false;
+      }
+    }
+
+    final fireAt = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5));
+    final ok = await _zonedScheduleWithFallback(
+      id: 9998,
+      title: 'نجحت تجربة الجدولة بالخلفية — إسلام',
+      body: 'المنبّه المجدول يعمل بنجاح! ستصلك مواقيت الصلاة في وقتها بإذن الله.',
+      scheduledDate: fireAt,
+      primaryDetails: _notificationDetailsFor(
+        channelId: NotificationChannelIds.takbir,
+        soundResource: NotificationSoundResources.takbir,
+        isPreReminder: false,
+      ),
+      androidScheduleMode: canExact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: 'test_5s',
+    );
+    return ok
+        ? const NotificationTestResult.sent()
+        : const NotificationTestResult.error(
+            'تعذّر جدولة التنبيه التجريبي. تأكد من السماح بالمنبّهات الدقيقة للتطبيق.',
+          );
+  }
+
+  /// قراءة حالة الإشعارات المجدولة والأذونات مباشرة للعرض في لوحة فحص الإعدادات
+  Future<NotificationDiagnostics> getDiagnostics() async {
+    if (kIsWeb) {
+      return const NotificationDiagnostics(
+        notificationsEnabled: false,
+        exactAlarmsEnabled: false,
+        pendingCount: 0,
+      );
+    }
+    await initialize();
+    final androidPlugin = _androidPlugin;
+    if (androidPlugin == null && _iosPlugin == null) {
+      return const NotificationDiagnostics(
+        notificationsEnabled: true,
+        exactAlarmsEnabled: true,
+        pendingCount: 0,
+      );
+    }
+
+    bool notifEnabled = true;
+    bool exactEnabled = true;
+    int pendingCount = 0;
+
+    if (androidPlugin != null) {
+      try {
+        notifEnabled = (await androidPlugin.areNotificationsEnabled()) ?? true;
+      } catch (_) {}
+      try {
+        exactEnabled =
+            (await androidPlugin.canScheduleExactNotifications()) ?? false;
+      } catch (_) {
+        exactEnabled = false;
+      }
+    }
+
+    try {
+      final pending = await _plugin.pendingNotificationRequests();
+      pendingCount = pending.length;
+    } catch (_) {}
+
+    return NotificationDiagnostics(
+      notificationsEnabled: notifEnabled,
+      exactAlarmsEnabled: exactEnabled,
+      pendingCount: pendingCount,
+    );
   }
 
   NotificationDetails _notificationDetailsFor({
@@ -560,4 +739,16 @@ class NotificationTestResult {
   final String? message;
 
   bool get isSent => status == NotificationTestStatus.sent;
+}
+
+class NotificationDiagnostics {
+  const NotificationDiagnostics({
+    required this.notificationsEnabled,
+    required this.exactAlarmsEnabled,
+    required this.pendingCount,
+  });
+
+  final bool notificationsEnabled;
+  final bool exactAlarmsEnabled;
+  final int pendingCount;
 }

@@ -452,6 +452,171 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   },
                 ),
                 const Divider(),
+                ListTile(
+                  leading: Icon(Icons.timer_outlined, color: primary),
+                  title: const Text(
+                    'تجربة تنبيه مجدول بعد 5 ثوانٍ',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'لاختبار عمل الجدولة بالخلفية حتى مع قفل الشاشة',
+                  ),
+                  onTap: () async {
+                    final service =
+                        ref.read(prayerNotificationServiceProvider);
+                    final result = await service.scheduleTestIn5Seconds();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(
+                          duration: const Duration(seconds: 5),
+                          content: Text(
+                            result.isSent
+                                ? 'تم جدولة تنبيه تجريبي بعد 5 ثوانٍ — يمكنك قفل الشاشة الآن للتجربة'
+                                : (result.message ??
+                                    'تعذّر جدولة التنبيه التجريبي'),
+                          ),
+                          action: result.isSent
+                              ? null
+                              : SnackBarAction(
+                                  label: l10n.openAppSettings,
+                                  onPressed: openAppSettings,
+                                ),
+                        ),
+                      );
+                  },
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(Icons.health_and_safety_outlined, color: primary),
+                  title: const Text(
+                    'فحص حالة التنبيهات المجدولة',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'عرض عدد التنبيهات النشطة وإعادة الجدولة فوراً',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () async {
+                    final service =
+                        ref.read(prayerNotificationServiceProvider);
+                    final diag = await service.getDiagnostics();
+                    if (!context.mounted) return;
+                    showModalBottomSheet<void>(
+                      context: context,
+                      useSafeArea: true,
+                      showDragHandle: true,
+                      builder: (ctx) => Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 26),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'حالة نظام الإشعارات والأذان',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(
+                                diag.notificationsEnabled
+                                    ? Icons.check_circle_rounded
+                                    : Icons.error_outline_rounded,
+                                color: diag.notificationsEnabled
+                                    ? primary
+                                    : Theme.of(ctx).colorScheme.error,
+                              ),
+                              title: const Text('إذن عرض الإشعارات'),
+                              trailing: Text(
+                                diag.notificationsEnabled ? 'مفعّل' : 'مغلق',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: diag.notificationsEnabled
+                                      ? primary
+                                      : Theme.of(ctx).colorScheme.error,
+                                ),
+                              ),
+                            ),
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(
+                                diag.exactAlarmsEnabled
+                                    ? Icons.check_circle_rounded
+                                    : Icons.warning_amber_rounded,
+                                color: diag.exactAlarmsEnabled
+                                    ? primary
+                                    : AppColors.gold,
+                              ),
+                              title: const Text('المنبّهات الدقيقة (Exact Alarm)'),
+                              trailing: Text(
+                                diag.exactAlarmsEnabled
+                                    ? 'مفعّل'
+                                    : 'مؤقّت مرن',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: diag.exactAlarmsEnabled
+                                      ? primary
+                                      : AppColors.gold,
+                                ),
+                              ),
+                            ),
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(Icons.event_available_rounded,
+                                  color: primary),
+                              title: const Text('التنبيهات المجدولة حالياً'),
+                              trailing: Text(
+                                '${ArabicFormatters.formatInt(diag.pendingCount, useArabicDigits: settings.useArabicDigits)} تنبيه',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: primary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: openAppSettings,
+                                    child: Text(l10n.openAppSettings),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: FilledButton(
+                                    onPressed: () async {
+                                      await service.requestPermissions();
+                                      final count =
+                                          await service.rescheduleAll(settings);
+                                      if (!ctx.mounted) return;
+                                      Navigator.of(ctx).pop();
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'تمت إعادة جدولة $count تنبيه بنجاح',
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    child: const Text('إعادة الجدولة'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(),
                 Padding(
                   padding: const EdgeInsets.all(14),
                   child: Container(

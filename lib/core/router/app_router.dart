@@ -2,20 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:islam/core/storage/settings_provider.dart';
-import 'package:islam/core/theme/app_colors.dart';
 import 'package:islam/features/adhkar/presentation/adhkar_hub_screen.dart';
 import 'package:islam/features/adhkar/presentation/adhkar_reader_screen.dart';
 import 'package:islam/features/adhkar/presentation/duas_screen.dart';
 import 'package:islam/features/adhkar/presentation/hisn_muslim_screen.dart';
 import 'package:islam/features/adhkar/presentation/kunooz_screen.dart';
+import 'package:islam/features/calendar/presentation/calendar_screen.dart';
 import 'package:islam/features/home/presentation/home_screen.dart';
 import 'package:islam/features/khatmah/presentation/khatmah_screen.dart';
 import 'package:islam/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:islam/features/qibla/presentation/qibla_screen.dart';
 import 'package:islam/features/quran/presentation/mushaf_reader_screen.dart';
 import 'package:islam/features/quran/presentation/quran_home_screen.dart';
 import 'package:islam/features/settings/presentation/settings_screen.dart';
+import 'package:islam/features/taatak/presentation/taatak_screen.dart';
 import 'package:islam/features/tasbih/presentation/tasbih_screen.dart';
-import 'package:islam/features/upcoming/presentation/upcoming_feature_screen.dart';
+import 'package:islam/features/traveler/presentation/traveler_screen.dart';
+import 'package:islam/features/zakat/presentation/zakat_screen.dart';
 import 'package:islam/l10n/app_localizations.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -68,6 +71,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/tasbih',
         builder: (context, state) => const TasbihScreen(),
       ),
+      GoRoute(
+        path: '/calendar',
+        builder: (context, state) => const CalendarScreen(),
+      ),
+      GoRoute(
+        path: '/zakat',
+        builder: (context, state) => const ZakatScreen(),
+      ),
+      GoRoute(
+        path: '/taatak',
+        builder: (context, state) => const TaatakScreen(),
+      ),
+      GoRoute(
+        path: '/traveler',
+        builder: (context, state) => const TravelerScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return _AppShell(navigationShell: navigationShell);
@@ -101,19 +120,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/qibla',
-                builder: (context, state) => const UpcomingFeatureScreen(
-                  title: 'اتجاه القبلة والتقويم',
-                  phaseBadge: 'قادم في المرحلة الرابعة',
-                  description:
-                      'بوصلة قبلة دقيقة تعمل بدون إنترنت مع تقويم هجري شهري وتذكير بالمناسبات الإسلامية.',
-                  highlights: [
-                    'بوصلة قبلة دقيقة باستخدام مستشعر الهاتف',
-                    'تقويم هجري وميلادي شهري متكامل',
-                    'تذكير بالأيام البيض والمناسبات الإسلامية',
-                  ],
-                  icon: Icons.explore_rounded,
-                  accentColor: AppColors.serviceQibla,
-                ),
+                builder: (context, state) => const QiblaScreen(),
               ),
             ],
           ),

@@ -7,6 +7,7 @@ import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_theme.dart';
 import 'package:islam/features/notifications/presentation/notification_provider.dart';
 import 'package:islam/features/streak/presentation/streak_provider.dart';
+import 'package:islam/features/widgets/prayer_widget_sync_service.dart';
 import 'package:islam/l10n/app_localizations.dart';
 
 class IslamApp extends ConsumerStatefulWidget {
@@ -33,8 +34,9 @@ class _IslamAppState extends ConsumerState<IslamApp> {
     final settings = ref.watch(settingsProvider);
     final router = ref.watch(appRouterProvider);
 
-    // تفعيل المزامنة التلقائية لجدولة الأذان عند تغيير الإعدادات
+    // تفعيل المزامنة التلقائية لجدولة الأذان وويدجت الشاشة الرئيسية عند تغيير الإعدادات
     ref.watch(notificationSyncProvider);
+    ref.watch(prayerWidgetSyncProvider);
 
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,

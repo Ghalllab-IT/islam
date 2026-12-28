@@ -1311,6 +1311,144 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'إضافة دعاء خاص'**
   String get duasAddMine;
+
+  /// No description provided for @qiblaTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتجاه القبلة'**
+  String get qiblaTitle;
+
+  /// No description provided for @qiblaAligned.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنت تواجه القبلة الآن'**
+  String get qiblaAligned;
+
+  /// No description provided for @qiblaTurnRight.
+  ///
+  /// In ar, this message translates to:
+  /// **'استدر يميناً نحو القبلة'**
+  String get qiblaTurnRight;
+
+  /// No description provided for @qiblaTurnLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'استدر يساراً نحو القبلة'**
+  String get qiblaTurnLeft;
+
+  /// No description provided for @qiblaAngleLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'زاوية القبلة'**
+  String get qiblaAngleLabel;
+
+  /// No description provided for @qiblaDistanceLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'المسافة لمكة'**
+  String get qiblaDistanceLabel;
+
+  /// No description provided for @qiblaCalibrate.
+  ///
+  /// In ar, this message translates to:
+  /// **'معايرة البوصلة'**
+  String get qiblaCalibrate;
+
+  /// No description provided for @qiblaNoSensorTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد مستشعر بوصلة في هذا الهاتف'**
+  String get qiblaNoSensorTitle;
+
+  /// No description provided for @qiblaNoSensorDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'يمكنك تحديد اتجاه القبلة باستخدام الزاوية الدقيقة نسبة للشمال الموضحة أعلاه.'**
+  String get qiblaNoSensorDesc;
+
+  /// No description provided for @calendarTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'التقويم الهجري والمناسبات'**
+  String get calendarTitle;
+
+  /// No description provided for @calendarTabMonthly.
+  ///
+  /// In ar, this message translates to:
+  /// **'التقويم'**
+  String get calendarTabMonthly;
+
+  /// No description provided for @calendarTabOccasions.
+  ///
+  /// In ar, this message translates to:
+  /// **'المناسبات'**
+  String get calendarTabOccasions;
+
+  /// No description provided for @calendarTabConverter.
+  ///
+  /// In ar, this message translates to:
+  /// **'المحوّل'**
+  String get calendarTabConverter;
+
+  /// No description provided for @calendarWhiteDays.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأيام البيض'**
+  String get calendarWhiteDays;
+
+  /// No description provided for @zakatTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حاسبة الزكاة'**
+  String get zakatTitle;
+
+  /// No description provided for @zakatEligible.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلغ مالك النصاب — الزكاة واجبة'**
+  String get zakatEligible;
+
+  /// No description provided for @zakatNotEligible.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يبلغ مالك النصاب بعد'**
+  String get zakatNotEligible;
+
+  /// No description provided for @zakatDueLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'مقدار الزكاة الواجبة (2.5%)'**
+  String get zakatDueLabel;
+
+  /// No description provided for @taatakTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طاعاتك اليومية'**
+  String get taatakTitle;
+
+  /// No description provided for @taatakWeeklyChart.
+  ///
+  /// In ar, this message translates to:
+  /// **'إنجازك خلال آخر 7 أيام'**
+  String get taatakWeeklyChart;
+
+  /// No description provided for @travelerTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'خدمة المسافر'**
+  String get travelerTitle;
+
+  /// No description provided for @travelerModeActive.
+  ///
+  /// In ar, this message translates to:
+  /// **'وضع المسافر مفعّل'**
+  String get travelerModeActive;
+
+  /// No description provided for @travelerModeInactive.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفعيل وضع المسافر'**
+  String get travelerModeInactive;
 }
 
 class _AppLocalizationsDelegate

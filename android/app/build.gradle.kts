@@ -29,6 +29,10 @@ android {
         release {
             // Debug signing during early development phases; replace with release keystore in Phase 6.
             signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

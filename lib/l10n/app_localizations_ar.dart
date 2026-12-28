@@ -656,4 +656,74 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get duasAddMine => 'إضافة دعاء خاص';
+
+  @override
+  String get qiblaTitle => 'اتجاه القبلة';
+
+  @override
+  String get qiblaAligned => 'أنت تواجه القبلة الآن';
+
+  @override
+  String get qiblaTurnRight => 'استدر يميناً نحو القبلة';
+
+  @override
+  String get qiblaTurnLeft => 'استدر يساراً نحو القبلة';
+
+  @override
+  String get qiblaAngleLabel => 'زاوية القبلة';
+
+  @override
+  String get qiblaDistanceLabel => 'المسافة لمكة';
+
+  @override
+  String get qiblaCalibrate => 'معايرة البوصلة';
+
+  @override
+  String get qiblaNoSensorTitle => 'لا يوجد مستشعر بوصلة في هذا الهاتف';
+
+  @override
+  String get qiblaNoSensorDesc =>
+      'يمكنك تحديد اتجاه القبلة باستخدام الزاوية الدقيقة نسبة للشمال الموضحة أعلاه.';
+
+  @override
+  String get calendarTitle => 'التقويم الهجري والمناسبات';
+
+  @override
+  String get calendarTabMonthly => 'التقويم';
+
+  @override
+  String get calendarTabOccasions => 'المناسبات';
+
+  @override
+  String get calendarTabConverter => 'المحوّل';
+
+  @override
+  String get calendarWhiteDays => 'الأيام البيض';
+
+  @override
+  String get zakatTitle => 'حاسبة الزكاة';
+
+  @override
+  String get zakatEligible => 'بلغ مالك النصاب — الزكاة واجبة';
+
+  @override
+  String get zakatNotEligible => 'لم يبلغ مالك النصاب بعد';
+
+  @override
+  String get zakatDueLabel => 'مقدار الزكاة الواجبة (2.5%)';
+
+  @override
+  String get taatakTitle => 'طاعاتك اليومية';
+
+  @override
+  String get taatakWeeklyChart => 'إنجازك خلال آخر 7 أيام';
+
+  @override
+  String get travelerTitle => 'خدمة المسافر';
+
+  @override
+  String get travelerModeActive => 'وضع المسافر مفعّل';
+
+  @override
+  String get travelerModeInactive => 'تفعيل وضع المسافر';
 }

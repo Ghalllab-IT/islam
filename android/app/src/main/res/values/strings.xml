@@ -2,4 +2,8 @@
 <resources>
     <!-- اسم التطبيق المعروض على الهاتف - يمكن تغييره بسهولة من هنا ومن lib/core/config/app_branding.dart -->
     <string name="app_name">إسلام</string>
+    <string name="widget_compact_label">إسلام — الصلاة القادمة</string>
+    <string name="widget_compact_desc">يعرض الصلاة القادمة ووقتها والتاريخ الهجري على الشاشة الرئيسية</string>
+    <string name="widget_full_label">إسلام — مواقيت اليوم كاملة</string>
+    <string name="widget_full_desc">يعرض جميع مواقيت الصلاة الستة لليوم مع تمييز الصلاة القادمة</string>
 </resources>

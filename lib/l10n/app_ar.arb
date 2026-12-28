@@ -332,5 +332,33 @@
   "duasTabProphets": "الأنبياء",
   "duasTabProphetic": "نبوية",
   "duasTabMine": "أدعيتي",
-  "duasAddMine": "إضافة دعاء خاص"
+  "duasAddMine": "إضافة دعاء خاص",
+
+  "qiblaTitle": "اتجاه القبلة",
+  "qiblaAligned": "أنت تواجه القبلة الآن",
+  "qiblaTurnRight": "استدر يميناً نحو القبلة",
+  "qiblaTurnLeft": "استدر يساراً نحو القبلة",
+  "qiblaAngleLabel": "زاوية القبلة",
+  "qiblaDistanceLabel": "المسافة لمكة",
+  "qiblaCalibrate": "معايرة البوصلة",
+  "qiblaNoSensorTitle": "لا يوجد مستشعر بوصلة في هذا الهاتف",
+  "qiblaNoSensorDesc": "يمكنك تحديد اتجاه القبلة باستخدام الزاوية الدقيقة نسبة للشمال الموضحة أعلاه.",
+
+  "calendarTitle": "التقويم الهجري والمناسبات",
+  "calendarTabMonthly": "التقويم",
+  "calendarTabOccasions": "المناسبات",
+  "calendarTabConverter": "المحوّل",
+  "calendarWhiteDays": "الأيام البيض",
+
+  "zakatTitle": "حاسبة الزكاة",
+  "zakatEligible": "بلغ مالك النصاب — الزكاة واجبة",
+  "zakatNotEligible": "لم يبلغ مالك النصاب بعد",
+  "zakatDueLabel": "مقدار الزكاة الواجبة (2.5%)",
+
+  "taatakTitle": "طاعاتك اليومية",
+  "taatakWeeklyChart": "إنجازك خلال آخر 7 أيام",
+
+  "travelerTitle": "خدمة المسافر",
+  "travelerModeActive": "وضع المسافر مفعّل",
+  "travelerModeInactive": "تفعيل وضع المسافر"
 }

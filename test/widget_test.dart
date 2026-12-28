@@ -248,5 +248,65 @@ void main() {
     expect(find.byTooltip('الوضع العمودي'), findsOneWidget);
     expect(find.byTooltip('النزول التلقائي'), findsOneWidget);
   });
+
+  testWidgets('Phase 4 & 5 screens (Qibla, Calendar, Zakat, Taatak, Traveler) render cleanly without overflow', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      await buildTestApp(onboardingCompleted: true, themeMode: ThemeMode.light),
+    );
+    await tester.pumpAndSettle();
+
+    // 1. فتح تبويب القبلة والتحقق من أنماط البوصلة الثلاثة
+    await tester.tap(find.text('القبلة').last);
+    await tester.pumpAndSettle();
+    expect(find.text('اتجاه القبلة'), findsOneWidget);
+    expect(find.text('كلاسيكي زمردي'), findsOneWidget);
+    expect(find.text('حديث هادئ'), findsOneWidget);
+    expect(find.text('ليلي فلكي'), findsOneWidget);
+
+    // العودة للرئيسية والتمرير لأسفل نحو شبكة الخدمات الإسلامية
+    await tester.tap(find.text('الرئيسية').last);
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -500),
+    );
+    await tester.pumpAndSettle();
+
+    // 2. التقويم الهجري والمناسبات والمحوّل
+    await tester.tap(find.text('التقويم'));
+    await tester.pumpAndSettle();
+    expect(find.text('التقويم الهجري والمناسبات'), findsOneWidget);
+    await tester.tap(find.text('المناسبات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('المحوّل'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    // 3. حاسبة الزكاة
+    await tester.tap(find.text('الزكاة'));
+    await tester.pumpAndSettle();
+    expect(find.text('حاسبة الزكاة'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    // 4. صفحة طاعاتك
+    await tester.tap(find.text('طاعاتك'));
+    await tester.pumpAndSettle();
+    expect(find.text('طاعاتك اليومية'), findsOneWidget);
+    expect(find.text('إنجازك خلال آخر 7 أيام'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    // 5. خدمة المسافر
+    await tester.tap(find.text('المسافر'));
+    await tester.pumpAndSettle();
+    expect(find.text('خدمة المسافر'), findsOneWidget);
+    expect(find.text('عدد ركعات الصلاة للمسافر (القصر)'), findsOneWidget);
+  });
 }
 
