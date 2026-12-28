@@ -23,8 +23,37 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen>
     with WidgetsBindingObserver {
+  static const _launcherChannel =
+      MethodChannel('com.ghallab.muslimcompanion/launcher');
+
   bool _refreshingGps = false;
   bool _awaitingGpsSettingsReturn = false;
+
+  Future<void> _openWhatsappSupport(BuildContext context) async {
+    bool opened = false;
+    try {
+      opened = (await _launcherChannel.invokeMethod<bool>(
+            'openExternalUrl',
+            {'url': AppBranding.supportWhatsappUrl},
+          )) ??
+          false;
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) {
+      await Clipboard.setData(
+        const ClipboardData(text: AppBranding.supportWhatsappDisplay),
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'تم نسخ رقم الواتساب (${AppBranding.supportWhatsappDisplay}) — يمكنك مراسلتنا مباشرة',
+          ),
+        ),
+      );
+    }
+  }
 
   @override
   void initState() {
@@ -392,7 +421,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     l10n.prayerAlertsPerPrayer,
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  subtitle: const Text('أذان كامل، تكبيرة، تنبيه لطيف، أو صامت'),
+                  subtitle: const Text(
+                    'بصوت إسلام صبحي — أذان كامل، تكبيرة فقط، تنبيه لطيف، أو صامت',
+                  ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => showAllPrayersAlertSheet(context),
                 ),
@@ -426,11 +457,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     l10n.testNotification,
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  subtitle: const Text('يرسل إشعار أذان فوري للتأكد من الصوت'),
+                  subtitle: const Text(
+                    'تشغيل الأذان الكامل بصوت إسلام صبحي (مع زر إيقاف)',
+                  ),
                   onTap: () async {
                     final service =
                         ref.read(prayerNotificationServiceProvider);
-                    final result = await service.sendTestNotification();
+                    final result = await service.sendTestNotification(
+                      mode: PrayerAlertMode.adhan,
+                    );
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context)
                       ..hideCurrentSnackBar()
@@ -440,6 +475,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                           content: Text(
                             result.isSent
                                 ? l10n.testNotificationSent
+                                : (result.message ??
+                                    'تعذّر إرسال التنبيه التجريبي'),
+                          ),
+                          action: result.isSent
+                              ? null
+                              : SnackBarAction(
+                                  label: l10n.openAppSettings,
+                                  onPressed: openAppSettings,
+                                ),
+                        ),
+                      );
+                  },
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(Icons.campaign_outlined, color: primary),
+                  title: const Text(
+                    'تجربة التكبيرة فقط الآن',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'تشغيل تكبيرة الصلاة القصيرة بصوت إسلام صبحي',
+                  ),
+                  onTap: () async {
+                    final service =
+                        ref.read(prayerNotificationServiceProvider);
+                    final result = await service.sendTestNotification(
+                      mode: PrayerAlertMode.takbir,
+                    );
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(
+                          duration: const Duration(seconds: 5),
+                          content: Text(
+                            result.isSent
+                                ? 'تم إرسال تنبيه التكبيرة بصوت إسلام صبحي'
                                 : (result.message ??
                                     'تعذّر إرسال التنبيه التجريبي'),
                           ),
@@ -803,6 +876,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 ),
                 const Divider(),
                 ListTile(
+                  leading: const Icon(
+                    Icons.chat_rounded,
+                    color: Color(0xFF1EA952),
+                  ),
+                  title: const Text(
+                    'التواصل المباشر عبر واتساب',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    '${AppBranding.supportWhatsappDisplay} • اضغط لبدء محادثة واتساب تلقائياً',
+                  ),
+                  trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                  onTap: () => _openWhatsappSupport(context),
+                ),
+                const Divider(),
+                ListTile(
                   leading: Icon(Icons.privacy_tip_outlined, color: primary),
                   title: const Text(
                     'سياسة الخصوصية',
@@ -837,7 +926,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                               '• تُحفظ علامات المصحف والختمة وطاعاتك والسبحة محلياً على جهازك فقط.\n'
                               '• إذن الموقع (اختياري) يُستخدم محلياً لحساب مواقيت الصلاة والقبلة.\n'
                               '• التطبيق مجاني 100% وخالٍ تماماً من الإعلانات أو التتبّع.\n'
-                              '• للتواصل: ${AppBranding.supportEmail}',
+                              '• للتواصل: ${AppBranding.supportEmail} • واتساب: ${AppBranding.supportWhatsappDisplay}',
                               style: TextStyle(
                                 fontSize: 13.5,
                                 height: 1.75,

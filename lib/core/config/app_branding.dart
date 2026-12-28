@@ -6,21 +6,23 @@ class AppBranding {
   static const String appNameAr = 'إسلام';
   static const String appNameEn = 'Islam';
   static const String packageId = 'com.ghallab.muslimcompanion';
-  static const String appVersion = '1.0.0';
-  static const String phaseLabel = 'الإصدار الأول الرسمي';
+  static const String appVersion = '1.0.1';
+  static const String phaseLabel = 'الإصدار الرسمي الكامل';
 
   // هوية المطوّر والتواصل الرسمي
   static const String developerNameAr = 'غلاب سوفت للأنظمة البرمجية';
   static const String developerNameEn = 'Ghallab Software Systems';
   static const String supportEmail = 'ghallabsoft4@gmail.com';
+  static const String supportWhatsappDisplay = '772206778';
+  static const String supportWhatsappIntl = '+967 772 206 778';
+  static const String supportWhatsappUrl = 'https://wa.me/967772206778';
   static const String copyrightAr = '© 2027 غلاب سوفت للأنظمة البرمجية';
   static const String copyrightEn = '© 2027 Ghallab Software Systems';
 
   // روابط التحميل المباشر وسياسة الخصوصية
   static const String directApkUrl =
-      'https://github.com/Ghalllab-IT/islam/releases/download/latest-apk/islam-android-arm64.apk';
-  static const String releasesPageUrl =
-      'https://ghalllab-it.github.io/islam/';
+      'https://islam-app.cloud.run/downloads/islam-android-arm64.apk';
+  static const String releasesPageUrl = 'https://islam-app.cloud.run/';
   static const String privacyPolicyUrl =
-      'https://ghalllab-it.github.io/islam/privacy-policy.html';
+      'https://islam-app.cloud.run/privacy-policy.html';
 }

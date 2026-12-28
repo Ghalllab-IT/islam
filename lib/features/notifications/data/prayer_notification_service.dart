@@ -111,12 +111,16 @@ class PrayerNotificationService {
     final androidPlugin = _androidPlugin;
     if (androidPlugin == null) return;
 
-    // إزالة قنوات v1 القديمة حتى يعتمد أندرويد قنوات v2 المرتبطة بالملفات الصوتية المحفوظة
+    // إزالة قنوات v1 و v2 القديمة حتى يعتمد أندرويد قنوات v3 بصوت الأذان والتكبيرة الحقيقيين (إسلام صبحي)
     for (final legacyId in const [
       'prayer_channel_adhan_v1',
       'prayer_channel_takbir_v1',
       'prayer_channel_gentle_v1',
       'prayer_channel_reminder_v1',
+      'prayer_channel_adhan_v2',
+      'prayer_channel_takbir_v2',
+      'prayer_channel_gentle_v2',
+      'prayer_channel_reminder_v2',
     ]) {
       try {
         await androidPlugin.deleteNotificationChannel(channelId: legacyId);
@@ -126,8 +130,8 @@ class PrayerNotificationService {
     const channels = [
       AndroidNotificationChannel(
         NotificationChannelIds.adhan,
-        'الأذان الكامل',
-        description: 'تنبيهات دخول وقت الصلاة بصوت الأذان',
+        'الأذان الكامل (إسلام صبحي)',
+        description: 'تنبيهات دخول وقت الصلاة بصوت الأذان الكامل للقارئ إسلام صبحي',
         importance: Importance.max,
         playSound: true,
         sound: RawResourceAndroidNotificationSound(
@@ -137,8 +141,8 @@ class PrayerNotificationService {
       ),
       AndroidNotificationChannel(
         NotificationChannelIds.takbir,
-        'تكبيرة الصلاة',
-        description: 'تنبيهات دخول وقت الصلاة بصوت تكبيرة قصيرة',
+        'تكبيرة الصلاة (إسلام صبحي)',
+        description: 'تنبيهات دخول وقت الصلاة بصوت التكبيرة فقط للقارئ إسلام صبحي',
         importance: Importance.max,
         playSound: true,
         sound: RawResourceAndroidNotificationSound(
@@ -683,8 +687,8 @@ class PrayerNotificationService {
     required bool isPreReminder,
   }) {
     final channelName = switch (channelId) {
-      NotificationChannelIds.adhan => 'الأذان الكامل',
-      NotificationChannelIds.takbir => 'تكبيرة الصلاة',
+      NotificationChannelIds.adhan => 'الأذان الكامل (إسلام صبحي)',
+      NotificationChannelIds.takbir => 'تكبيرة الصلاة (إسلام صبحي)',
       NotificationChannelIds.reminder => 'التنبيه قبل الصلاة',
       _ => 'تنبيه الصلاة اللطيف',
     };
