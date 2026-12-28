@@ -9,6 +9,7 @@ class NotificationChannelIds {
   static const String takbir = 'prayer_channel_takbir_v3';
   static const String gentle = 'prayer_channel_gentle_v3';
   static const String reminder = 'prayer_channel_reminder_v3';
+  static const String smartReminders = 'smart_reminders_v1';
 }
 
 class NotificationSoundResources {

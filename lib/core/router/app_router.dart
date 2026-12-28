@@ -12,6 +12,7 @@ import 'package:islam/features/home/presentation/home_screen.dart';
 import 'package:islam/features/khatmah/presentation/khatmah_screen.dart';
 import 'package:islam/features/library/presentation/library_hub_screen.dart';
 import 'package:islam/features/library/presentation/library_reader_screen.dart';
+import 'package:islam/features/notifications/presentation/smart_reminders_screen.dart';
 import 'package:islam/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:islam/features/qibla/presentation/qibla_screen.dart';
 import 'package:islam/features/quran/presentation/mushaf_reader_screen.dart';
@@ -107,6 +108,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/traveler',
         builder: (context, state) => const TravelerScreen(),
+      ),
+      GoRoute(
+        path: '/smart-reminders',
+        builder: (context, state) => const SmartRemindersScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

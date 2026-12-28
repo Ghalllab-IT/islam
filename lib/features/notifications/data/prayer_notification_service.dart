@@ -1,8 +1,11 @@
+import 'dart:ui';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:islam/core/storage/app_settings.dart';
 import 'package:islam/features/notifications/domain/notification_schedule_builder.dart';
+import 'package:islam/features/notifications/domain/smart_reminders_models.dart';
 import 'package:islam/features/prayer_times/data/prayer_calculator_service.dart';
 import 'package:islam/features/prayer_times/domain/prayer_models.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -111,7 +114,7 @@ class PrayerNotificationService {
     final androidPlugin = _androidPlugin;
     if (androidPlugin == null) return;
 
-    // إزالة قنوات v1 و v2 القديمة حتى يعتمد أندرويد قنوات v3 بصوت الأذان والتكبيرة الحقيقيين (إسلام صبحي)
+    // إزالة قنوات v1 و v2 القديمة حتى يعتمد أندرويد قنوات v3 بصوت الأذان والتكبيرة المحدثين
     for (final legacyId in const [
       'prayer_channel_adhan_v1',
       'prayer_channel_takbir_v1',
@@ -130,8 +133,8 @@ class PrayerNotificationService {
     const channels = [
       AndroidNotificationChannel(
         NotificationChannelIds.adhan,
-        'الأذان الكامل (إسلام صبحي)',
-        description: 'تنبيهات دخول وقت الصلاة بصوت الأذان الكامل للقارئ إسلام صبحي',
+        'الأذان الكامل',
+        description: 'تنبيهات دخول وقت الصلاة بصوت الأذان الكامل',
         importance: Importance.max,
         playSound: true,
         sound: RawResourceAndroidNotificationSound(
@@ -141,8 +144,8 @@ class PrayerNotificationService {
       ),
       AndroidNotificationChannel(
         NotificationChannelIds.takbir,
-        'تكبيرة الصلاة (إسلام صبحي)',
-        description: 'تنبيهات دخول وقت الصلاة بصوت التكبيرة فقط للقارئ إسلام صبحي',
+        'تكبيرة الصلاة',
+        description: 'تنبيهات دخول وقت الصلاة بصوت التكبيرة القصيرة',
         importance: Importance.max,
         playSound: true,
         sound: RawResourceAndroidNotificationSound(
@@ -164,6 +167,17 @@ class PrayerNotificationService {
         NotificationChannelIds.reminder,
         'التنبيه قبل الصلاة',
         description: 'تذكير لطيف قبل دخول وقت الصلاة بالدقائق المحددة',
+        importance: Importance.high,
+        playSound: true,
+        sound: RawResourceAndroidNotificationSound(
+          NotificationSoundResources.gentleChime,
+        ),
+      ),
+      AndroidNotificationChannel(
+        NotificationChannelIds.smartReminders,
+        'التذكيرات الدورية والأدعية والتسبيح',
+        description:
+            'إشعارات متجددة للتسبيح والأدعية والصلاة على النبي ﷺ والسنن',
         importance: Importance.high,
         playSound: true,
         sound: RawResourceAndroidNotificationSound(
@@ -681,14 +695,274 @@ class PrayerNotificationService {
     );
   }
 
+  /// جدولة التذكيرات الدورية (التسبيح والأدعية والصلاة على النبي ﷺ) وتذكيرات السنن (الجمعة، الضحى، قيام الليل)
+  Future<int> rescheduleSmartReminders(SmartRemindersSettings settings) async {
+    if (kIsWeb) return 0;
+    await initialize();
+    if (_androidPlugin == null && _iosPlugin == null) return 0;
+
+    // إلغاء التذكيرات الدورية والسنن السابقة في النطاق 8100..8210 دون المساس بالأذان أو الختمة
+    try {
+      final pending = await _plugin.pendingNotificationRequests();
+      for (final req in pending) {
+        if (req.id >= 8100 && req.id <= 8210) {
+          await _plugin.cancel(id: req.id);
+        }
+      }
+    } catch (e) {
+      debugPrint('Failed to cancel previous smart reminders: $e');
+    }
+
+    final now = DateTime.now();
+    int scheduledCount = 0;
+
+    // 1. التذكيرات الدورية المتجددة (36 موعداً قادماً خارج ساعات الهدوء الليلي)
+    final slots = SmartRemindersScheduleBuilder.buildPeriodicSlots(
+      settings: settings,
+      now: now,
+    );
+    for (final slot in slots) {
+      final tzDate = tz.TZDateTime.from(slot.scheduledAt.toUtc(), tz.local);
+      final ok = await _zonedScheduleWithFallback(
+        id: slot.id,
+        title: slot.message.title,
+        body: slot.message.body,
+        scheduledDate: tzDate,
+        primaryDetails: _smartReminderNotificationDetails(slot.message),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: 'smart_periodic:${slot.message.id}',
+      );
+      if (ok) scheduledCount++;
+    }
+
+    // 2. تذكير سنن يوم الجمعة (سورة الكهف صباحاً + ساعة الاستجابة عصراً)
+    if (settings.fridayEnabled) {
+      final fridayMorningAt = SmartRemindersScheduleBuilder.nextFridayAt(
+        now,
+        settings.fridayHour,
+        settings.fridayMinute,
+      );
+      final okMorning = await _zonedScheduleWithFallback(
+        id: SmartRemindersScheduleBuilder.fridayMorningId,
+        title: SmartRemindersCatalog.fridayMorning.title,
+        body: SmartRemindersCatalog.fridayMorning.body,
+        scheduledDate: tz.TZDateTime.from(fridayMorningAt.toUtc(), tz.local),
+        primaryDetails:
+            _smartReminderNotificationDetails(SmartRemindersCatalog.fridayMorning),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+        payload: 'smart_friday_morning',
+      );
+      if (okMorning) scheduledCount++;
+
+      final fridayAfternoonAt = SmartRemindersScheduleBuilder.nextFridayAt(
+        now,
+        16,
+        30,
+      );
+      final okAfternoon = await _zonedScheduleWithFallback(
+        id: SmartRemindersScheduleBuilder.fridayAfternoonId,
+        title: SmartRemindersCatalog.fridayAfternoon.title,
+        body: SmartRemindersCatalog.fridayAfternoon.body,
+        scheduledDate: tz.TZDateTime.from(fridayAfternoonAt.toUtc(), tz.local),
+        primaryDetails: _smartReminderNotificationDetails(
+          SmartRemindersCatalog.fridayAfternoon,
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+        payload: 'smart_friday_afternoon',
+      );
+      if (okAfternoon) scheduledCount++;
+    }
+
+    // 3. تذكير صلاة الضحى اليومي
+    if (settings.duhaEnabled) {
+      final duhaAt = SmartRemindersScheduleBuilder.nextDailyAt(
+        now,
+        settings.duhaHour,
+        settings.duhaMinute,
+      );
+      final okDuha = await _zonedScheduleWithFallback(
+        id: SmartRemindersScheduleBuilder.duhaId,
+        title: SmartRemindersCatalog.duhaPrayer.title,
+        body: SmartRemindersCatalog.duhaPrayer.body,
+        scheduledDate: tz.TZDateTime.from(duhaAt.toUtc(), tz.local),
+        primaryDetails:
+            _smartReminderNotificationDetails(SmartRemindersCatalog.duhaPrayer),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+        payload: 'smart_duha',
+      );
+      if (okDuha) scheduledCount++;
+    }
+
+    // 4. تذكير قيام الليل والوتر اليومي
+    if (settings.qiyamEnabled) {
+      final qiyamAt = SmartRemindersScheduleBuilder.nextDailyAt(
+        now,
+        settings.qiyamHour,
+        settings.qiyamMinute,
+      );
+      final okQiyam = await _zonedScheduleWithFallback(
+        id: SmartRemindersScheduleBuilder.qiyamId,
+        title: SmartRemindersCatalog.qiyamPrayer.title,
+        body: SmartRemindersCatalog.qiyamPrayer.body,
+        scheduledDate: tz.TZDateTime.from(qiyamAt.toUtc(), tz.local),
+        primaryDetails:
+            _smartReminderNotificationDetails(SmartRemindersCatalog.qiyamPrayer),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+        payload: 'smart_qiyam',
+      );
+      if (okQiyam) scheduledCount++;
+    }
+
+    return scheduledCount;
+  }
+
+  /// إرسال إشعار معاينة فوري لشكل تذكير الذكر/الدعاء على الهاتف
+  Future<NotificationTestResult> sendSmartReminderPreview(
+    SmartReminderMessage message,
+  ) async {
+    if (kIsWeb) {
+      return const NotificationTestResult.error(
+        'تجربة الإشعار الفعلي متاحة على هواتف أندرويد و iOS.',
+      );
+    }
+    await initialize();
+    if (_androidPlugin == null && _iosPlugin == null) {
+      return const NotificationTestResult.sent();
+    }
+
+    final permitted = await requestNotificationPermissionOnly();
+    if (!permitted) {
+      return const NotificationTestResult.permissionDenied();
+    }
+
+    try {
+      await _plugin.cancel(id: 9997);
+    } catch (_) {}
+
+    try {
+      await _plugin.show(
+        id: 9997,
+        title: message.title,
+        body: message.body,
+        notificationDetails: _smartReminderNotificationDetails(message),
+        payload: 'smart_preview:${message.id}',
+      );
+      return const NotificationTestResult.sent();
+    } catch (e) {
+      debugPrint('Smart reminder preview failed, trying fallback: $e');
+      try {
+        await _plugin.show(
+          id: 9997,
+          title: message.title,
+          body: message.expandedNotificationText,
+          notificationDetails: _fallbackNotificationDetails(),
+          payload: 'smart_preview:${message.id}',
+        );
+        return const NotificationTestResult.sent();
+      } catch (fallbackErr) {
+        return NotificationTestResult.error(
+          'تعذّر عرض الإشعار الآن. تأكد من تفعيل إشعارات التطبيق ($fallbackErr).',
+        );
+      }
+    }
+  }
+
+  /// جدولة إشعار معاينة للذكر/الدعاء بعد 5 ثوانٍ لتجربة ظهوره على شاشة القفل
+  Future<NotificationTestResult> scheduleSmartReminderPreviewIn5Seconds(
+    SmartReminderMessage message,
+  ) async {
+    if (kIsWeb) {
+      return const NotificationTestResult.error(
+        'تجربة الجدولة بالخلفية متاحة على هواتف أندرويد و iOS.',
+      );
+    }
+    await initialize();
+    if (_androidPlugin == null && _iosPlugin == null) {
+      return const NotificationTestResult.sent();
+    }
+
+    final permitted = await requestNotificationPermissionOnly();
+    if (!permitted) {
+      return const NotificationTestResult.permissionDenied();
+    }
+
+    bool canExact = true;
+    final androidPlugin = _androidPlugin;
+    if (androidPlugin != null) {
+      try {
+        canExact =
+            (await androidPlugin.canScheduleExactNotifications()) ?? false;
+      } catch (_) {
+        canExact = false;
+      }
+    }
+
+    final fireAt = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5));
+    final ok = await _zonedScheduleWithFallback(
+      id: 9996,
+      title: message.title,
+      body: message.body,
+      scheduledDate: fireAt,
+      primaryDetails: _smartReminderNotificationDetails(message),
+      androidScheduleMode: canExact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: 'smart_preview_5s:${message.id}',
+    );
+    return ok
+        ? const NotificationTestResult.sent()
+        : const NotificationTestResult.error(
+            'تعذّر جدولة إشعار التجربة. تأكد من السماح بالإشعارات للتطبيق.',
+          );
+  }
+
+  NotificationDetails _smartReminderNotificationDetails(
+    SmartReminderMessage message,
+  ) {
+    final styleInfo = BigTextStyleInformation(
+      message.expandedNotificationText,
+      contentTitle: message.title,
+      summaryText: 'تطبيق إسلام • تذكير لطيف',
+    );
+
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        NotificationChannelIds.smartReminders,
+        'التذكيرات الدورية والأدعية والتسبيح',
+        channelDescription:
+            'إشعارات متجددة للتسبيح والأدعية والصلاة على النبي ﷺ والسنن',
+        icon: '@drawable/ic_stat_islam',
+        color: const Color(0xFF0A4D40),
+        importance: Importance.high,
+        priority: Priority.high,
+        playSound: true,
+        sound: const RawResourceAndroidNotificationSound(
+          NotificationSoundResources.gentleChime,
+        ),
+        styleInformation: styleInfo,
+        category: AndroidNotificationCategory.reminder,
+        visibility: NotificationVisibility.public,
+      ),
+      iOS: const DarwinNotificationDetails(
+        presentAlert: true,
+        presentSound: true,
+        presentBadge: false,
+      ),
+    );
+  }
+
   NotificationDetails _notificationDetailsFor({
     required String channelId,
     required String soundResource,
     required bool isPreReminder,
   }) {
     final channelName = switch (channelId) {
-      NotificationChannelIds.adhan => 'الأذان الكامل (إسلام صبحي)',
-      NotificationChannelIds.takbir => 'تكبيرة الصلاة (إسلام صبحي)',
+      NotificationChannelIds.adhan => 'الأذان الكامل',
+      NotificationChannelIds.takbir => 'تكبيرة الصلاة',
       NotificationChannelIds.reminder => 'التنبيه قبل الصلاة',
       _ => 'تنبيه الصلاة اللطيف',
     };

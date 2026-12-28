@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_colors.dart';
 import 'package:islam/core/utils/arabic_formatters.dart';
@@ -67,6 +68,28 @@ class _AdhkarRemindersSheet extends ConsumerWidget {
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
+
+          // اختصار شاشة التذكيرات الدورية والأدعية والسنن
+          Card(
+            color: primary.withValues(alpha: isDark ? 0.16 : 0.08),
+            child: ListTile(
+              leading: Icon(Icons.auto_awesome_rounded, color: primary),
+              title: const Text(
+                'التذكيرات الدورية والسنن (التسبيح، الأدعية، الجمعة)',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+              ),
+              subtitle: const Text(
+                'إشعارات متجددة كل ساعتين + معاينة وتجربة شكل الإشعار',
+                style: TextStyle(fontSize: 12),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () {
+                Navigator.of(context).pop();
+                context.push('/smart-reminders');
+              },
+            ),
+          ),
+          const SizedBox(height: 10),
 
           // هدف ورد الأذكار اليومي
           Card(

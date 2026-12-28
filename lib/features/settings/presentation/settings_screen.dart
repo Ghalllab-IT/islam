@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:islam/core/config/app_branding.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_colors.dart';
@@ -422,10 +423,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: const Text(
-                    'بصوت إسلام صبحي — أذان كامل، تكبيرة فقط، تنبيه لطيف، أو صامت',
+                    'أذان كامل، تكبيرة فقط، تنبيه لطيف، أو صامت',
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => showAllPrayersAlertSheet(context),
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(Icons.auto_awesome_rounded, color: primary),
+                  title: const Text(
+                    'التذكيرات الدورية والسنن',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'التسبيح والأدعية الدورية، الجمعة، الضحى، ومعاينة شكل الإشعار',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push('/smart-reminders'),
                 ),
                 const Divider(),
                 ListTile(
@@ -458,7 +472,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: const Text(
-                    'تشغيل الأذان الكامل بصوت إسلام صبحي (مع زر إيقاف)',
+                    'تشغيل الأذان الكامل الآن للتأكد من الصوت (مع زر إيقاف)',
                   ),
                   onTap: () async {
                     final service =
@@ -496,7 +510,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: const Text(
-                    'تشغيل تكبيرة الصلاة القصيرة بصوت إسلام صبحي',
+                    'تشغيل تكبيرة الصلاة القصيرة للتأكد من الصوت',
                   ),
                   onTap: () async {
                     final service =
@@ -512,7 +526,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                           duration: const Duration(seconds: 5),
                           content: Text(
                             result.isSent
-                                ? 'تم إرسال تنبيه التكبيرة بصوت إسلام صبحي'
+                                ? 'تم إرسال تنبيه التكبيرة بنجاح'
                                 : (result.message ??
                                     'تعذّر إرسال التنبيه التجريبي'),
                           ),
