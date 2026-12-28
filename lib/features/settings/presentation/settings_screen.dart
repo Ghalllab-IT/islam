@@ -19,28 +19,76 @@ class SettingsScreen extends ConsumerStatefulWidget {
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+class _SettingsScreenState extends ConsumerState<SettingsScreen>
+    with WidgetsBindingObserver {
   bool _refreshingGps = false;
+  bool _awaitingGpsSettingsReturn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _awaitingGpsSettingsReturn &&
+        !_refreshingGps) {
+      _awaitingGpsSettingsReturn = false;
+      _refreshGps();
+    }
+  }
 
   Future<void> _refreshGps() async {
     setState(() => _refreshingGps = true);
-    final result =
-        await ref.read(locationServiceProvider).detectCurrentLocation();
+    final service = ref.read(locationServiceProvider);
+    final result = await service.detectCurrentLocation();
     if (!mounted) return;
     setState(() => _refreshingGps = false);
 
     if (result.isSuccess && result.location != null) {
       await ref.read(settingsProvider.notifier).setLocation(result.location!);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('تم تحديث الموقع: ${result.location!.displayLabel}'),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'تم حفظ موقعك (${result.location!.displayLabel}) — يمكنك إغلاق GPS الآن بأمان.',
+            ),
+          ),
+        );
     } else if (result.errorMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.errorMessage!)),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 6),
+            content: Text(result.errorMessage!),
+            action: (result.needsLocationService || result.needsAppSettings)
+                ? SnackBarAction(
+                    label: result.needsLocationService
+                        ? 'تفعيل GPS'
+                        : 'الإعدادات',
+                    onPressed: () async {
+                      _awaitingGpsSettingsReturn = true;
+                      if (result.needsLocationService) {
+                        await service.openLocationSettings();
+                      } else {
+                        await service.openAppSettings();
+                      }
+                    },
+                  )
+                : null,
+          ),
+        );
     }
   }
 
@@ -376,15 +424,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     l10n.testNotification,
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
+                  subtitle: const Text('يرسل إشعار أذان فوري للتأكد من الصوت'),
                   onTap: () async {
                     final service =
                         ref.read(prayerNotificationServiceProvider);
-                    await service.requestPermissions();
-                    await service.sendTestNotification();
+                    final result = await service.sendTestNotification();
                     if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(l10n.testNotificationSent)),
-                    );
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(
+                          duration: const Duration(seconds: 5),
+                          content: Text(
+                            result.isSent
+                                ? l10n.testNotificationSent
+                                : (result.message ??
+                                    'تعذّر إرسال التنبيه التجريبي'),
+                          ),
+                          action: result.isSent
+                              ? null
+                              : SnackBarAction(
+                                  label: l10n.openAppSettings,
+                                  onPressed: openAppSettings,
+                                ),
+                        ),
+                      );
                   },
                 ),
                 const Divider(),

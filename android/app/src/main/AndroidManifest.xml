@@ -1,7 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- الموقع الجغرافي المحلي لحساب أوقات الصلاة -->
+    <!-- الموقع الجغرافي المحلي لحساب أوقات الصلاة (واستعلام اسم الحي/المدينة عند توفر الإنترنت فقط) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- الإشعارات والأذان الدقيق بالخلفية (متوافق مع سياسات Google Play) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

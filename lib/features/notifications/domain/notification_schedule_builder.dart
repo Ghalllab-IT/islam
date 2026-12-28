@@ -5,10 +5,10 @@ import 'package:islam/features/prayer_times/domain/prayer_models.dart';
 class NotificationChannelIds {
   const NotificationChannelIds._();
 
-  static const String adhan = 'prayer_channel_adhan_v1';
-  static const String takbir = 'prayer_channel_takbir_v1';
-  static const String gentle = 'prayer_channel_gentle_v1';
-  static const String reminder = 'prayer_channel_reminder_v1';
+  static const String adhan = 'prayer_channel_adhan_v2';
+  static const String takbir = 'prayer_channel_takbir_v2';
+  static const String gentle = 'prayer_channel_gentle_v2';
+  static const String reminder = 'prayer_channel_reminder_v2';
 }
 
 class NotificationSoundResources {

@@ -222,5 +222,31 @@ void main() {
     expect(find.text('نبوية'), findsOneWidget);
     expect(find.text('أدعيتي'), findsOneWidget);
   });
+
+  testWidgets('Default theme is Light and Mushaf reader renders cleanly in Landscape orientation', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final emptyPrefs = await SharedPreferences.getInstance();
+    expect(AppSettings.defaults().themeMode, ThemeMode.light);
+    expect(AppSettings.load(emptyPrefs).themeMode, ThemeMode.light);
+
+    // اختبار القراءة الأفقية في المصحف بدون أي تداخل أو Overflow
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      await buildTestApp(onboardingCompleted: true, themeMode: ThemeMode.light),
+    );
+    await tester.pumpAndSettle();
+
+    // فتح المصحف ثم سورة الفاتحة في الوضع الأفقي
+    await tester.tap(find.text('المصحف').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('سُورَةُ ٱلْفَاتِحَةِ'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('الوضع العمودي'), findsOneWidget);
+    expect(find.byTooltip('النزول التلقائي'), findsOneWidget);
+  });
 }
 

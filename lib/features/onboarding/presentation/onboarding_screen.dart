@@ -18,16 +18,46 @@ class OnboardingScreen extends ConsumerStatefulWidget {
   ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
+    with WidgetsBindingObserver {
   int _step = 0;
   bool _detectingGps = false;
   bool _notificationsGranted = false;
+  bool _awaitingSettingsReturn = false;
   String? _statusMessage;
+  bool _isSuccessMessage = false;
+  bool _needsLocationService = false;
+  bool _needsAppSettings = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _awaitingSettingsReturn &&
+        !_detectingGps) {
+      _awaitingSettingsReturn = false;
+      _detectLocation();
+    }
+  }
 
   Future<void> _detectLocation() async {
     setState(() {
       _detectingGps = true;
       _statusMessage = null;
+      _isSuccessMessage = false;
+      _needsLocationService = false;
+      _needsAppSettings = false;
     });
 
     final result =
@@ -36,15 +66,31 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (!mounted) return;
     if (result.isSuccess && result.location != null) {
       await ref.read(settingsProvider.notifier).setLocation(result.location!);
+      if (!mounted) return;
       setState(() {
         _detectingGps = false;
-        _statusMessage = null;
+        _isSuccessMessage = true;
+        _statusMessage =
+            'تم جلب موقعك الفعلي وحفظه محلياً — يمكنك إغلاق الموقع (GPS) الآن بأمان.';
       });
     } else {
       setState(() {
         _detectingGps = false;
+        _isSuccessMessage = false;
         _statusMessage = result.errorMessage;
+        _needsLocationService = result.needsLocationService;
+        _needsAppSettings = result.needsAppSettings;
       });
+    }
+  }
+
+  Future<void> _openLocationOrAppSettings() async {
+    final service = ref.read(locationServiceProvider);
+    _awaitingSettingsReturn = true;
+    if (_needsLocationService) {
+      await service.openLocationSettings();
+    } else if (_needsAppSettings) {
+      await service.openAppSettings();
     }
   }
 
@@ -155,10 +201,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         key: const ValueKey('step_location'),
                         cityLabel: settings.location.displayLabel,
                         isDetecting: _detectingGps,
-                        errorText: _statusMessage,
+                        statusMessage: _statusMessage,
+                        isSuccessMessage: _isSuccessMessage,
+                        needsLocationService: _needsLocationService,
+                        needsAppSettings: _needsAppSettings,
                         primary: primary,
                         secondaryText: secondaryText,
                         onDetectGps: _detectLocation,
+                        onOpenSettings: _openLocationOrAppSettings,
                         onChooseManual: () => showCityPickerSheet(context),
                       )
                     : _Step2Notifications(
@@ -226,19 +276,27 @@ class _Step1Location extends StatelessWidget {
     super.key,
     required this.cityLabel,
     required this.isDetecting,
-    required this.errorText,
+    required this.statusMessage,
+    required this.isSuccessMessage,
+    required this.needsLocationService,
+    required this.needsAppSettings,
     required this.primary,
     required this.secondaryText,
     required this.onDetectGps,
+    required this.onOpenSettings,
     required this.onChooseManual,
   });
 
   final String cityLabel;
   final bool isDetecting;
-  final String? errorText;
+  final String? statusMessage;
+  final bool isSuccessMessage;
+  final bool needsLocationService;
+  final bool needsAppSettings;
   final Color primary;
   final Color secondaryText;
   final VoidCallback onDetectGps;
+  final VoidCallback onOpenSettings;
   final VoidCallback onChooseManual;
 
   @override
@@ -291,14 +349,31 @@ class _Step1Location extends StatelessWidget {
           ),
         ),
 
-        if (errorText != null) ...[
+        if (statusMessage != null) ...[
           const SizedBox(height: 10),
           Text(
-            errorText!,
+            statusMessage!,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12.5,
-              color: Theme.of(context).colorScheme.error,
+              height: 1.5,
+              fontWeight: isSuccessMessage ? FontWeight.w600 : FontWeight.w500,
+              color: isSuccessMessage
+                  ? primary
+                  : Theme.of(context).colorScheme.error,
+            ),
+          ),
+        ],
+
+        if (needsLocationService || needsAppSettings) ...[
+          const SizedBox(height: 12),
+          FilledButton.tonalIcon(
+            onPressed: onOpenSettings,
+            icon: const Icon(Icons.location_searching_rounded, size: 19),
+            label: Text(
+              needsLocationService
+                  ? 'تفعيل الموقع (GPS) لمرة واحدة الآن'
+                  : 'فتح إعدادات الإذن',
             ),
           ),
         ],

@@ -24,22 +24,45 @@ class _CityPickerSheet extends ConsumerStatefulWidget {
   ConsumerState<_CityPickerSheet> createState() => _CityPickerSheetState();
 }
 
-class _CityPickerSheetState extends ConsumerState<_CityPickerSheet> {
+class _CityPickerSheetState extends ConsumerState<_CityPickerSheet>
+    with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
   bool _detectingGps = false;
+  bool _awaitingSettingsReturn = false;
   String? _gpsError;
+  bool _needsLocationService = false;
+  bool _needsAppSettings = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _searchController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _awaitingSettingsReturn &&
+        !_detectingGps) {
+      _awaitingSettingsReturn = false;
+      _detectGps();
+    }
   }
 
   Future<void> _detectGps() async {
     setState(() {
       _detectingGps = true;
       _gpsError = null;
+      _needsLocationService = false;
+      _needsAppSettings = false;
     });
 
     final result =
@@ -49,12 +72,31 @@ class _CityPickerSheetState extends ConsumerState<_CityPickerSheet> {
     if (result.isSuccess && result.location != null) {
       await ref.read(settingsProvider.notifier).setLocation(result.location!);
       if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'تم جلب موقعك (${result.location!.displayLabel}) وحفظه محلياً — يمكنك إغلاق GPS الآن.',
+          ),
+        ),
+      );
       Navigator.of(context).pop(result.location);
     } else {
       setState(() {
         _detectingGps = false;
         _gpsError = result.errorMessage;
+        _needsLocationService = result.needsLocationService;
+        _needsAppSettings = result.needsAppSettings;
       });
+    }
+  }
+
+  Future<void> _openLocationSettings() async {
+    final service = ref.read(locationServiceProvider);
+    _awaitingSettingsReturn = true;
+    if (_needsLocationService) {
+      await service.openLocationSettings();
+    } else if (_needsAppSettings) {
+      await service.openAppSettings();
     }
   }
 
@@ -114,7 +156,7 @@ class _CityPickerSheetState extends ConsumerState<_CityPickerSheet> {
                 ),
               ),
 
-              // زر التحديد التلقائي عبر GPS
+              // زر التحديد التلقائي لمرة واحدة عبر GPS
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Card(
@@ -123,37 +165,64 @@ class _CityPickerSheetState extends ConsumerState<_CityPickerSheet> {
                     borderRadius: BorderRadius.circular(16),
                     side: BorderSide(color: primary.withValues(alpha: 0.35)),
                   ),
-                  child: ListTile(
-                    onTap: _detectingGps ? null : _detectGps,
-                    leading: _detectingGps
-                        ? SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: primary,
-                            ),
-                          )
-                        : Icon(Icons.my_location_rounded, color: primary),
-                    title: Text(
-                      _detectingGps
-                          ? l10n.detectingLocation
-                          : l10n.useCurrentLocation,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14.5,
-                        color: primary,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ListTile(
+                        onTap: _detectingGps ? null : _detectGps,
+                        leading: _detectingGps
+                            ? SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: primary,
+                                ),
+                              )
+                            : Icon(Icons.my_location_rounded, color: primary),
+                        title: Text(
+                          _detectingGps
+                              ? l10n.detectingLocation
+                              : l10n.useCurrentLocation,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14.5,
+                            color: primary,
+                          ),
+                        ),
+                        subtitle: Text(
+                          _gpsError ??
+                              'يُفتح لمرة واحدة فقط لحفظ موقعك الفعلي ثم يمكنك إغلاق GPS',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: _gpsError != null
+                                ? Theme.of(context).colorScheme.error
+                                : (isDark
+                                    ? AppColors.darkTextSecondary
+                                    : AppColors.lightTextSecondary),
+                          ),
+                        ),
                       ),
-                    ),
-                    subtitle: _gpsError != null
-                        ? Text(
-                            _gpsError!,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Theme.of(context).colorScheme.error,
+                      if (_needsLocationService || _needsAppSettings)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: _openLocationSettings,
+                              icon: const Icon(
+                                Icons.location_searching_rounded,
+                                size: 18,
+                              ),
+                              label: Text(
+                                _needsLocationService
+                                    ? 'تفعيل الموقع (GPS) لمرة واحدة'
+                                    : 'فتح إعدادات الإذن',
+                              ),
                             ),
-                          )
-                        : null,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),

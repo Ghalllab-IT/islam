@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_colors.dart';
@@ -17,6 +18,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 /// قارئ المصحف الشريف المتكامل:
 /// - نمط صفحات مصحف المدينة (604 صفحة)
 /// - نمط القراءة المتصلة بالسورة
+/// - دعم كامل للقراءة بالوضع الأفقي والعمودي (تلقائياً وبزر تدوير فوري)
 /// - النزول التلقائي (Auto-Scroll) مع التحكم السلس بالسرعة
 /// - 3 أوضاع قراءة (ورقي دافئ / نهاري / ليلي) + التحكم بحجم الخط
 /// - وضع مراجعة الحفظ (إخفاء الآيات وإظهارها باللمس)
@@ -56,7 +58,32 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
     _currentPage = widget.initialPage.clamp(1, QuranDataset.totalPages);
     _currentSurah = (widget.initialSurah ?? 1).clamp(1, QuranDataset.totalSurahs);
     _pageController = PageController(initialPage: _currentPage - 1);
+    // إتاحة تدوير الشاشة أفقياً وعمودياً داخل قارئ المصحف
+    unawaited(
+      SystemChrome.setPreferredOrientations(const [
+        DeviceOrientation.portraitUp,
+        DeviceOrientation.portraitDown,
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]).catchError((_) {}),
+    );
     _applyWakelock();
+  }
+
+  Future<void> _toggleOrientation(Orientation current) async {
+    try {
+      if (current == Orientation.portrait) {
+        await SystemChrome.setPreferredOrientations(const [
+          DeviceOrientation.landscapeLeft,
+          DeviceOrientation.landscapeRight,
+        ]);
+      } else {
+        await SystemChrome.setPreferredOrientations(const [
+          DeviceOrientation.portraitUp,
+          DeviceOrientation.portraitDown,
+        ]);
+      }
+    } catch (_) {}
   }
 
   Future<void> _applyWakelock() async {
@@ -78,6 +105,12 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
     for (final c in _pagedScrollControllers.values) {
       c.dispose();
     }
+    unawaited(
+      SystemChrome.setPreferredOrientations(const [
+        DeviceOrientation.portraitUp,
+        DeviceOrientation.portraitDown,
+      ]).catchError((_) {}),
+    );
     unawaited(WakelockPlus.disable().catchError((_) {}));
     super.dispose();
   }
@@ -365,43 +398,85 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
 
         final reachedWirdEnd = widget.khatmahWirdEndPage != null &&
             _currentPage >= widget.khatmahWirdEndPage!;
+        final orientation = MediaQuery.orientationOf(context);
+        final isLandscape = orientation == Orientation.landscape;
 
         return Scaffold(
           backgroundColor: preset.backgroundColor,
           appBar: _immersive
               ? null
               : AppBar(
-                  toolbarHeight: 68,
+                  toolbarHeight: isLandscape ? 52 : 68,
                   backgroundColor: preset.surfaceColor,
                   foregroundColor: preset.textColor,
-                  title: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        activeSurah.nameAr,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'AmiriQuran',
-                          fontSize: 18,
-                          height: 1.3,
-                          color: preset.textColor,
+                  title: isLandscape
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                activeSurah.nameAr,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: 'AmiriQuran',
+                                  fontSize: 18,
+                                  color: preset.textColor,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              rs.readingMode == MushafReadingMode.paged604
+                                  ? '$juzLabel • $pageLabel'
+                                  : '$juzLabel • ${l10n.readingModeContinuous}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: preset.accentColor,
+                              ),
+                            ),
+                          ],
+                        )
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              activeSurah.nameAr,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'AmiriQuran',
+                                fontSize: 18,
+                                height: 1.3,
+                                color: preset.textColor,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              rs.readingMode == MushafReadingMode.paged604
+                                  ? '$juzLabel • $pageLabel'
+                                  : '$juzLabel • ${l10n.readingModeContinuous}',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: preset.accentColor,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        rs.readingMode == MushafReadingMode.paged604
-                            ? '$juzLabel • $pageLabel'
-                            : '$juzLabel • ${l10n.readingModeContinuous}',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: preset.accentColor,
-                        ),
-                      ),
-                    ],
-                  ),
                   actions: [
+                    IconButton(
+                      tooltip: isLandscape
+                          ? 'الوضع العمودي'
+                          : 'القراءة بالوضع الأفقي',
+                      onPressed: () => _toggleOrientation(orientation),
+                      icon: Icon(
+                        isLandscape
+                            ? Icons.stay_current_portrait_rounded
+                            : Icons.stay_current_landscape_rounded,
+                      ),
+                    ),
                     IconButton(
                       tooltip: l10n.hifzModeLabel,
                       onPressed: () {
@@ -728,66 +803,84 @@ class _MushafSinglePageView extends StatelessWidget {
       useArabicDigits: useArabicDigits,
     );
 
+    final isLandscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+
     return SingleChildScrollView(
       controller: scrollController,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
-        decoration: BoxDecoration(
-          color: preset.backgroundColor,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: preset.borderColor,
-            width: 1.3,
-          ),
-        ),
-        child: Column(
-          children: [
-            for (final section in sections) ...[
-              if (section.isStart)
-                SurahHeaderOrnament(
-                  surah: section.surah,
-                  themePreset: preset,
-                  useArabicDigits: useArabicDigits,
-                  fontSize: readerSettings.fontSize,
-                ),
-              if (readerSettings.hifzPeekMode)
-                _HifzAyahList(
-                  ayahs: section.ayahs,
-                  readerSettings: readerSettings,
-                  revealedKeys: revealedHifzKeys,
-                  onReveal: onRevealHifz,
-                  onLongPress: onAyahTap,
-                )
-              else
-                _FlowingAyahParagraph(
-                  ayahs: section.ayahs,
-                  readerSettings: readerSettings,
-                  bookmarks: bookmarks,
-                  highlightedKey: highlightedKey,
-                  onAyahTap: onAyahTap,
-                ),
-            ],
-            const SizedBox(height: 16),
-            // تذييل رقم الصفحة الزخرفي
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
-              decoration: BoxDecoration(
-                color: preset.surfaceColor,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: preset.borderColor),
-              ),
-              child: Text(
-                '— $pageStr —',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: preset.accentColor,
-                ),
+      padding: EdgeInsets.fromLTRB(
+        isLandscape ? 28 : 16,
+        12,
+        isLandscape ? 28 : 16,
+        88,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 780),
+          child: Container(
+            width: double.infinity,
+            padding: EdgeInsets.fromLTRB(
+              isLandscape ? 24 : 14,
+              14,
+              isLandscape ? 24 : 14,
+              18,
+            ),
+            decoration: BoxDecoration(
+              color: preset.backgroundColor,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: preset.borderColor,
+                width: 1.3,
               ),
             ),
-          ],
+            child: Column(
+              children: [
+                for (final section in sections) ...[
+                  if (section.isStart)
+                    SurahHeaderOrnament(
+                      surah: section.surah,
+                      themePreset: preset,
+                      useArabicDigits: useArabicDigits,
+                      fontSize: readerSettings.fontSize,
+                    ),
+                  if (readerSettings.hifzPeekMode)
+                    _HifzAyahList(
+                      ayahs: section.ayahs,
+                      readerSettings: readerSettings,
+                      revealedKeys: revealedHifzKeys,
+                      onReveal: onRevealHifz,
+                      onLongPress: onAyahTap,
+                    )
+                  else
+                    _FlowingAyahParagraph(
+                      ayahs: section.ayahs,
+                      readerSettings: readerSettings,
+                      bookmarks: bookmarks,
+                      highlightedKey: highlightedKey,
+                      onAyahTap: onAyahTap,
+                    ),
+                ],
+                const SizedBox(height: 16),
+                // تذييل رقم الصفحة الزخرفي
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: preset.surfaceColor,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: preset.borderColor),
+                  ),
+                  child: Text(
+                    '— $pageStr —',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: preset.accentColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -825,65 +918,79 @@ class _ContinuousSurahView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final preset = readerSettings.themePreset;
+    final isLandscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
 
-    return ListView(
+    return SingleChildScrollView(
       controller: scrollController,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-      children: [
-        SurahHeaderOrnament(
-          surah: surah,
-          themePreset: preset,
-          useArabicDigits: useArabicDigits,
-          fontSize: readerSettings.fontSize,
-        ),
-        if (readerSettings.hifzPeekMode)
-          _HifzAyahList(
-            ayahs: surah.ayahs,
-            readerSettings: readerSettings,
-            revealedKeys: revealedHifzKeys,
-            onReveal: onRevealHifz,
-            onLongPress: onAyahTap,
-          )
-        else
-          _FlowingAyahParagraph(
-            ayahs: surah.ayahs,
-            readerSettings: readerSettings,
-            bookmarks: bookmarks,
-            highlightedKey: highlightedKey,
-            onAyahTap: onAyahTap,
+      padding: EdgeInsets.fromLTRB(
+        isLandscape ? 28 : 16,
+        12,
+        isLandscape ? 28 : 16,
+        96,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 780),
+          child: Column(
+            children: [
+              SurahHeaderOrnament(
+                surah: surah,
+                themePreset: preset,
+                useArabicDigits: useArabicDigits,
+                fontSize: readerSettings.fontSize,
+              ),
+              if (readerSettings.hifzPeekMode)
+                _HifzAyahList(
+                  ayahs: surah.ayahs,
+                  readerSettings: readerSettings,
+                  revealedKeys: revealedHifzKeys,
+                  onReveal: onRevealHifz,
+                  onLongPress: onAyahTap,
+                )
+              else
+                _FlowingAyahParagraph(
+                  ayahs: surah.ayahs,
+                  readerSettings: readerSettings,
+                  bookmarks: bookmarks,
+                  highlightedKey: highlightedKey,
+                  onAyahTap: onAyahTap,
+                ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  if (surah.number > 1)
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => onNavigateSurah(surah.number - 1),
+                        icon: const Icon(Icons.chevron_left_rounded),
+                        label: Text(
+                          dataset.surahByNumber(surah.number - 1).nameAr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  if (surah.number > 1 && surah.number < QuranDataset.totalSurahs)
+                    const SizedBox(width: 10),
+                  if (surah.number < QuranDataset.totalSurahs)
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => onNavigateSurah(surah.number + 1),
+                        icon: const Icon(Icons.chevron_right_rounded),
+                        label: Text(
+                          dataset.surahByNumber(surah.number + 1).nameAr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ),
-        const SizedBox(height: 22),
-        Row(
-          children: [
-            if (surah.number > 1)
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => onNavigateSurah(surah.number - 1),
-                  icon: const Icon(Icons.chevron_left_rounded),
-                  label: Text(
-                    dataset.surahByNumber(surah.number - 1).nameAr,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-            if (surah.number > 1 && surah.number < QuranDataset.totalSurahs)
-              const SizedBox(width: 10),
-            if (surah.number < QuranDataset.totalSurahs)
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () => onNavigateSurah(surah.number + 1),
-                  icon: const Icon(Icons.chevron_right_rounded),
-                  label: Text(
-                    dataset.surahByNumber(surah.number + 1).nameAr,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-          ],
         ),
-      ],
+      ),
     );
   }
 }

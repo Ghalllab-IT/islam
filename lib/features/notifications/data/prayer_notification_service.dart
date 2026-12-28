@@ -57,7 +57,7 @@ class PrayerNotificationService {
     }
 
     const androidSettings = AndroidInitializationSettings(
-      '@mipmap/ic_launcher',
+      '@drawable/ic_stat_islam',
     );
     const darwinSettings = DarwinInitializationSettings(
       requestAlertPermission: false,
@@ -111,6 +111,18 @@ class PrayerNotificationService {
     final androidPlugin = _androidPlugin;
     if (androidPlugin == null) return;
 
+    // إزالة قنوات v1 القديمة حتى يعتمد أندرويد قنوات v2 المرتبطة بالملفات الصوتية المحفوظة
+    for (final legacyId in const [
+      'prayer_channel_adhan_v1',
+      'prayer_channel_takbir_v1',
+      'prayer_channel_gentle_v1',
+      'prayer_channel_reminder_v1',
+    ]) {
+      try {
+        await androidPlugin.deleteNotificationChannel(channelId: legacyId);
+      } catch (_) {}
+    }
+
     const channels = [
       AndroidNotificationChannel(
         NotificationChannelIds.adhan,
@@ -157,12 +169,16 @@ class PrayerNotificationService {
     ];
 
     for (final channel in channels) {
-      await androidPlugin.createNotificationChannel(channel);
+      try {
+        await androidPlugin.createNotificationChannel(channel);
+      } catch (e) {
+        debugPrint('Channel creation warning (${channel.id}): $e');
+      }
     }
   }
 
-  /// طلب أذونات الإشعارات والمنبه الدقيق (Android 12–16 و iOS)
-  Future<bool> requestPermissions() async {
+  /// طلب إذن عرض الإشعارات فقط (دون تحويل المستخدم لإعدادات المنبّه)
+  Future<bool> requestNotificationPermissionOnly() async {
     if (kIsWeb) return true;
     await initialize();
 
@@ -171,14 +187,20 @@ class PrayerNotificationService {
     final androidPlugin = _androidPlugin;
     if (androidPlugin != null) {
       try {
-        final notifGranted =
-            await androidPlugin.requestNotificationsPermission();
-        if (notifGranted != null) {
-          granted = notifGranted;
+        final alreadyEnabled = await androidPlugin.areNotificationsEnabled();
+        if (alreadyEnabled == true) {
+          granted = true;
+        } else {
+          final notifGranted =
+              await androidPlugin.requestNotificationsPermission();
+          if (notifGranted != null) {
+            granted = notifGranted;
+          } else {
+            granted = (await androidPlugin.areNotificationsEnabled()) ?? true;
+          }
         }
-        await androidPlugin.requestExactAlarmsPermission();
       } catch (e) {
-        debugPrint('Android permission request warning: $e');
+        debugPrint('Android notification permission warning: $e');
       }
     }
 
@@ -192,6 +214,26 @@ class PrayerNotificationService {
         );
         if (iosGranted != null) granted = iosGranted;
       } catch (_) {}
+    }
+
+    return granted;
+  }
+
+  /// طلب أذونات الإشعارات والمنبه الدقيق (Android 12–16 و iOS)
+  Future<bool> requestPermissions() async {
+    final granted = await requestNotificationPermissionOnly();
+    if (kIsWeb) return granted;
+
+    final androidPlugin = _androidPlugin;
+    if (androidPlugin != null) {
+      try {
+        final canExact = await androidPlugin.canScheduleExactNotifications();
+        if (canExact == false) {
+          await androidPlugin.requestExactAlarmsPermission();
+        }
+      } catch (e) {
+        debugPrint('Android exact alarm permission warning: $e');
+      }
     }
 
     return granted;
@@ -380,12 +422,23 @@ class PrayerNotificationService {
   }
 
   /// إرسال إشعار تجريبي فوري لاختبار الصوت والقناة من الإعدادات
-  Future<void> sendTestNotification({
+  Future<NotificationTestResult> sendTestNotification({
     PrayerAlertMode mode = PrayerAlertMode.adhan,
   }) async {
-    if (kIsWeb) return;
+    if (kIsWeb) {
+      return const NotificationTestResult.error(
+        'تجربة التنبيه الصوتي متاحة على هواتف أندرويد و iOS.',
+      );
+    }
     await initialize();
-    if (_androidPlugin == null && _iosPlugin == null) return;
+    if (_androidPlugin == null && _iosPlugin == null) {
+      return const NotificationTestResult.sent();
+    }
+
+    final permitted = await requestNotificationPermissionOnly();
+    if (!permitted) {
+      return const NotificationTestResult.permissionDenied();
+    }
 
     final effectiveMode =
         mode == PrayerAlertMode.silent ? PrayerAlertMode.gentle : mode;
@@ -394,17 +447,55 @@ class PrayerNotificationService {
     final soundResource =
         NotificationScheduleBuilder.soundResourceForMode(effectiveMode);
 
-    await _plugin.show(
-      id: 9999,
-      title: 'تجربة تنبيه الأذان — إسلام',
-      body: 'تنبيهات أوقات الصلاة تعمل بنجاح (${effectiveMode.arabicLabel})',
-      notificationDetails: _notificationDetailsFor(
-        channelId: channelId,
-        soundResource: soundResource,
-        isPreReminder: false,
-      ),
-      payload: 'test',
-    );
+    try {
+      await _plugin.cancel(id: 9999);
+    } catch (_) {}
+
+    try {
+      await _plugin.show(
+        id: 9999,
+        title: 'تجربة تنبيه الأذان — إسلام',
+        body: 'تنبيهات أوقات الصلاة تعمل بنجاح (${effectiveMode.arabicLabel})',
+        notificationDetails: _notificationDetailsFor(
+          channelId: channelId,
+          soundResource: soundResource,
+          isPreReminder: false,
+        ),
+        payload: 'test',
+      );
+      return const NotificationTestResult.sent();
+    } catch (e) {
+      debugPrint('Custom sound test notification failed, retrying fallback: $e');
+      try {
+        await _plugin.show(
+          id: 9999,
+          title: 'تجربة تنبيه الأذان — إسلام',
+          body: 'تنبيهات أوقات الصلاة تعمل بنجاح (نغمة النظام الافتراضية)',
+          notificationDetails: const NotificationDetails(
+            android: AndroidNotificationDetails(
+              'prayer_channel_fallback_v2',
+              'تنبيهات الصلاة (افتراضي)',
+              icon: '@drawable/ic_stat_islam',
+              importance: Importance.max,
+              priority: Priority.max,
+              playSound: true,
+              visibility: NotificationVisibility.public,
+            ),
+            iOS: DarwinNotificationDetails(
+              presentAlert: true,
+              presentSound: true,
+              presentBadge: true,
+            ),
+          ),
+          payload: 'test',
+        );
+        return const NotificationTestResult.sent();
+      } catch (fallbackErr) {
+        return NotificationTestResult.error(
+          'تعذّر عرض التنبيه الآن. تأكد من تفعيل إشعارات التطبيق من إعدادات الهاتف ($fallbackErr).',
+        );
+      }
+    }
   }
 
   NotificationDetails _notificationDetailsFor({
@@ -423,6 +514,7 @@ class PrayerNotificationService {
       android: AndroidNotificationDetails(
         channelId,
         channelName,
+        icon: '@drawable/ic_stat_islam',
         importance: isPreReminder ? Importance.high : Importance.max,
         priority: isPreReminder ? Priority.high : Priority.max,
         playSound: true,
@@ -447,4 +539,25 @@ class PrayerNotificationService {
       ),
     );
   }
+}
+
+enum NotificationTestStatus { sent, permissionDenied, error }
+
+class NotificationTestResult {
+  const NotificationTestResult.sent()
+      : status = NotificationTestStatus.sent,
+        message = null;
+
+  const NotificationTestResult.permissionDenied()
+      : status = NotificationTestStatus.permissionDenied,
+        message =
+            'إذن الإشعارات غير مفعّل. يرجى السماح بالإشعارات لتطبيق «إسلام» من إعدادات الهاتف.';
+
+  const NotificationTestResult.error(this.message)
+      : status = NotificationTestStatus.error;
+
+  final NotificationTestStatus status;
+  final String? message;
+
+  bool get isSent => status == NotificationTestStatus.sent;
 }

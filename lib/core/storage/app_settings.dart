@@ -58,7 +58,7 @@ class AppSettings {
         hijriOffset: 0,
         alertModes: defaultAlertModes,
         prePrayerMinutes: 10,
-        themeMode: ThemeMode.system,
+        themeMode: ThemeMode.light,
         use24Hour: false,
         useArabicDigits: false,
       );
@@ -148,9 +148,9 @@ class AppSettings {
 
     final themeRaw = prefs.getString(_kThemeMode);
     final themeMode = switch (themeRaw) {
-      'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
-      _ => ThemeMode.system,
+      'system' => ThemeMode.system,
+      _ => ThemeMode.light,
     };
 
     return AppSettings(
