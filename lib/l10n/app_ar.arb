@@ -199,5 +199,96 @@
         "type": "String"
       }
     }
-  }
+  },
+
+  "quranTitle": "المصحف الشريف",
+  "quranSearchHint": "ابحث عن آية أو اسم سورة...",
+  "quranTabSurahs": "السور",
+  "quranTabJuz": "الأجزاء",
+  "quranTabBookmarks": "العلامات",
+  "continueReading": "أكمل القراءة",
+  "startReadingQuran": "ابدأ قراءة المصحف",
+  "surahCountAyahs": "{count} آية",
+  "@surahCountAyahs": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "revelationMeccan": "مكية",
+  "revelationMedinan": "مدنية",
+  "juzNumber": "الجزء {number}",
+  "@juzNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "pageNumber": "صفحة {page}",
+  "@pageNumber": {
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "ayahNumberLabel": "الآية {number}",
+  "@ayahNumberLabel": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "noBookmarksYet": "لا توجد علامات مرجعية بعد.\nاضغط على أي آية أثناء القراءة لحفظها هنا.",
+  "noSearchResults": "لم يتم العثور على آيات مطابقة لبحثك",
+  "readingModePaged": "صفحات (604)",
+  "readingModeContinuous": "قراءة متصلة",
+  "mushafThemeSepia": "ورقي دافئ",
+  "mushafThemeLight": "نهاري",
+  "mushafThemeDark": "ليلي",
+  "fontSizeLabel": "حجم الخط",
+  "hifzModeLabel": "مراجعة الحفظ",
+  "hifzModeHint": "اضغط على أي آية لإظهارها",
+  "autoScrollLabel": "النزول التلقائي",
+  "autoScrollSpeed": "السرعة",
+  "tafsirIbnKathir": "ابن كثير (مختصر)",
+  "tafsirMuyassar": "التفسير الميسّر",
+  "copyWithTashkeel": "نسخ بالتشكيل",
+  "copyWithoutTashkeel": "نسخ بدون تشكيل",
+  "shareAsText": "مشاركة نص",
+  "shareAsImageCard": "مشاركة كصورة",
+  "bookmarkAyah": "حفظ علامة",
+  "removeBookmark": "إزالة العلامة",
+  "copiedSuccess": "تم النسخ بنجاح",
+  "bookmarkSaved": "تم حفظ العلامة المرجعية",
+  "bookmarkRemoved": "تمت إزالة العلامة المرجعية",
+  "sajdahMark": "موضع سجدة",
+
+  "khatmahTitle": "الختمة الذكية",
+  "khatmahEmptyTitle": "ابدأ ختمتك المباركة الآن",
+  "khatmahEmptyDesc": "اختر المدة المناسبة لك وسنقسّم المصحف تلقائياً إلى أوراد يومية ميسّرة مرتبطة بالصلوات الخمس.",
+  "khatmahCreateBtn": "إنشاء ختمة جديدة",
+  "khatmahDuration15": "15 يوماً (مكثفة)",
+  "khatmahDuration30": "30 يوماً (شهرية)",
+  "khatmahDuration60": "60 يوماً (ميسّرة)",
+  "khatmahDurationCustom": "تخصيص المدة",
+  "khatmahTodayWird": "ورد اليوم",
+  "khatmahReadWirdNow": "اقرأ ورد اليوم الآن",
+  "khatmahMarkDone": "أتممت ورد اليوم",
+  "khatmahPagesPerPrayer": "{pages} صفحات بعد كل صلاة",
+  "@khatmahPagesPerPrayer": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
+  "khatmahReminderLabel": "تذكير يومي بورد الختمة",
+  "khatmahCompletedTitle": "مبارك! أتممت ختمة القرآن الكريم",
+  "khatmahCompletedDesc": "تقبّل الله منك وجعل القرآن ربيع قلبك ونور صدرك.",
+  "khatmahRestart": "بدء ختمة جديدة",
+  "developerCreditLabel": "تطوير"
 }

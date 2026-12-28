@@ -515,21 +515,41 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           const SizedBox(height: 18),
 
-          // 5. عن التطبيق
+          // 5. عن التطبيق والمطوّر
           _SectionTitle(title: l10n.sectionAbout),
           Card(
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: primary.withValues(alpha: 0.14),
-                child: Icon(Icons.nights_stay_rounded, color: primary),
-              ),
-              title: const Text(
-                '${AppBranding.appNameAr} — ${AppBranding.phaseLabel}',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text(
-                '${l10n.appVersion} ${AppBranding.appVersion} • ${l10n.offlineNotice}',
-              ),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: primary.withValues(alpha: 0.14),
+                    child: Icon(Icons.nights_stay_rounded, color: primary),
+                  ),
+                  title: const Text(
+                    '${AppBranding.appNameAr} — ${AppBranding.phaseLabel}',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    '${l10n.appVersion} ${AppBranding.appVersion} • ${l10n.offlineNotice}',
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(Icons.code_rounded, color: primary),
+                  title: Text(
+                    '${l10n.developerCreditLabel}: ${AppBranding.developerNameAr}',
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    '${AppBranding.developerNameEn}\n${AppBranding.copyrightAr}',
+                    style: TextStyle(fontSize: 12, height: 1.5),
+                  ),
+                  isThreeLine: true,
+                ),
+              ],
             ),
           ),
         ],

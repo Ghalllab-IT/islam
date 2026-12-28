@@ -753,6 +753,330 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'اقترب موعد صلاة {prayer} (بعد {minutes} دقيقة)'**
   String prayerTimeSoon(String prayer, String minutes);
+
+  /// No description provided for @quranTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصحف الشريف'**
+  String get quranTitle;
+
+  /// No description provided for @quranSearchHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث عن آية أو اسم سورة...'**
+  String get quranSearchHint;
+
+  /// No description provided for @quranTabSurahs.
+  ///
+  /// In ar, this message translates to:
+  /// **'السور'**
+  String get quranTabSurahs;
+
+  /// No description provided for @quranTabJuz.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأجزاء'**
+  String get quranTabJuz;
+
+  /// No description provided for @quranTabBookmarks.
+  ///
+  /// In ar, this message translates to:
+  /// **'العلامات'**
+  String get quranTabBookmarks;
+
+  /// No description provided for @continueReading.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكمل القراءة'**
+  String get continueReading;
+
+  /// No description provided for @startReadingQuran.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ قراءة المصحف'**
+  String get startReadingQuran;
+
+  /// No description provided for @surahCountAyahs.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} آية'**
+  String surahCountAyahs(String count);
+
+  /// No description provided for @revelationMeccan.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكية'**
+  String get revelationMeccan;
+
+  /// No description provided for @revelationMedinan.
+  ///
+  /// In ar, this message translates to:
+  /// **'مدنية'**
+  String get revelationMedinan;
+
+  /// No description provided for @juzNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'الجزء {number}'**
+  String juzNumber(String number);
+
+  /// No description provided for @pageNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'صفحة {page}'**
+  String pageNumber(String page);
+
+  /// No description provided for @ayahNumberLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الآية {number}'**
+  String ayahNumberLabel(String number);
+
+  /// No description provided for @noBookmarksYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد علامات مرجعية بعد.\nاضغط على أي آية أثناء القراءة لحفظها هنا.'**
+  String get noBookmarksYet;
+
+  /// No description provided for @noSearchResults.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يتم العثور على آيات مطابقة لبحثك'**
+  String get noSearchResults;
+
+  /// No description provided for @readingModePaged.
+  ///
+  /// In ar, this message translates to:
+  /// **'صفحات (604)'**
+  String get readingModePaged;
+
+  /// No description provided for @readingModeContinuous.
+  ///
+  /// In ar, this message translates to:
+  /// **'قراءة متصلة'**
+  String get readingModeContinuous;
+
+  /// No description provided for @mushafThemeSepia.
+  ///
+  /// In ar, this message translates to:
+  /// **'ورقي دافئ'**
+  String get mushafThemeSepia;
+
+  /// No description provided for @mushafThemeLight.
+  ///
+  /// In ar, this message translates to:
+  /// **'نهاري'**
+  String get mushafThemeLight;
+
+  /// No description provided for @mushafThemeDark.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليلي'**
+  String get mushafThemeDark;
+
+  /// No description provided for @fontSizeLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'حجم الخط'**
+  String get fontSizeLabel;
+
+  /// No description provided for @hifzModeLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'مراجعة الحفظ'**
+  String get hifzModeLabel;
+
+  /// No description provided for @hifzModeHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط على أي آية لإظهارها'**
+  String get hifzModeHint;
+
+  /// No description provided for @autoScrollLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'النزول التلقائي'**
+  String get autoScrollLabel;
+
+  /// No description provided for @autoScrollSpeed.
+  ///
+  /// In ar, this message translates to:
+  /// **'السرعة'**
+  String get autoScrollSpeed;
+
+  /// No description provided for @tafsirIbnKathir.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابن كثير (مختصر)'**
+  String get tafsirIbnKathir;
+
+  /// No description provided for @tafsirMuyassar.
+  ///
+  /// In ar, this message translates to:
+  /// **'التفسير الميسّر'**
+  String get tafsirMuyassar;
+
+  /// No description provided for @copyWithTashkeel.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسخ بالتشكيل'**
+  String get copyWithTashkeel;
+
+  /// No description provided for @copyWithoutTashkeel.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسخ بدون تشكيل'**
+  String get copyWithoutTashkeel;
+
+  /// No description provided for @shareAsText.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشاركة نص'**
+  String get shareAsText;
+
+  /// No description provided for @shareAsImageCard.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشاركة كصورة'**
+  String get shareAsImageCard;
+
+  /// No description provided for @bookmarkAyah.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ علامة'**
+  String get bookmarkAyah;
+
+  /// No description provided for @removeBookmark.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة العلامة'**
+  String get removeBookmark;
+
+  /// No description provided for @copiedSuccess.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم النسخ بنجاح'**
+  String get copiedSuccess;
+
+  /// No description provided for @bookmarkSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ العلامة المرجعية'**
+  String get bookmarkSaved;
+
+  /// No description provided for @bookmarkRemoved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمت إزالة العلامة المرجعية'**
+  String get bookmarkRemoved;
+
+  /// No description provided for @sajdahMark.
+  ///
+  /// In ar, this message translates to:
+  /// **'موضع سجدة'**
+  String get sajdahMark;
+
+  /// No description provided for @khatmahTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الختمة الذكية'**
+  String get khatmahTitle;
+
+  /// No description provided for @khatmahEmptyTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ ختمتك المباركة الآن'**
+  String get khatmahEmptyTitle;
+
+  /// No description provided for @khatmahEmptyDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر المدة المناسبة لك وسنقسّم المصحف تلقائياً إلى أوراد يومية ميسّرة مرتبطة بالصلوات الخمس.'**
+  String get khatmahEmptyDesc;
+
+  /// No description provided for @khatmahCreateBtn.
+  ///
+  /// In ar, this message translates to:
+  /// **'إنشاء ختمة جديدة'**
+  String get khatmahCreateBtn;
+
+  /// No description provided for @khatmahDuration15.
+  ///
+  /// In ar, this message translates to:
+  /// **'15 يوماً (مكثفة)'**
+  String get khatmahDuration15;
+
+  /// No description provided for @khatmahDuration30.
+  ///
+  /// In ar, this message translates to:
+  /// **'30 يوماً (شهرية)'**
+  String get khatmahDuration30;
+
+  /// No description provided for @khatmahDuration60.
+  ///
+  /// In ar, this message translates to:
+  /// **'60 يوماً (ميسّرة)'**
+  String get khatmahDuration60;
+
+  /// No description provided for @khatmahDurationCustom.
+  ///
+  /// In ar, this message translates to:
+  /// **'تخصيص المدة'**
+  String get khatmahDurationCustom;
+
+  /// No description provided for @khatmahTodayWird.
+  ///
+  /// In ar, this message translates to:
+  /// **'ورد اليوم'**
+  String get khatmahTodayWird;
+
+  /// No description provided for @khatmahReadWirdNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'اقرأ ورد اليوم الآن'**
+  String get khatmahReadWirdNow;
+
+  /// No description provided for @khatmahMarkDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'أتممت ورد اليوم'**
+  String get khatmahMarkDone;
+
+  /// No description provided for @khatmahPagesPerPrayer.
+  ///
+  /// In ar, this message translates to:
+  /// **'{pages} صفحات بعد كل صلاة'**
+  String khatmahPagesPerPrayer(String pages);
+
+  /// No description provided for @khatmahReminderLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكير يومي بورد الختمة'**
+  String get khatmahReminderLabel;
+
+  /// No description provided for @khatmahCompletedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مبارك! أتممت ختمة القرآن الكريم'**
+  String get khatmahCompletedTitle;
+
+  /// No description provided for @khatmahCompletedDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقبّل الله منك وجعل القرآن ربيع قلبك ونور صدرك.'**
+  String get khatmahCompletedDesc;
+
+  /// No description provided for @khatmahRestart.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدء ختمة جديدة'**
+  String get khatmahRestart;
+
+  /// No description provided for @developerCreditLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تطوير'**
+  String get developerCreditLabel;
 }
 
 class _AppLocalizationsDelegate

@@ -6,13 +6,16 @@ import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_colors.dart';
 import 'package:islam/core/utils/arabic_formatters.dart';
 import 'package:islam/features/home/presentation/widgets/date_navigation_bar.dart';
+import 'package:islam/features/home/presentation/widgets/home_quran_resume_card.dart';
 import 'package:islam/features/home/presentation/widgets/mosque_hero_header.dart';
 import 'package:islam/features/home/presentation/widgets/prayer_times_strip.dart';
 import 'package:islam/features/home/presentation/widgets/quick_services_grid.dart';
 import 'package:islam/features/home/presentation/widgets/streak_bar_widget.dart';
+import 'package:islam/features/khatmah/presentation/khatmah_provider.dart';
 import 'package:islam/features/notifications/presentation/widgets/prayer_alert_mode_sheet.dart';
 import 'package:islam/features/prayer_times/presentation/prayer_times_provider.dart';
 import 'package:islam/features/prayer_times/presentation/widgets/city_picker_sheet.dart';
+import 'package:islam/features/quran/presentation/quran_providers.dart';
 import 'package:islam/features/streak/presentation/streak_provider.dart';
 import 'package:islam/l10n/app_localizations.dart';
 import 'package:share_plus/share_plus.dart';
@@ -31,6 +34,8 @@ class HomeScreen extends ConsumerWidget {
     final tomorrowSchedule = ref.watch(tomorrowScheduleProvider);
     final selectedSchedule = ref.watch(selectedDayScheduleProvider);
     final streak = ref.watch(streakProvider);
+    final lastRead = ref.watch(lastReadProvider);
+    final khatmah = ref.watch(khatmahProvider);
 
     final tickNow = ref.watch(liveClockProvider).asData?.value ?? DateTime.now();
     final cityNow = calculator.nowInLocation(settings.location, tickNow);
@@ -63,7 +68,7 @@ class HomeScreen extends ConsumerWidget {
         '🌙 ${l10n.midnight}: ${ArabicFormatters.formatTime(selectedSchedule.middleOfTheNight, use24Hour: settings.use24Hour, useArabicDigits: settings.useArabicDigits)}',
         '✨ ${l10n.lastThird}: ${ArabicFormatters.formatTime(selectedSchedule.lastThirdOfTheNight, use24Hour: settings.use24Hour, useArabicDigits: settings.useArabicDigits)}',
         '',
-        'عبر تطبيق ${AppBranding.appNameAr}',
+        'عبر تطبيق ${AppBranding.appNameAr} • ${AppBranding.developerNameAr}',
       ];
       SharePlus.instance.share(ShareParams(text: lines.join('\n')));
     }
@@ -170,6 +175,9 @@ class HomeScreen extends ConsumerWidget {
         case 'quran':
           context.go('/quran');
           return;
+        case 'khatmah':
+          context.push('/khatmah');
+          return;
         case 'adhkar':
           context.go('/adhkar');
           return;
@@ -202,7 +210,7 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Text(
                     l10n.comingSoonInPhase(
-                      item.upcomingPhaseLabel ?? l10n.phase2Label,
+                      item.upcomingPhaseLabel ?? l10n.phase3Label,
                     ),
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 14, height: 1.5),
@@ -218,6 +226,9 @@ class HomeScreen extends ConsumerWidget {
           );
       }
     }
+
+    final showResumeCard =
+        (khatmah != null && !khatmah.isCompleted) || lastRead != null;
 
     return Scaffold(
       body: CustomScrollView(
@@ -277,9 +288,42 @@ class HomeScreen extends ConsumerWidget {
                   onPrayerTap: (prayer) =>
                       showSinglePrayerAlertSheet(context, prayer),
                 ),
+
+                // 4. بطاقة ذكية لمتابعة القراءة أو ورد الختمة اليوم
+                if (showResumeCard) ...[
+                  const SizedBox(height: 10),
+                  HomeQuranResumeCard(
+                    lastRead: lastRead,
+                    khatmah: khatmah,
+                    useArabicDigits: settings.useArabicDigits,
+                    onResumeTap: () {
+                      if (khatmah != null && !khatmah.isCompleted) {
+                        context.push(
+                          Uri(
+                            path: '/quran/read',
+                            queryParameters: {
+                              'page': khatmah.todayStartPage.toString(),
+                              'wirdEnd': khatmah.todayEndPage.toString(),
+                            },
+                          ).toString(),
+                        );
+                      } else if (lastRead != null) {
+                        context.push(
+                          Uri(
+                            path: '/quran/read',
+                            queryParameters: {
+                              'page': lastRead.page.toString(),
+                              'surah': lastRead.surahNumber.toString(),
+                            },
+                          ).toString(),
+                        );
+                      }
+                    },
+                  ),
+                ],
                 const SizedBox(height: 12),
 
-                // 4. شبكة الخدمات الإسلامية السريعة
+                // 5. شبكة الخدمات الإسلامية السريعة
                 QuickServicesGrid(onServiceTap: handleServiceTap),
               ],
             ),

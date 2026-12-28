@@ -364,4 +364,179 @@ class AppLocalizationsAr extends AppLocalizations {
   String prayerTimeSoon(String prayer, String minutes) {
     return 'اقترب موعد صلاة $prayer (بعد $minutes دقيقة)';
   }
+
+  @override
+  String get quranTitle => 'المصحف الشريف';
+
+  @override
+  String get quranSearchHint => 'ابحث عن آية أو اسم سورة...';
+
+  @override
+  String get quranTabSurahs => 'السور';
+
+  @override
+  String get quranTabJuz => 'الأجزاء';
+
+  @override
+  String get quranTabBookmarks => 'العلامات';
+
+  @override
+  String get continueReading => 'أكمل القراءة';
+
+  @override
+  String get startReadingQuran => 'ابدأ قراءة المصحف';
+
+  @override
+  String surahCountAyahs(String count) {
+    return '$count آية';
+  }
+
+  @override
+  String get revelationMeccan => 'مكية';
+
+  @override
+  String get revelationMedinan => 'مدنية';
+
+  @override
+  String juzNumber(String number) {
+    return 'الجزء $number';
+  }
+
+  @override
+  String pageNumber(String page) {
+    return 'صفحة $page';
+  }
+
+  @override
+  String ayahNumberLabel(String number) {
+    return 'الآية $number';
+  }
+
+  @override
+  String get noBookmarksYet =>
+      'لا توجد علامات مرجعية بعد.\nاضغط على أي آية أثناء القراءة لحفظها هنا.';
+
+  @override
+  String get noSearchResults => 'لم يتم العثور على آيات مطابقة لبحثك';
+
+  @override
+  String get readingModePaged => 'صفحات (604)';
+
+  @override
+  String get readingModeContinuous => 'قراءة متصلة';
+
+  @override
+  String get mushafThemeSepia => 'ورقي دافئ';
+
+  @override
+  String get mushafThemeLight => 'نهاري';
+
+  @override
+  String get mushafThemeDark => 'ليلي';
+
+  @override
+  String get fontSizeLabel => 'حجم الخط';
+
+  @override
+  String get hifzModeLabel => 'مراجعة الحفظ';
+
+  @override
+  String get hifzModeHint => 'اضغط على أي آية لإظهارها';
+
+  @override
+  String get autoScrollLabel => 'النزول التلقائي';
+
+  @override
+  String get autoScrollSpeed => 'السرعة';
+
+  @override
+  String get tafsirIbnKathir => 'ابن كثير (مختصر)';
+
+  @override
+  String get tafsirMuyassar => 'التفسير الميسّر';
+
+  @override
+  String get copyWithTashkeel => 'نسخ بالتشكيل';
+
+  @override
+  String get copyWithoutTashkeel => 'نسخ بدون تشكيل';
+
+  @override
+  String get shareAsText => 'مشاركة نص';
+
+  @override
+  String get shareAsImageCard => 'مشاركة كصورة';
+
+  @override
+  String get bookmarkAyah => 'حفظ علامة';
+
+  @override
+  String get removeBookmark => 'إزالة العلامة';
+
+  @override
+  String get copiedSuccess => 'تم النسخ بنجاح';
+
+  @override
+  String get bookmarkSaved => 'تم حفظ العلامة المرجعية';
+
+  @override
+  String get bookmarkRemoved => 'تمت إزالة العلامة المرجعية';
+
+  @override
+  String get sajdahMark => 'موضع سجدة';
+
+  @override
+  String get khatmahTitle => 'الختمة الذكية';
+
+  @override
+  String get khatmahEmptyTitle => 'ابدأ ختمتك المباركة الآن';
+
+  @override
+  String get khatmahEmptyDesc =>
+      'اختر المدة المناسبة لك وسنقسّم المصحف تلقائياً إلى أوراد يومية ميسّرة مرتبطة بالصلوات الخمس.';
+
+  @override
+  String get khatmahCreateBtn => 'إنشاء ختمة جديدة';
+
+  @override
+  String get khatmahDuration15 => '15 يوماً (مكثفة)';
+
+  @override
+  String get khatmahDuration30 => '30 يوماً (شهرية)';
+
+  @override
+  String get khatmahDuration60 => '60 يوماً (ميسّرة)';
+
+  @override
+  String get khatmahDurationCustom => 'تخصيص المدة';
+
+  @override
+  String get khatmahTodayWird => 'ورد اليوم';
+
+  @override
+  String get khatmahReadWirdNow => 'اقرأ ورد اليوم الآن';
+
+  @override
+  String get khatmahMarkDone => 'أتممت ورد اليوم';
+
+  @override
+  String khatmahPagesPerPrayer(String pages) {
+    return '$pages صفحات بعد كل صلاة';
+  }
+
+  @override
+  String get khatmahReminderLabel => 'تذكير يومي بورد الختمة';
+
+  @override
+  String get khatmahCompletedTitle => 'مبارك! أتممت ختمة القرآن الكريم';
+
+  @override
+  String get khatmahCompletedDesc =>
+      'تقبّل الله منك وجعل القرآن ربيع قلبك ونور صدرك.';
+
+  @override
+  String get khatmahRestart => 'بدء ختمة جديدة';
+
+  @override
+  String get developerCreditLabel => 'تطوير';
 }

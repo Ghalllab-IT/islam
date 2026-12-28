@@ -40,16 +40,14 @@ class QuickServicesGrid extends StatelessWidget {
         title: l10n.serviceQuran,
         icon: Icons.menu_book_rounded,
         color: AppColors.serviceQuran,
-        isAvailable: false,
-        upcomingPhaseLabel: l10n.phase2Label,
+        isAvailable: true,
       ),
       IslamicServiceItem(
         id: 'khatmah',
         title: l10n.serviceKhatmah,
         icon: Icons.auto_stories_rounded,
         color: AppColors.serviceKhatmah,
-        isAvailable: false,
-        upcomingPhaseLabel: l10n.phase2Label,
+        isAvailable: true,
       ),
       IslamicServiceItem(
         id: 'adhkar',

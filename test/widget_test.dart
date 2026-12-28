@@ -108,4 +108,41 @@ void main() {
     expect(find.text('حساب أوقات الصلاة والتقويم'), findsOneWidget);
     expect(find.text('طريقة الحساب'), findsOneWidget);
   });
+
+  testWidgets('Quran tab loads Surahs, opens Mushaf reader, and Khatmah planner works', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      await buildTestApp(onboardingCompleted: true, themeMode: ThemeMode.light),
+    );
+    await tester.pumpAndSettle();
+
+    // الانتقال لتبويب المصحف في الشريط السفلي
+    await tester.tap(find.text('المصحف').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('المصحف الشريف'), findsOneWidget);
+    expect(find.text('سُورَةُ ٱلْفَاتِحَةِ'), findsOneWidget);
+
+    // فتح شاشة الختمة الذكية وإنشاء ختمة 30 يوماً
+    await tester.tap(find.text('الختمة').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('الختمة الذكية'), findsOneWidget);
+    await tester.ensureVisible(find.text('إنشاء ختمة جديدة'));
+    await tester.tap(find.text('إنشاء ختمة جديدة'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ورد اليوم'), findsOneWidget);
+    expect(find.text('اقرأ ورد اليوم الآن'), findsOneWidget);
+
+    // فتح قارئ المصحف مباشرة على ورد اليوم
+    await tester.tap(find.text('اقرأ ورد اليوم الآن'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('النزول التلقائي'), findsOneWidget);
+    expect(find.byTooltip('مراجعة الحفظ'), findsOneWidget);
+  });
 }

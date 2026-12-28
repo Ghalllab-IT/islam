@@ -215,9 +215,14 @@ class PrayerNotificationService {
     );
 
     try {
-      await _plugin.cancelAll();
+      final pending = await _plugin.pendingNotificationRequests();
+      for (final req in pending) {
+        if (req.id >= 1000 && req.id < 8000) {
+          await _plugin.cancel(id: req.id);
+        }
+      }
     } catch (e) {
-      debugPrint('Failed to cancel previous alerts: $e');
+      debugPrint('Failed to cancel previous prayer alerts: $e');
     }
 
     bool canUseExact = true;
@@ -260,6 +265,60 @@ class PrayerNotificationService {
     }
 
     return scheduledCount;
+  }
+
+  static const int _khatmahReminderId = 8800;
+
+  /// جدولة تذكير يومي متكرر لورد الختمة على قناة التنبيهات اللطيفة
+  Future<void> scheduleKhatmahDailyReminder({
+    required int hour,
+    required int minute,
+    required int wirdPages,
+  }) async {
+    if (kIsWeb) return;
+    await initialize();
+    if (_androidPlugin == null && _iosPlugin == null) return;
+
+    try {
+      await _plugin.cancel(id: _khatmahReminderId);
+      final now = tz.TZDateTime.now(tz.local);
+      var scheduled = tz.TZDateTime(
+        tz.local,
+        now.year,
+        now.month,
+        now.day,
+        hour,
+        minute,
+      );
+      if (!scheduled.isAfter(now)) {
+        scheduled = scheduled.add(const Duration(days: 1));
+      }
+
+      await _plugin.zonedSchedule(
+        id: _khatmahReminderId,
+        title: 'حان موعد ورد الختمة اليومي 📖',
+        body: 'وردك اليوم ($wirdPages صفحة) — اللهم بارك لنا في القرآن الكريم',
+        scheduledDate: scheduled,
+        notificationDetails: _notificationDetailsFor(
+          channelId: NotificationChannelIds.reminder,
+          soundResource: NotificationSoundResources.gentleChime,
+          isPreReminder: true,
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+        payload: 'khatmah_reminder',
+      );
+    } catch (e) {
+      debugPrint('Failed scheduling Khatmah reminder: $e');
+    }
+  }
+
+  Future<void> cancelKhatmahReminder() async {
+    if (kIsWeb) return;
+    if (_androidPlugin == null && _iosPlugin == null) return;
+    try {
+      await _plugin.cancel(id: _khatmahReminderId);
+    } catch (_) {}
   }
 
   /// إرسال إشعار تجريبي فوري لاختبار الصوت والقناة من الإعدادات

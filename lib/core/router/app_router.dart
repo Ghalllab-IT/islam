@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_colors.dart';
 import 'package:islam/features/home/presentation/home_screen.dart';
+import 'package:islam/features/khatmah/presentation/khatmah_screen.dart';
 import 'package:islam/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:islam/features/quran/presentation/mushaf_reader_screen.dart';
+import 'package:islam/features/quran/presentation/quran_home_screen.dart';
 import 'package:islam/features/settings/presentation/settings_screen.dart';
 import 'package:islam/features/upcoming/presentation/upcoming_feature_screen.dart';
 import 'package:islam/l10n/app_localizations.dart';
@@ -18,6 +21,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/quran/read',
+        builder: (context, state) {
+          final page = int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 1;
+          final surah = int.tryParse(state.uri.queryParameters['surah'] ?? '');
+          final wirdEnd =
+              int.tryParse(state.uri.queryParameters['wirdEnd'] ?? '');
+          return MushafReaderScreen(
+            initialPage: page,
+            initialSurah: surah,
+            khatmahWirdEndPage: wirdEnd,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/khatmah',
+        builder: (context, state) => const KhatmahScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -36,19 +57,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/quran',
-                builder: (context, state) => const UpcomingFeatureScreen(
-                  title: 'المصحف الشريف والختمة',
-                  phaseBadge: 'قادم في المرحلة الثانية',
-                  description:
-                      'مصحف شريف واضح وسهل القراءة بدون إنترنت مع حفظ موضع القراءة ومخطط الختمة اليومي.',
-                  highlights: [
-                    'فهرس السور والأجزاء والبحث السريع',
-                    'وضع القراءة الليلية والتحكم بحجم الخط',
-                    'حفظ الفواصل ومتابعة الختمة اليومية',
-                  ],
-                  icon: Icons.menu_book_rounded,
-                  accentColor: AppColors.serviceQuran,
-                ),
+                builder: (context, state) => const QuranHomeScreen(),
               ),
             ],
           ),

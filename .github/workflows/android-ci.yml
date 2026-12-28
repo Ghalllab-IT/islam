@@ -7,6 +7,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-android:
     name: Analyze, Test & Build APK
@@ -49,3 +52,23 @@ jobs:
           name: islam-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
+
+      - name: Publish direct APK download via GitHub Release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk islam-android.apk
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          NOTES="أحدث بناء تلقائي لتطبيق إسلام من فرع main (commit: ${SHORT_SHA}). اضغط على islam-android.apk للتحميل والتثبيت المباشر على هاتف أندرويد دون الحاجة لفك الضغط."
+          if gh release view latest-apk >/dev/null 2>&1; then
+            gh release upload latest-apk islam-android.apk --clobber
+            gh release edit latest-apk \
+              --title "تطبيق إسلام — أحدث إصدار تجريبي (APK مباشر)" \
+              --notes "$NOTES"
+          else
+            gh release create latest-apk islam-android.apk \
+              --title "تطبيق إسلام — أحدث إصدار تجريبي (APK مباشر)" \
+              --notes "$NOTES" \
+              --prerelease
+          fi
