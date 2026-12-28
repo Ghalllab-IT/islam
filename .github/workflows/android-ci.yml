@@ -43,11 +43,49 @@ jobs:
       - name: Run unit & widget tests
         run: flutter test
 
+      - name: Configure permanent Release Keystore signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+            cat <<EOF > android/key.properties
+          storePassword=${ANDROID_KEYSTORE_PASSWORD}
+          keyPassword=${ANDROID_KEY_PASSWORD}
+          keyAlias=${ANDROID_KEY_ALIAS}
+          storeFile=upload-keystore.jks
+          EOF
+            test -s android/app/upload-keystore.jks
+            test -s android/key.properties
+            echo "Permanent release keystore configured successfully."
+          else
+            echo "No release keystore secret available (e.g. fork PR); falling back to debug signing."
+          fi
+
+      - name: Verify release signing is active on main
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          if [ ! -s android/key.properties ] || [ ! -s android/app/upload-keystore.jks ]; then
+            echo "::error::Release keystore secrets are missing on main branch! Refusing to publish debug-signed release."
+            exit 1
+          fi
+
       - name: Build compact split APKs (arm64-v8a & armeabi-v7a)
         run: flutter build apk --release --split-per-abi
 
       - name: Build universal fallback APK
         run: flutter build apk --release
+
+      - name: Build Google Play App Bundle (.aab)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: flutter build appbundle --release
+
+      - name: Clean up temporary signing files
+        if: always()
+        run: rm -f android/app/upload-keystore.jks android/key.properties
 
       - name: Prepare release APK files
         run: |
@@ -64,6 +102,14 @@ jobs:
             islam-android-arm64.apk
             islam-android-armv7.apk
             islam-android.apk
+          retention-days: 30
+
+      - name: Upload Google Play AAB artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: islam-google-play-aab
+          path: build/app/outputs/bundle/release/app-release.aab
           retention-days: 30
 
       - name: Publish direct APK downloads via GitHub Release
