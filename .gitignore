@@ -52,3 +52,7 @@ android/key.properties
 *.jks
 *.keystore
 *.p12
+
+# Staged APK binaries for web download portal (hosted via Cloud Run upload, not Git)
+web-deploy/public/downloads/*.apk
+

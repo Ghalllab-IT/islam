@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const saved = localStorage.getItem("color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch (_) {}
+  </script>
+
+  <title>تطبيق إسلام — تحميل مباشر للأندرويد (مجاني وبدون إعلانات)</title>
+  <meta name="description" content="رفيقك اليومي الشامل للعبادة 100% مجاناً وبدون إعلانات ويعمل بدون إنترنت: مواقيت الصلاة والأذان، المصحف بـ 9 تفاسير، الأذكار وحصن المسلم، السبحة، بوصلة القبلة، المكتبة العلمية، التقويم الهجري، والزكاة." />
+  <meta name="theme-color" content="#0A4D40" />
+
+  <!-- بطاقة معاينة غنية عند مشاركة الرابط عبر واتساب وتيليجرام -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ar_AR" />
+  <meta property="og:title" content="تطبيق إسلام — رفيقك اليومي للعبادة بدون إنترنت" />
+  <meta property="og:description" content="مجاني 100% وبدون إعلانات • مواقيت الصلاة والأذان، المصحف بـ 9 تفاسير، الأذكار وحصن المسلم، السبحة، القبلة، والمكتبة العلمية. اضغط للتحميل المباشر للأندرويد (26 م.ب فقط)." />
+  <meta property="og:url" content="https://ghalllab-it.github.io/islam/" />
+  <meta property="og:image" content="https://ghalllab-it.github.io/islam/assets/app-icon.jpg" />
+  <meta property="og:image:width" content="512" />
+  <meta property="og:image:height" content="512" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="تطبيق إسلام — تحميل مباشر للأندرويد" />
+  <meta name="twitter:description" content="مواقيت الصلاة والأذان، المصحف بـ 9 تفاسير، الأذكار، القبلة والمتون — مجاني 100% وبدون إعلانات." />
+  <meta name="twitter:image" content="https://ghalllab-it.github.io/islam/assets/app-icon.jpg" />
+
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </noscript>
+
+  <style>
+    :root {
+      color-scheme: light dark;
+      --emerald-deep: #0A4D40;
+      --emerald: light-dark(#0D6E5B, #2BB696);
+      --emerald-soft: light-dark(rgba(13, 110, 91, 0.10), rgba(43, 182, 150, 0.16));
+      --gold: #D4A94E;
+      --gold-strong: #E3BD6B;
+      --gold-soft: light-dark(rgba(212, 169, 78, 0.14), rgba(212, 169, 78, 0.20));
+      --bg: light-dark(#F4F7F6, #0B1519);
+      --surface: light-dark(#FFFFFF, #122127);
+      --surface-alt: light-dark(#EEF4F2, #182C33);
+      --text: light-dark(#102420, #ECF4F2);
+      --muted: light-dark(#4D6560, #9DB6B0);
+      --border: light-dark(#DDE7E4, #223840);
+      --shadow: light-dark(0 10px 30px rgba(10, 77, 64, 0.08), 0 12px 32px rgba(0, 0, 0, 0.35));
+      --radius-lg: 22px;
+      --radius-md: 15px;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* الشريط العلوي */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      background: light-dark(rgba(10, 77, 64, 0.92), rgba(8, 30, 32, 0.92));
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+      color: #fff;
+    }
+
+    .topbar-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #fff;
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .brand img {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(212, 169, 78, 0.7);
+      object-fit: cover;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .top-dl {
+      background: var(--gold);
+      color: #102026;
+      text-decoration: none;
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .theme-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      min-width: 38px;
+      min-height: 38px;
+      padding: 0 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-family: inherit;
+    }
+
+    .theme-btn:focus-visible,
+    button:focus-visible,
+    a:focus-visible,
+    summary:focus-visible {
+      outline: 2.5px solid var(--gold-strong);
+      outline-offset: 2px;
+    }
+
+    /* إظهار أيقونة المظهر المعاكس عبر CSS دون الاعتماد الكامل على JS */
+    .icon-light { display: none; }
+    .icon-dark { display: inline; }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .icon-light { display: inline; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .icon-dark { display: none; }
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .icon-light { display: inline; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .icon-dark { display: none; }
+
+    /* الواجهة الترحيبية Hero */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 20% 18%, rgba(212, 169, 78, 0.16), transparent 42%),
+        radial-gradient(circle at 84% 76%, rgba(43, 182, 150, 0.22), transparent 46%),
+        linear-gradient(145deg, #073B31 0%, #0C5F4E 50%, #102A3F 100%);
+      color: #fff;
+      padding: 40px 16px 64px;
+    }
+
+    .hero-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 28px;
+      align-items: center;
+      text-align: center;
+    }
+
+    .app-emblem {
+      width: 92px;
+      height: 92px;
+      border-radius: 24px;
+      margin: 0 auto 14px;
+      border: 2.5px solid rgba(212, 169, 78, 0.8);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+      object-fit: cover;
+      display: block;
+    }
+
+    .trust-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      color: #F4F9F7;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .pill-gold {
+      background: rgba(212, 169, 78, 0.22);
+      border-color: rgba(212, 169, 78, 0.6);
+      color: #FCE6B1;
+    }
+
+    .hero h1 {
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 10px;
+    }
+
+    .hero-desc {
+      max-width: 650px;
+      margin: 0 auto 24px;
+      font-size: 15.5px;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    /* بطاقة التحميل التفاعلية */
+    .download-card {
+      max-width: 560px;
+      margin: 0 auto;
+      background: rgba(8, 28, 30, 0.44);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(12px);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+    }
+
+    .variant-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+
+    .variant-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.8);
+      font-family: inherit;
+      padding: 8px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .variant-btn strong { font-size: 12.5px; font-weight: 700; }
+    .variant-btn span { font-size: 11px; opacity: 0.82; }
+
+    .variant-btn[aria-pressed="true"] {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(212, 169, 78, 0.7);
+      color: #fff;
+    }
+
+    .primary-download-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      background: linear-gradient(135deg, #E2BC66 0%, #CFA140 100%);
+      color: #0D2024;
+      text-decoration: none;
+      padding: 15px 20px;
+      border-radius: 15px;
+      font-weight: 800;
+      font-size: 17px;
+      box-shadow: 0 10px 26px rgba(212, 169, 78, 0.34);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .primary-download-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(212, 169, 78, 0.44);
+    }
+
+    .primary-download-btn:active {
+      transform: translateY(0);
+    }
+
+    .dl-meta {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.82);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .share-row {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .share-btn {
+      flex: 1 1 140px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.10);
+      color: #fff;
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .share-btn-wa {
+      background: rgba(37, 211, 102, 0.22);
+      border-color: rgba(37, 211, 102, 0.55);
+      color: #D7FFE6;
+    }
+
+    /* حاوية المحتوى الرئيسي */
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 36px 16px 56px;
+    }
+
+    .section-head {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .section-head h2 {
+      font-size: clamp(21px, 3.5vw, 28px);
+      font-weight: 800;
+      color: var(--emerald);
+      margin-bottom: 6px;
+    }
+
+    .section-head p {
+      color: var(--muted);
+      font-size: 14.5px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* معرض الشاشات التفاعلي (Carousel) */
+    .carousel-section {
+      margin-bottom: 48px;
+    }
+
+    .carousel {
+      position: relative;
+    }
+
+    .carousel-controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .carousel-controls button {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    .carousel-controls button:hover {
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    .carousel-track {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      overscroll-behavior-x: contain;
+      touch-action: manipulation;
+      padding: 8px 4px 16px;
+      scrollbar-width: thin;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .carousel-track {
+        scroll-behavior: smooth;
+      }
+    }
+
+    .phone-slide {
+      flex: 0 0 250px;
+      scroll-snap-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 10px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (min-width: 680px) {
+      .phone-slide {
+        flex: 0 0 272px;
+      }
+    }
+
+    .phone-frame {
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      aspect-ratio: 390 / 844;
+    }
+
+    .phone-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .phone-caption {
+      text-align: center;
+      padding: 2px 6px 6px;
+    }
+
+    .phone-caption h3 {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--emerald);
+    }
+
+    .phone-caption p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .carousel-markers {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .carousel-markers button {
+      min-width: 24px;
+      min-height: 24px;
+      padding: 6px;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+
+    .carousel-markers button::before {
+      content: "";
+      display: block;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--border);
+      border: 1.5px solid var(--muted);
+      transition: width 0.2s, background 0.2s, border-color 0.2s;
+    }
+
+    .carousel-markers button[aria-current="true"]::before {
+      width: 26px;
+      background: var(--emerald);
+      border-color: var(--emerald);
+    }
+
+    /* قسم تصفح الميزات التفاعلي */
+    .features-section {
+      margin-bottom: 48px;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .filter-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      min-height: 38px;
+    }
+
+    .filter-chip[aria-pressed="true"] {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #fff;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 14px;
+    }
+
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+    }
+
+    .feature-card[hidden] {
+      display: none;
+    }
+
+    .feature-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .feature-card h3 {
+      font-size: 15.5px;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .feature-card p {
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    /* دليل التثبيت السريع */
+    .install-section {
+      margin-bottom: 48px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 26px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .step-item {
+      background: var(--surface-alt);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--emerald);
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    .step-item h3 {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .step-item p {
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    /* الأسئلة الشائعة (Accordion حديث بـ details/summary) */
+    .accordion {
+      max-width: 780px;
+      margin: 0 auto 48px;
+    }
+
+    .accordion details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    .accordion summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 15px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .accordion summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .accordion summary::before {
+      content: "";
+      inline-size: 1.1em;
+      block-size: 1.1em;
+      flex-shrink: 0;
+      background-color: var(--emerald);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z'/%3E%3C/svg%3E") no-repeat center / contain;
+      rotate: 90deg;
+    }
+
+    .accordion details[open] > summary::before {
+      rotate: 0deg;
+    }
+
+    .accordion details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+    }
+
+    .accordion details:not([open])::details-content {
+      block-size: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .accordion summary::before {
+        transition: rotate 0.2s ease;
+      }
+      .accordion details::details-content {
+        transition: block-size 0.28s ease, content-visibility 0.28s ease, display 0.28s ease;
+        transition-behavior: allow-discrete;
+      }
+    }
+
+    .faq-body {
+      padding: 0 18px 16px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* التذييل */
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      text-align: center;
+      padding: 28px 16px 36px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    footer a {
+      color: var(--emerald);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    /* إشعار عائم عند النسخ أو بدء التحميل */
+    .toast {
+      position: fixed;
+      inset-block-end: 20px;
+      inset-inline: 16px;
+      max-width: 460px;
+      margin: 0 auto;
+      background: #0A4D40;
+      color: #fff;
+      border: 1px solid rgba(212, 169, 78, 0.7);
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 60;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <img src="assets/app-icon.jpg" alt="أيقونة تطبيق إسلام" width="36" height="36" />
+        <span>تطبيق إسلام</span>
+      </a>
+      <div class="topbar-actions">
+        <button type="button" id="themeToggle" class="theme-btn" aria-label="تبديل المظهر الفاتح والداكن" title="تبديل المظهر">
+          <span class="icon-dark" aria-hidden="true">🌙</span>
+          <span class="icon-light" aria-hidden="true">☀️</span>
+        </button>
+        <a class="top-dl" href="#download">تحميل مجاني</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="hero-inner">
+      <div>
+        <img class="app-emblem" src="assets/app-icon.jpg" alt="شعار تطبيق إسلام" width="92" height="92" fetchpriority="high" />
+        <div class="trust-pills">
+          <span class="pill pill-gold">الإصدار 1.0.0 الكامل</span>
+          <span class="pill">مجاني 100%</span>
+          <span class="pill">بدون إعلانات</span>
+          <span class="pill">يعمل بدون إنترنت</span>
+        </div>
+        <h1>تطبيق إسلام — رفيقك اليومي للعبادة</h1>
+        <p class="hero-desc">
+          مواقيت الصلاة والأذان مع الويدجت، المصحف الشريف بـ 9 تفاسير معتمدة، الأذكار وحصن المسلم، السبحة ثلاثية الأبعاد، بوصلة القبلة، التقويم الهجري، المكتبة العلمية، الزكاة، طاعاتك، والمسافر — بتصميم عربي هادئ وسهل الاستخدام.
+        </p>
+
+        <div class="download-card" id="download">
+          <div class="variant-tabs" role="group" aria-label="اختر نسخة الهاتف المناسبة">
+            <button type="button" class="variant-btn" data-variant="arm64" aria-pressed="true">
+              <strong>النسخة الخفيفة ★</strong>
+              <span id="size-arm64">26.3 م.ب • معظم الهواتف</span>
+            </button>
+            <button type="button" class="variant-btn" data-variant="armv7" aria-pressed="false">
+              <strong>هواتف أقدم</strong>
+              <span id="size-armv7">24.4 م.ب • 32-bit</span>
+            </button>
+            <button type="button" class="variant-btn" data-variant="universal" aria-pressed="false">
+              <strong>النسخة الشاملة</strong>
+              <span id="size-universal">65.5 م.ب • كل الأجهزة</span>
+            </button>
+          </div>
+
+          <a
+            id="primaryDownloadLink"
+            class="primary-download-btn"
+            href="/downloads/islam-android-arm64.apk"
+            download="islam-android-arm64.apk"
+          >
+            <span aria-hidden="true">⬇️</span>
+            <span id="downloadBtnText">تحميل تطبيق إسلام للأندرويد (26.3 م.ب)</span>
+          </a>
+
+          <div class="dl-meta">
+            <span>✅ متوافق مع Android 7.0 فأحدث</span>
+            <span id="liveDownloadsCount">⚡ تحميل مباشر وسريع وآمن</span>
+          </div>
+
+          <div class="share-row">
+            <a
+              id="whatsappShareBtn"
+              class="share-btn share-btn-wa"
+              href="https://wa.me/?text=%F0%9F%95%8C%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D8%A5%D8%B3%D9%84%D8%A7%D9%85%20%E2%80%94%20%D9%85%D8%AC%D8%A7%D9%86%D9%8A%20100%25%20%D9%88%D8%A8%D8%AF%D9%88%D9%86%20%D8%A5%D8%B9%D9%84%D8%A7%D9%86%D8%A7%D8%AA%20%D9%88%D9%8A%D8%B9%D9%85%D9%84%20%D8%A8%D8%AF%D9%88%D9%86%20%D8%A5%D9%86%D8%AA%D8%B1%D9%86%D8%AA%3A%0A%D9%85%D9%88%D8%A7%D9%82%D9%8A%D8%AA%20%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9%20%D9%88%D8%A7%D9%84%D8%A3%D8%B0%D8%A7%D9%86%D8%8C%20%D8%A7%D9%84%D9%85%D8%B5%D8%AD%D9%81%20%D8%A8%D9%80%209%20%D8%AA%D9%81%D8%A7%D8%B3%D9%8A%D8%B1%D8%8C%20%D8%A7%D9%84%D8%A3%D8%B0%D9%83%D8%A7%D8%B1%20%D9%88%D8%AD%D8%B5%D9%86%20%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%D8%8C%20%D8%A7%D9%84%D8%B3%D8%A8%D8%AD%D8%A9%D8%8C%20%D8%A7%D9%84%D9%82%D8%A8%D9%84%D8%A9%20%D9%88%D8%A7%D9%84%D9%85%D8%AA%D9%88%D9%86.%0A%0A%E2%AC%87%EF%B8%8F%20%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20%D8%A7%D9%84%D9%85%D8%A8%D8%A7%D8%B4%D8%B1%3A%0Ahttps%3A%2F%2Fghalllab-it.github.io%2Fislam%2F"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span>💬</span>
+              <span>إرسال عبر واتساب</span>
+            </a>
+            <button type="button" id="nativeShareBtn" class="share-btn">
+              <span>📤</span>
+              <span>مشاركة مع الأصدقاء</span>
+            </button>
+            <button type="button" id="copyLinkBtn" class="share-btn">
+              <span>🔗</span>
+              <span>نسخ رابط الصفحة</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <!-- 1. معرض شاشات التطبيق الحقيقية -->
+    <section class="carousel-section" aria-labelledby="screenshots-heading">
+      <div class="section-head">
+        <h2 id="screenshots-heading">جولة داخل تطبيق إسلام</h2>
+        <p>اسحب يميناً ويساراً لاستعراض الشاشات الحقيقية للتطبيق قبل التحميل</p>
+      </div>
+
+      <div class="carousel" role="region" aria-roledescription="carousel" aria-label="لقطات شاشة من تطبيق إسلام">
+        <div class="carousel-controls">
+          <button type="button" data-direction="previous" aria-label="الشاشة السابقة">→ السابقة</button>
+          <button type="button" data-direction="next" aria-label="الشاشة التالية">التالية ←</button>
+        </div>
+
+        <div class="carousel-track" id="carouselTrack" tabindex="0" role="group" aria-label="شاشات التطبيق">
+          <article class="phone-slide" role="group" aria-roledescription="slide" aria-label="1 من 8" data-marker-name="الشاشة الرئيسية">
+            <div class="phone-frame">
+              <img src="assets/screen-home.webp" alt="الشاشة الرئيسية لتطبيق إسلام مع مواقيت الصلاة والعد التنازلي" width="480" height="1038" loading="eager" />
+            </div>
+            <div class="phone-caption">
+              <h3>الشاشة الرئيسية والمواقيت</h3>
+              <p>العدّ التنازلي الحي، التاريخ الهجري، وشبكة الخدمات</p>
+            </div>
+          </article>
+
+          <article class="phone-slide" role="group" aria-roledescription="slide" aria-label="2 من 8" data-marker-name="المصحف الشريف">
+            <div class="phone-frame">
+              <img src="assets/screen-mushaf.webp" alt="المصحف الشريف بالرسم العثماني والوضع الورقي الدافئ" width="480" height="1038" loading="lazy" />
+            </div>
+            <div class="phone-caption">
+              <h3>المصحف الشريف (604 صفحة)</h3>
+              <p>قراءة عمودية وأفقية + 9 تفاسير معتمدة + ختمة ذكية</p>
+            </div>
+          </article>
+
+          <article class="phone-slide" role="group" aria-roledescription="slide" aria-label="3 من 8" data-marker-name="الأذكار وحصن المسلم">
+            <div class="phone-frame">
+              <img src="assets/screen-adhkar.webp" alt="شاشة الأذكار المنوعة وورد الأذكار اليومي" width="480" height="1038" loading="lazy" />
+            </div>
+            <div class="phone-caption">
+              <h3>الأذكار وحصن المسلم</h3>
+              <p>132 باباً موثّقاً + وضع مختصر وكامل + بطاقات مشاركة</p>
+            </div>
+          </article>
+
+          <article class="phone-slide" role="group" aria-roledescription="slide" aria-label="4 من 8" data-marker-name="السبحة الإلكترونية">
+            <div class="phone-frame">
+              <img src="assets/screen-tasbih.webp" alt="السبحة الإلكترونية بخرزات ثلاثية الأبعاد متحركة" width="480" height="1038" loading="lazy" />
+            </div>
+            <div class="phone-caption">
+              <h3>السبحة ثلاثية الأبعاد</h3>
+              <p>خرزات متحركة بـ 4 ألوان + فضل الذكر + عدّاد يومي</p>
+            </div>
+          </article>
+
+          <article class="phone-slide" role="group" aria-roledescription="slide" aria-label="5 من 8" data-marker-name="بوصلة القبلة">
+            <div class="phone-frame">
+              <img src="assets/screen-qibla.webp" alt="بوصلة القبلة الزمردية الدقيقة مع المسافة إلى الكعبة" width="480" height="1038" loading="lazy" />
+            </div>
+            <div class="phone-caption">
+              <h3>بوصلة القبلة الدقيقة</h3>
+              <p>3 أنماط فنية + اهتزاز عند التطابق + المسافة لمكة</p>
+            </div>
+          </article>
+
+          <article class="phone-slide" role="group" aria-roledescription="slide" aria-label="6 من 8" data-marker-name="التقويم الهجري">
+            <div class="phone-frame">
+              <img src="assets/screen-calendar.webp" alt="التقويم الهجري الشهري والمناسبات ومواقيت أي يوم" width="480" height="1038" loading="lazy" />
+            </div>
+            <div class="phone-caption">
+              <h3>التقويم الهجري والمناسبات</h3>
+              <p>الأيام البيض، مواقيت أي يوم، ومحوّل هجري ⇄ ميلادي</p>
+            </div>
+          </article>
+
+          <article class="phone-slide" role="group" aria-roledescription="slide" aria-label="7 من 8" data-marker-name="المكتبة العلمية">
+            <div class="phone-frame">
+              <img src="assets/screen-library.webp" alt="المكتبة العلمية والمتون: الجزرية وتحفة الأطفال والنووية والقدسية" width="480" height="1038" loading="lazy" />
+            </div>
+            <div class="phone-caption">
+              <h3>المكتبة العلمية والمتون</h3>
+              <p>الجزرية، تحفة الأطفال، النووية، القدسية، البيقونية، والأصول</p>
+            </div>
+          </article>
+
+          <article class="phone-slide" role="group" aria-roledescription="slide" aria-label="8 من 8" data-marker-name="البحث السريع">
+            <div class="phone-frame">
+              <img src="assets/screen-search.webp" alt="شاشة البحث السريع الشامل بدون تشكيل" width="480" height="1038" loading="lazy" />
+            </div>
+            <div class="phone-caption">
+              <h3>البحث السريع الشامل</h3>
+              <p>بحث فوري بدون تشكيل في القرآن والأذكار والمتون</p>
+            </div>
+          </article>
+        </div>
+
+        <p class="visually-hidden" id="carouselStatus" role="status" aria-live="polite"></p>
+        <nav class="carousel-markers" id="carouselMarkers" aria-label="اختر شاشة"></nav>
+      </div>
+    </section>
+
+    <!-- 2. استكشاف الميزات التفاعلي -->
+    <section class="features-section" aria-labelledby="features-heading">
+      <div class="section-head">
+        <h2 id="features-heading">كل ما يحتاجه المسلم في تطبيق واحد</h2>
+        <p>مفتوح 100% مجاناً بلا اشتراكات ولا أقفال ولا إعلانات مزعجة</p>
+      </div>
+
+      <div class="filter-bar" role="group" aria-label="تصفية الميزات حسب القسم">
+        <button type="button" class="filter-chip" data-filter="all" aria-pressed="true">الكل</button>
+        <button type="button" class="filter-chip" data-filter="prayer" aria-pressed="false">الصلاة والقبلة</button>
+        <button type="button" class="filter-chip" data-filter="quran" aria-pressed="false">القرآن والتفسير</button>
+        <button type="button" class="filter-chip" data-filter="adhkar" aria-pressed="false">الأذكار والسبحة</button>
+        <button type="button" class="filter-chip" data-filter="library" aria-pressed="false">المكتبة والخدمات</button>
+      </div>
+
+      <div class="features-grid" id="featuresGrid">
+        <article class="feature-card" data-cat="prayer">
+          <span class="feature-tag">الصلاة والأذان</span>
+          <h3>مواقيت دقيقة + ويدجت الشاشة</h3>
+          <p>58 مدينة محلية + تحديد موقع GPS بضغطة، 4 أوضاع تنبيه للأذان، فحص ذكي للإشعارات، وويدجتان للشاشة الرئيسية.</p>
+        </article>
+        <article class="feature-card" data-cat="quran">
+          <span class="feature-tag">القرآن الكريم</span>
+          <h3>مصحف 604 صفحة (عمودي وأفقي)</h3>
+          <p>رسم عثماني واضح، نزول تلقائي قابل للتحكم، وضع مراجعة الحفظ، 3 أنماط قراءة، وبطاقات آيات مصوّرة عالية الدقة.</p>
+        </article>
+        <article class="feature-card" data-cat="quran">
+          <span class="feature-tag">التفسير</span>
+          <h3>9 تفاسير معتمدة</h3>
+          <p>ابن كثير المختصر، الميسّر، والسعدي مدمجة بدون إنترنت + تحميل دائم لـ الطبري، ابن عطية، النسفي، زاد المسير، أضواء البيان، والتحرير والتنوير.</p>
+        </article>
+        <article class="feature-card" data-cat="quran">
+          <span class="feature-tag">الختمة</span>
+          <h3>مخطّط الختمة الذكية</h3>
+          <p>قسّم وردك تلقائياً على عدد الأيام أو الصلوات الخمس مع تذكير يومي ومتابعة فورية من الشاشة الرئيسية.</p>
+        </article>
+        <article class="feature-card" data-cat="adhkar">
+          <span class="feature-tag">الأذكار</span>
+          <h3>أذكار الصباح والمساء وحصن المسلم</h3>
+          <p>الأذكار الكاملة والمختصرة مع تخريج الأحاديث، وموسوعة حصن المسلم كاملةً (132 باباً) وكنوز الذكر والأدعية المأثورة.</p>
+        </article>
+        <article class="feature-card" data-cat="adhkar">
+          <span class="feature-tag">التسبيح</span>
+          <h3>سبحة إلكترونية ثلاثية الأبعاد</h3>
+          <p>خرزات متحركة بـ 4 ألوان + وضع العدّاد الدائري الكبير + إضافة تسابيح مخصّصة وإحصائيات اليوم والمجموع.</p>
+        </article>
+        <article class="feature-card" data-cat="prayer">
+          <span class="feature-tag">القبلة</span>
+          <h3>بوصلة القبلة بـ 3 أنماط فنية</h3>
+          <p>اتجاه الكعبة بدقة فلكية مع اهتزاز عند التطابق، المسافة إلى مكة، ودليل معايرة سهل.</p>
+        </article>
+        <article class="feature-card" data-cat="library">
+          <span class="feature-tag">المكتبة العلمية</span>
+          <h3>7 كتب ومتون موثّقة بدون نت</h3>
+          <p>المقدمة الجزرية، تحفة الأطفال، الأربعون النووية، الأربعون القدسية، المنظومة البيقونية، الأصول الثلاثة، والقواعد الأربع.</p>
+        </article>
+        <article class="feature-card" data-cat="library">
+          <span class="feature-tag">البحث</span>
+          <h3>بحث سريع شامل بدون تشكيل</h3>
+          <p>ابحث لحظياً عبر 6236 آية قرآنية، 132 باباً من حصن المسلم، وجميع المتون والأحاديث من شاشة واحدة.</p>
+        </article>
+        <article class="feature-card" data-cat="prayer">
+          <span class="feature-tag">التقويم</span>
+          <h3>التقويم الهجري والمناسبات</h3>
+          <p>شبكة الشهر الهجري، الأيام البيض، مواقيت الصلاة لأي يوم تختاره، تذكيرات المناسبات، ومحوّل التاريخ.</p>
+        </article>
+        <article class="feature-card" data-cat="library">
+          <span class="feature-tag">الزكاة</span>
+          <h3>حاسبة الزكاة الشاملة</h3>
+          <p>حساب فوري للنصاب والزكاة 2.5% للمال والذهب (24/21/18) والفضة وعروض التجارة والديون بـ 6 عملات.</p>
+        </article>
+        <article class="feature-card" data-cat="library">
+          <span class="feature-tag">المتابعة والسفر</span>
+          <h3>طاعاتك اليومية وخدمة المسافر</h3>
+          <p>سجل خاص للصلوات والسنن برسم بياني أسبوعي، مع وضع المسافر وجدول القصر وأدعية السفر.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. خطوات التثبيت المباشر -->
+    <section class="install-section" aria-labelledby="install-heading">
+      <div class="section-head" style="margin-bottom: 8px;">
+        <h2 id="install-heading">طريقة التثبيت في 3 خطوات سريعة</h2>
+        <p>التثبيت المباشر بسيط وآمن تماماً ولا يستغرق سوى ثوانٍ</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step-item">
+          <span class="step-num">1</span>
+          <h3>اضغط زر التحميل</h3>
+          <p>اضغط على الزر الذهبي بالأعلى لتحميل النسخة الخفيفة (26.3 م.ب فقط — مثالية لمعظم هواتف أندرويد).</p>
+        </div>
+        <div class="step-item">
+          <span class="step-num">2</span>
+          <h3>افتح ملف التثبيت</h3>
+          <p>بعد اكتمال التحميل، اضغط على الملف <code>islam-android-arm64.apk</code> من شريط الإشعارات أو مجلد التنزيلات.</p>
+        </div>
+        <div class="step-item">
+          <span class="step-num">3</span>
+          <h3>اسمح بالتثبيت وابدأ</h3>
+          <p>إن طلب الهاتف الإذن بالتثبيت من المتصفح، اضغط <strong>سماح (Allow)</strong> ثم <strong>تثبيت</strong> واستمتع بالتطبيق.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. الأسئلة الشائعة (Accordion) -->
+    <section class="accordion" aria-labelledby="faq-heading">
+      <div class="section-head">
+        <h2 id="faq-heading">الأسئلة الشائعة</h2>
+      </div>
+
+      <details>
+        <summary>هل تطبيق إسلام مجاني حقاً ولا يحتوي على إعلانات؟</summary>
+        <div class="faq-body">
+          نعم، التطبيق مجاني 100% بالكامل، وخالٍ تماماً من أي إعلانات أو نوافذ مزعجة أو ميزات مقفلة، ولا يجمع أي بيانات شخصية.
+        </div>
+      </details>
+
+      <details>
+        <summary>ماذا أفعل إذا لم تعمل النسخة الخفيفة على هاتفي؟</summary>
+        <div class="faq-body">
+          النسخة الخفيفة (<code>arm64</code>) تعمل على أكثر من 98% من الهواتف الحديثة. إذا كان هاتفك قديماً بنظام 32-bit، اختر تبويب <strong>«هواتف أقدم»</strong> أو <strong>«النسخة الشاملة»</strong> بالأعلى وحمّلها مباشرة.
+        </div>
+      </details>
+
+      <details>
+        <summary>هل يعمل التطبيق بدون إنترنت؟</summary>
+        <div class="faq-body">
+          نعم! مواقيت الصلاة، المصحف الشريف، تفاسير ابن كثير والميسّر والسعدي، الأذكار، حصن المسلم، السبحة، القبلة، التقويم، الزكاة، والمكتبة العلمية كلها تعمل 100% بدون إنترنت. الإنترنت اختياري فقط لتحميل التفاسير الـ 6 الإضافية مرة واحدة وحفظها على هاتفك.
+        </div>
+      </details>
+
+      <details>
+        <summary>كيف أُضيف ويدجت مواقيت الصلاة إلى الشاشة الرئيسية؟</summary>
+        <div class="faq-body">
+          اضغط مطوّلاً على أي مساحة فارغة في شاشة هاتفك الرئيسية ← اختر <strong>الأدوات (Widgets)</strong> ← ابحث عن <strong>«إسلام»</strong> واختر الويدجت المُصغّر أو الكامل للصلوات الخمس.
+        </div>
+      </details>
+
+      <details>
+        <summary>كيف أتأكد من وصول تنبيهات الأذان في وقتها؟</summary>
+        <div class="faq-body">
+          افتح تبويب <strong>الإعدادات</strong> داخل التطبيق ثم اضغط على <strong>«فحص حالة التنبيهات المجدولة»</strong> و<strong>«تجربة تنبيه مجدول بعد 5 ثوانٍ»</strong>، وتأكّد من استثناء التطبيق من تحسين البطارية على هواتف شاومي وسامسونج وهواوي.
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <p><strong>تطبيق إسلام</strong> — تطوير <strong>غلاب سوفت للأنظمة البرمجية</strong> (Ghallab Software Systems)</p>
+    <p style="margin-top: 6px;">
+      التواصل والدعم: <a href="mailto:ghallabsoft4@gmail.com">ghallabsoft4@gmail.com</a> •
+      <a href="privacy-policy.html">سياسة الخصوصية</a> •
+      <a href="https://github.com/Ghalllab-IT/islam/releases/tag/latest-apk" target="_blank" rel="noopener noreferrer">صفحة الإصدارات على GitHub</a>
+    </p>
+    <p style="margin-top: 6px; opacity: 0.78;">© 2027 غلاب سوفت للأنظمة البرمجية — الدالّ على الخير كفاعله</p>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    const PAGE_URL = `${window.location.origin}/`;
+
+    const VARIANTS = {
+      arm64: {
+        file: "islam-android-arm64.apk",
+        url: "/downloads/islam-android-arm64.apk",
+        size: "26.3 م.ب",
+        label: "تحميل تطبيق إسلام للأندرويد"
+      },
+      armv7: {
+        file: "islam-android-armv7.apk",
+        url: "/downloads/islam-android-armv7.apk",
+        size: "24.4 م.ب",
+        label: "تحميل نسخة الهواتف الأقدم (32-bit)"
+      },
+      universal: {
+        file: "islam-android.apk",
+        url: "https://github.com/Ghalllab-IT/islam/releases/download/latest-apk/islam-android.apk",
+        size: "65.5 م.ب",
+        label: "تحميل النسخة الشاملة لجميع الهواتف"
+      }
+    };
+
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3600);
+    }
+
+    // 1. مبدّل المظهر الفاتح/الداكن (يتبع النظام افتراضياً ولا يمسح الاختيار المحفوظ تلقائياً)
+    const metaScheme = document.querySelector('meta[name="color-scheme"]');
+    const themeBtn = document.getElementById("themeToggle");
+
+    function getSystemScheme() {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+
+    function getRenderedScheme() {
+      const content = metaScheme.content;
+      if (content === "dark" || content === "light") return content;
+      return getSystemScheme();
+    }
+
+    themeBtn?.addEventListener("click", () => {
+      const target = getRenderedScheme() === "dark" ? "light" : "dark";
+      const matchesSystem = target === getSystemScheme();
+      metaScheme.content = matchesSystem ? "light dark" : target;
+      try {
+        if (matchesSystem) {
+          localStorage.removeItem("color-scheme");
+        } else {
+          localStorage.setItem("color-scheme", target);
+        }
+      } catch (_) {}
+    });
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === "color-scheme") {
+        metaScheme.content = (e.newValue === "light" || e.newValue === "dark") ? e.newValue : "light dark";
+      }
+    });
+
+    // 2. اختيار نسخة APK المناسبة للهاتف
+    let activeVariant = "arm64";
+    const primaryLink = document.getElementById("primaryDownloadLink");
+    const downloadBtnText = document.getElementById("downloadBtnText");
+    const variantButtons = Array.from(document.querySelectorAll(".variant-btn"));
+
+    function updateDownloadCta() {
+      const v = VARIANTS[activeVariant];
+      primaryLink.href = v.url;
+      primaryLink.download = v.file;
+      downloadBtnText.textContent = `${v.label} (${v.size})`;
+      for (const btn of variantButtons) {
+        btn.setAttribute("aria-pressed", String(btn.dataset.variant === activeVariant));
+      }
+    }
+
+    for (const btn of variantButtons) {
+      btn.addEventListener("click", () => {
+        activeVariant = btn.dataset.variant;
+        updateDownloadCta();
+      });
+    }
+
+    primaryLink.addEventListener("click", () => {
+      showToast("جاري بدء التحميل... بعد انتهائه افتح الملف واضغط «تثبيت» 🕌");
+    });
+
+    // تحديث رابط واتساب ليطابق رابط الصفحة الحالي دائماً
+    const waShareBtn = document.getElementById("whatsappShareBtn");
+    if (waShareBtn) {
+      const waText =
+        "🕌 تطبيق إسلام — مجاني 100% وبدون إعلانات ويعمل بدون إنترنت:\n" +
+        "مواقيت الصلاة والأذان، المصحف بـ 9 تفاسير، الأذكار وحصن المسلم، السبحة، القبلة والمتون.\n\n" +
+        "⬇️ صفحة التحميل المباشر:\n" +
+        PAGE_URL;
+      waShareBtn.href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
+    }
+
+    // 3. أزرار المشاركة ونسخ الرابط
+    document.getElementById("copyLinkBtn")?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(PAGE_URL);
+        showToast("✅ تم نسخ رابط التحميل — يمكنك لصقه الآن في واتساب أو أي تطبيق!");
+      } catch (_) {
+        showToast(PAGE_URL);
+      }
+    });
+
+    document.getElementById("nativeShareBtn")?.addEventListener("click", async () => {
+      const shareData = {
+        title: "تطبيق إسلام — رفيقك اليومي للعبادة",
+        text: "🕌 تطبيق إسلام مجاني 100% وبدون إعلانات ويعمل بدون إنترنت (مواقيت الصلاة، المصحف بـ 9 تفاسير، الأذكار، القبلة، والمكتبة العلمية):",
+        url: PAGE_URL
+      };
+      if (navigator.share) {
+        try {
+          await navigator.share(shareData);
+          return;
+        } catch (_) {}
+      }
+      try {
+        await navigator.clipboard.writeText(`${shareData.text}\n${PAGE_URL}`);
+        showToast("✅ تم نسخ رسالة الدعوة والرابط لمشاركتها مع أصدقائك!");
+      } catch (_) {}
+    });
+
+    // 4. تصفية بطاقات الميزات
+    const filterButtons = Array.from(document.querySelectorAll(".filter-chip"));
+    const featureCards = Array.from(document.querySelectorAll(".feature-card"));
+    for (const btn of filterButtons) {
+      btn.addEventListener("click", () => {
+        const cat = btn.dataset.filter;
+        for (const b of filterButtons) {
+          b.setAttribute("aria-pressed", String(b === btn));
+        }
+        for (const card of featureCards) {
+          card.hidden = cat !== "all" && card.dataset.cat !== cat;
+        }
+      });
+    }
+
+    // 5. معرض الشاشات التفاعلي (Carousel مع Scroll Snap ومؤشرات ميسّرة)
+    const track = document.getElementById("carouselTrack");
+    const slides = Array.from(track.children);
+    const markersNav = document.getElementById("carouselMarkers");
+    const statusEl = document.getElementById("carouselStatus");
+    const prevBtn = document.querySelector('[data-direction="previous"]');
+    const nextBtn = document.querySelector('[data-direction="next"]');
+
+    let settledIndex = 0;
+    let activeMarkerIndex = 0;
+    let pendingTarget = null;
+    let rafId = null;
+
+    const markers = slides.map((slide, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("aria-label", slide.dataset.markerName || `الشاشة ${idx + 1}`);
+      if (idx === 0) btn.setAttribute("aria-current", "true");
+      btn.addEventListener("click", () => scrollToSlide(idx));
+      markersNav.appendChild(btn);
+      return btn;
+    });
+
+    function setActiveMarker(idx) {
+      if (idx === activeMarkerIndex) return;
+      markers[activeMarkerIndex]?.removeAttribute("aria-current");
+      markers[idx]?.setAttribute("aria-current", "true");
+      activeMarkerIndex = idx;
+    }
+
+    function nearestSlideIndex() {
+      const trackRect = track.getBoundingClientRect();
+      const trackCenter = trackRect.left + trackRect.width / 2;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      slides.forEach((slide, i) => {
+        const r = slide.getBoundingClientRect();
+        const c = r.left + r.width / 2;
+        const dist = Math.abs(c - trackCenter);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+        }
+      });
+      return bestIdx;
+    }
+
+    function scrollToSlide(idx) {
+      const wrapped = (idx + slides.length) % slides.length;
+      pendingTarget = wrapped;
+      setActiveMarker(wrapped);
+      const slide = slides[wrapped];
+      const trackRect = track.getBoundingClientRect();
+      const slideRect = slide.getBoundingClientRect();
+      const delta = (slideRect.left + slideRect.width / 2) - (trackRect.left + trackRect.width / 2);
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      track.scrollBy({ left: delta, behavior: reduceMotion ? "auto" : "smooth" });
+    }
+
+    prevBtn?.addEventListener("click", () => {
+      const base = pendingTarget ?? nearestSlideIndex();
+      scrollToSlide(base - 1);
+    });
+
+    nextBtn?.addEventListener("click", () => {
+      const base = pendingTarget ?? nearestSlideIndex();
+      scrollToSlide(base + 1);
+    });
+
+    function handleScrollSettled() {
+      const current = nearestSlideIndex();
+      pendingTarget = null;
+      setActiveMarker(current);
+      if (current !== settledIndex) {
+        settledIndex = current;
+        statusEl.textContent = `الشاشة ${current + 1} من ${slides.length}: ${slides[current].dataset.markerName || ""}`;
+      }
+    }
+
+    track.addEventListener("scroll", () => {
+      if (pendingTarget !== null || rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        setActiveMarker(nearestSlideIndex());
+      });
+    }, { passive: true });
+
+    if ("onscrollend" in window) {
+      track.addEventListener("scrollend", handleScrollSettled);
+    } else {
+      let debounceTimer = null;
+      track.addEventListener("scroll", () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(handleScrollSettled, 140);
+      }, { passive: true });
+    }
+  </script>
+</body>
+</html>
