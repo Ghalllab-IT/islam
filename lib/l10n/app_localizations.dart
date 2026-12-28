@@ -1077,6 +1077,240 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تطوير'**
   String get developerCreditLabel;
+
+  /// No description provided for @adhkarTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأذكار المنوّعة'**
+  String get adhkarTitle;
+
+  /// No description provided for @adhkarSearchHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث في الأذكار وحصن المسلم والأدعية...'**
+  String get adhkarSearchHint;
+
+  /// No description provided for @adhkarWirdTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ورد الأذكار اليومي'**
+  String get adhkarWirdTitle;
+
+  /// No description provided for @adhkarSetGoal.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديد ورد الذكر'**
+  String get adhkarSetGoal;
+
+  /// No description provided for @adhkarMorning.
+  ///
+  /// In ar, this message translates to:
+  /// **'أذكار الصباح'**
+  String get adhkarMorning;
+
+  /// No description provided for @adhkarEvening.
+  ///
+  /// In ar, this message translates to:
+  /// **'أذكار المساء'**
+  String get adhkarEvening;
+
+  /// No description provided for @adhkarSleep.
+  ///
+  /// In ar, this message translates to:
+  /// **'أذكار النوم'**
+  String get adhkarSleep;
+
+  /// No description provided for @adhkarWakeup.
+  ///
+  /// In ar, this message translates to:
+  /// **'أذكار الاستيقاظ'**
+  String get adhkarWakeup;
+
+  /// No description provided for @adhkarAfterPrayer.
+  ///
+  /// In ar, this message translates to:
+  /// **'أذكار بعد الصلاة'**
+  String get adhkarAfterPrayer;
+
+  /// No description provided for @adhkarKunooz.
+  ///
+  /// In ar, this message translates to:
+  /// **'كنوز من الذكر'**
+  String get adhkarKunooz;
+
+  /// No description provided for @adhkarHisn.
+  ///
+  /// In ar, this message translates to:
+  /// **'حصن المسلم'**
+  String get adhkarHisn;
+
+  /// No description provided for @adhkarFullMode.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأذكار الكاملة'**
+  String get adhkarFullMode;
+
+  /// No description provided for @adhkarConciseMode.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأذكار المختصرة'**
+  String get adhkarConciseMode;
+
+  /// No description provided for @adhkarShowEvidence.
+  ///
+  /// In ar, this message translates to:
+  /// **'إظهار الدليل'**
+  String get adhkarShowEvidence;
+
+  /// No description provided for @adhkarHideEvidence.
+  ///
+  /// In ar, this message translates to:
+  /// **'إخفاء الدليل'**
+  String get adhkarHideEvidence;
+
+  /// No description provided for @adhkarCardsView.
+  ///
+  /// In ar, this message translates to:
+  /// **'بطاقات'**
+  String get adhkarCardsView;
+
+  /// No description provided for @adhkarVerticalView.
+  ///
+  /// In ar, this message translates to:
+  /// **'قائمة رأسية'**
+  String get adhkarVerticalView;
+
+  /// No description provided for @adhkarRepeatCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد مرات الذكر'**
+  String get adhkarRepeatCount;
+
+  /// No description provided for @adhkarTotalProgress.
+  ///
+  /// In ar, this message translates to:
+  /// **'إجمالي الأذكار'**
+  String get adhkarTotalProgress;
+
+  /// No description provided for @adhkarCompletedMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما شاء الله! أتممت قراءة هذا القسم بالكامل'**
+  String get adhkarCompletedMsg;
+
+  /// No description provided for @adhkarAddCustom.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة ذكر خاص'**
+  String get adhkarAddCustom;
+
+  /// No description provided for @adhkarRemindersTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكيرات الأذكار الذكية'**
+  String get adhkarRemindersTitle;
+
+  /// No description provided for @adhkarLinkPrayer.
+  ///
+  /// In ar, this message translates to:
+  /// **'تلقائي بعد الصلاة بـ 15 دقيقة'**
+  String get adhkarLinkPrayer;
+
+  /// No description provided for @adhkarCustomTime.
+  ///
+  /// In ar, this message translates to:
+  /// **'وقت مخصص'**
+  String get adhkarCustomTime;
+
+  /// No description provided for @tasbihTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'السبحة الإلكترونية'**
+  String get tasbihTitle;
+
+  /// No description provided for @tasbihModeBeads.
+  ///
+  /// In ar, this message translates to:
+  /// **'السبحة'**
+  String get tasbihModeBeads;
+
+  /// No description provided for @tasbihModeCounter.
+  ///
+  /// In ar, this message translates to:
+  /// **'العدّاد'**
+  String get tasbihModeCounter;
+
+  /// No description provided for @tasbihVirtue.
+  ///
+  /// In ar, this message translates to:
+  /// **'فضل الذكر'**
+  String get tasbihVirtue;
+
+  /// No description provided for @tasbihReset.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعادة'**
+  String get tasbihReset;
+
+  /// No description provided for @tasbihTodayTotal.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسبيح اليوم'**
+  String get tasbihTodayTotal;
+
+  /// No description provided for @tasbihLifetimeTotal.
+  ///
+  /// In ar, this message translates to:
+  /// **'المجموع الكلي'**
+  String get tasbihLifetimeTotal;
+
+  /// No description provided for @tasbihAddCustom.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة تسبيح مخصص'**
+  String get tasbihAddCustom;
+
+  /// No description provided for @tasbihTargetLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الهدف'**
+  String get tasbihTargetLabel;
+
+  /// No description provided for @duasTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأدعية المأثورة'**
+  String get duasTitle;
+
+  /// No description provided for @duasTabQuranic.
+  ///
+  /// In ar, this message translates to:
+  /// **'قرآنية'**
+  String get duasTabQuranic;
+
+  /// No description provided for @duasTabProphets.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأنبياء'**
+  String get duasTabProphets;
+
+  /// No description provided for @duasTabProphetic.
+  ///
+  /// In ar, this message translates to:
+  /// **'نبوية'**
+  String get duasTabProphetic;
+
+  /// No description provided for @duasTabMine.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدعيتي'**
+  String get duasTabMine;
+
+  /// No description provided for @duasAddMine.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة دعاء خاص'**
+  String get duasAddMine;
 }
 
 class _AppLocalizationsDelegate

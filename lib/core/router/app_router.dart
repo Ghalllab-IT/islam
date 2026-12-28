@@ -3,12 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_colors.dart';
+import 'package:islam/features/adhkar/presentation/adhkar_hub_screen.dart';
+import 'package:islam/features/adhkar/presentation/adhkar_reader_screen.dart';
+import 'package:islam/features/adhkar/presentation/duas_screen.dart';
+import 'package:islam/features/adhkar/presentation/hisn_muslim_screen.dart';
+import 'package:islam/features/adhkar/presentation/kunooz_screen.dart';
 import 'package:islam/features/home/presentation/home_screen.dart';
 import 'package:islam/features/khatmah/presentation/khatmah_screen.dart';
 import 'package:islam/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:islam/features/quran/presentation/mushaf_reader_screen.dart';
 import 'package:islam/features/quran/presentation/quran_home_screen.dart';
 import 'package:islam/features/settings/presentation/settings_screen.dart';
+import 'package:islam/features/tasbih/presentation/tasbih_screen.dart';
 import 'package:islam/features/upcoming/presentation/upcoming_feature_screen.dart';
 import 'package:islam/l10n/app_localizations.dart';
 
@@ -40,6 +46,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/khatmah',
         builder: (context, state) => const KhatmahScreen(),
       ),
+      GoRoute(
+        path: '/adhkar/read/:categoryId',
+        builder: (context, state) => AdhkarReaderScreen(
+          categoryId: state.pathParameters['categoryId'] ?? 'morning',
+        ),
+      ),
+      GoRoute(
+        path: '/adhkar/hisn',
+        builder: (context, state) => const HisnMuslimScreen(),
+      ),
+      GoRoute(
+        path: '/adhkar/kunooz',
+        builder: (context, state) => const KunoozScreen(),
+      ),
+      GoRoute(
+        path: '/adhkar/duas',
+        builder: (context, state) => const DuasScreen(),
+      ),
+      GoRoute(
+        path: '/tasbih',
+        builder: (context, state) => const TasbihScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return _AppShell(navigationShell: navigationShell);
@@ -65,19 +93,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/adhkar',
-                builder: (context, state) => const UpcomingFeatureScreen(
-                  title: 'الأذكار والسبحة والأدعية',
-                  phaseBadge: 'قادم في المرحلة الثالثة',
-                  description:
-                      'أذكار الصباح والمساء وبعد الصلاة مع عدّاد ذكي وسبحة إلكترونية مريحة.',
-                  highlights: [
-                    'أذكار الصباح والمساء والنوم وبعد الصلاة',
-                    'سبحة إلكترونية بالاهتزاز وأذكار مخصصة',
-                    'أدعية مأثورة مصنّفة وسهلة المشاركة',
-                  ],
-                  icon: Icons.wb_sunny_outlined,
-                  accentColor: AppColors.serviceAdhkar,
-                ),
+                builder: (context, state) => const AdhkarHubScreen(),
               ),
             ],
           ),

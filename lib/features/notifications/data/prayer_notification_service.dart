@@ -321,6 +321,64 @@ class PrayerNotificationService {
     } catch (_) {}
   }
 
+  static const int adhkarMorningReminderId = 8901;
+  static const int adhkarEveningReminderId = 8902;
+  static const int adhkarSleepReminderId = 8903;
+
+  /// جدولة تذكير يومي اختياري لأذكار الصباح أو المساء أو النوم
+  Future<void> scheduleAdhkarReminder({
+    required int id,
+    required String title,
+    required String body,
+    required int hour,
+    required int minute,
+  }) async {
+    if (kIsWeb) return;
+    await initialize();
+    if (_androidPlugin == null && _iosPlugin == null) return;
+
+    try {
+      await _plugin.cancel(id: id);
+      final now = tz.TZDateTime.now(tz.local);
+      var scheduled = tz.TZDateTime(
+        tz.local,
+        now.year,
+        now.month,
+        now.day,
+        hour,
+        minute,
+      );
+      if (!scheduled.isAfter(now)) {
+        scheduled = scheduled.add(const Duration(days: 1));
+      }
+
+      await _plugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: scheduled,
+        notificationDetails: _notificationDetailsFor(
+          channelId: NotificationChannelIds.reminder,
+          soundResource: NotificationSoundResources.gentleChime,
+          isPreReminder: true,
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+        payload: 'adhkar_reminder:$id',
+      );
+    } catch (e) {
+      debugPrint('Failed scheduling Adhkar reminder $id: $e');
+    }
+  }
+
+  Future<void> cancelAdhkarReminder(int id) async {
+    if (kIsWeb) return;
+    if (_androidPlugin == null && _iosPlugin == null) return;
+    try {
+      await _plugin.cancel(id: id);
+    } catch (_) {}
+  }
+
   /// إرسال إشعار تجريبي فوري لاختبار الصوت والقناة من الإعدادات
   Future<void> sendTestNotification({
     PrayerAlertMode mode = PrayerAlertMode.adhan,

@@ -145,4 +145,82 @@ void main() {
     expect(find.byTooltip('النزول التلقائي'), findsOneWidget);
     expect(find.byTooltip('مراجعة الحفظ'), findsOneWidget);
   });
+
+  testWidgets('Adhkar Hub, interactive Reader, Tasbih, Kunooz, and Hisn al-Muslim render cleanly without overflow', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      await buildTestApp(onboardingCompleted: true, themeMode: ThemeMode.light),
+    );
+    await tester.pumpAndSettle();
+
+    // الانتقال إلى تبويب الأذكار من الشريط السفلي
+    await tester.tap(find.text('الأذكار').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('الأذكار المنوّعة'), findsOneWidget);
+    expect(find.text('ورد الأذكار اليومي'), findsOneWidget);
+    expect(find.text('أذكار الصباح'), findsOneWidget);
+
+    // فتح أذكار الصباح في قارئ الأذكار التفاعلي
+    await tester.tap(find.text('أذكار الصباح'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('الأذكار الكاملة'), findsOneWidget);
+    expect(find.text('الأذكار المختصرة'), findsOneWidget);
+
+    // التبديل إلى الوضع المختصر ثم عرض القائمة الرأسية
+    await tester.tap(find.text('الأذكار المختصرة'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('قائمة رأسية'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('بطاقات'));
+    await tester.pumpAndSettle();
+
+    // الرجوع إلى شاشة الأذكار
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    // فتح السبحة الإلكترونية والتبديل بين وضع السبحة والعدّاد
+    await tester.ensureVisible(find.text('السبحة'));
+    await tester.tap(find.text('السبحة'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('السبحة الإلكترونية'), findsOneWidget);
+    expect(find.text('السبحة'), findsWidgets);
+    expect(find.text('العدّاد'), findsOneWidget);
+    await tester.tap(find.text('العدّاد'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    // فتح كنوز من الذكر
+    await tester.ensureVisible(find.text('كنوز من الذكر'));
+    await tester.tap(find.text('كنوز من الذكر'));
+    await tester.pumpAndSettle();
+    expect(find.text('كنوز من الذكر'), findsWidgets);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    // فتح حصن المسلم
+    await tester.ensureVisible(find.text('حصن المسلم'));
+    await tester.tap(find.text('حصن المسلم'));
+    await tester.pumpAndSettle();
+    expect(find.text('حصن المسلم'), findsWidgets);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    // فتح الأدعية المأثورة
+    await tester.ensureVisible(find.text('الدعاء'));
+    await tester.tap(find.text('الدعاء'));
+    await tester.pumpAndSettle();
+    expect(find.text('الأدعية المأثورة'), findsOneWidget);
+    expect(find.text('قرآنية'), findsOneWidget);
+    expect(find.text('الأنبياء'), findsOneWidget);
+    expect(find.text('نبوية'), findsOneWidget);
+    expect(find.text('أدعيتي'), findsOneWidget);
+  });
 }
+

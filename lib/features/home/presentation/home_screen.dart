@@ -181,6 +181,12 @@ class HomeScreen extends ConsumerWidget {
         case 'adhkar':
           context.go('/adhkar');
           return;
+        case 'tasbih':
+          context.push('/tasbih');
+          return;
+        case 'duas':
+          context.push('/adhkar/duas');
+          return;
         case 'qibla':
           context.go('/qibla');
           return;
@@ -210,7 +216,7 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Text(
                     l10n.comingSoonInPhase(
-                      item.upcomingPhaseLabel ?? l10n.phase3Label,
+                      item.upcomingPhaseLabel ?? l10n.phase4Label,
                     ),
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 14, height: 1.5),

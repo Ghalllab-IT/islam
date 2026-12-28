@@ -539,4 +539,121 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get developerCreditLabel => 'تطوير';
+
+  @override
+  String get adhkarTitle => 'الأذكار المنوّعة';
+
+  @override
+  String get adhkarSearchHint => 'ابحث في الأذكار وحصن المسلم والأدعية...';
+
+  @override
+  String get adhkarWirdTitle => 'ورد الأذكار اليومي';
+
+  @override
+  String get adhkarSetGoal => 'تحديد ورد الذكر';
+
+  @override
+  String get adhkarMorning => 'أذكار الصباح';
+
+  @override
+  String get adhkarEvening => 'أذكار المساء';
+
+  @override
+  String get adhkarSleep => 'أذكار النوم';
+
+  @override
+  String get adhkarWakeup => 'أذكار الاستيقاظ';
+
+  @override
+  String get adhkarAfterPrayer => 'أذكار بعد الصلاة';
+
+  @override
+  String get adhkarKunooz => 'كنوز من الذكر';
+
+  @override
+  String get adhkarHisn => 'حصن المسلم';
+
+  @override
+  String get adhkarFullMode => 'الأذكار الكاملة';
+
+  @override
+  String get adhkarConciseMode => 'الأذكار المختصرة';
+
+  @override
+  String get adhkarShowEvidence => 'إظهار الدليل';
+
+  @override
+  String get adhkarHideEvidence => 'إخفاء الدليل';
+
+  @override
+  String get adhkarCardsView => 'بطاقات';
+
+  @override
+  String get adhkarVerticalView => 'قائمة رأسية';
+
+  @override
+  String get adhkarRepeatCount => 'عدد مرات الذكر';
+
+  @override
+  String get adhkarTotalProgress => 'إجمالي الأذكار';
+
+  @override
+  String get adhkarCompletedMsg => 'ما شاء الله! أتممت قراءة هذا القسم بالكامل';
+
+  @override
+  String get adhkarAddCustom => 'إضافة ذكر خاص';
+
+  @override
+  String get adhkarRemindersTitle => 'تذكيرات الأذكار الذكية';
+
+  @override
+  String get adhkarLinkPrayer => 'تلقائي بعد الصلاة بـ 15 دقيقة';
+
+  @override
+  String get adhkarCustomTime => 'وقت مخصص';
+
+  @override
+  String get tasbihTitle => 'السبحة الإلكترونية';
+
+  @override
+  String get tasbihModeBeads => 'السبحة';
+
+  @override
+  String get tasbihModeCounter => 'العدّاد';
+
+  @override
+  String get tasbihVirtue => 'فضل الذكر';
+
+  @override
+  String get tasbihReset => 'إعادة';
+
+  @override
+  String get tasbihTodayTotal => 'تسبيح اليوم';
+
+  @override
+  String get tasbihLifetimeTotal => 'المجموع الكلي';
+
+  @override
+  String get tasbihAddCustom => 'إضافة تسبيح مخصص';
+
+  @override
+  String get tasbihTargetLabel => 'الهدف';
+
+  @override
+  String get duasTitle => 'الأدعية المأثورة';
+
+  @override
+  String get duasTabQuranic => 'قرآنية';
+
+  @override
+  String get duasTabProphets => 'الأنبياء';
+
+  @override
+  String get duasTabProphetic => 'نبوية';
+
+  @override
+  String get duasTabMine => 'أدعيتي';
+
+  @override
+  String get duasAddMine => 'إضافة دعاء خاص';
 }
