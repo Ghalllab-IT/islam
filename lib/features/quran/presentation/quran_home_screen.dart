@@ -8,6 +8,7 @@ import 'package:islam/features/khatmah/presentation/khatmah_provider.dart';
 import 'package:islam/features/prayer_times/data/cities_repository.dart';
 import 'package:islam/features/quran/domain/quran_models.dart';
 import 'package:islam/features/quran/presentation/quran_providers.dart';
+import 'package:islam/features/quran/presentation/widgets/tafsir_manager_sheet.dart';
 import 'package:islam/l10n/app_localizations.dart';
 
 /// شاشة فهرس المصحف الشريف: متابعة القراءة + الختمة + البحث الفوري + السور (114) + الأجزاء (30) + العلامات
@@ -61,8 +62,13 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
       appBar: AppBar(
         title: Text(l10n.quranTitle),
         actions: [
+          IconButton(
+            tooltip: 'إدارة التفاسير (9)',
+            onPressed: () => showTafsirManagerSheet(context),
+            icon: const Icon(Icons.library_books_outlined),
+          ),
           Padding(
-            padding: const EdgeInsetsDirectional.only(end: 10),
+            padding: const EdgeInsetsDirectional.only(end: 8),
             child: TextButton.icon(
               onPressed: () => context.push('/khatmah'),
               icon: const Icon(Icons.auto_stories_rounded, size: 18),

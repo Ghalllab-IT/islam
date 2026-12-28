@@ -4,13 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_colors.dart';
 import 'package:islam/core/utils/arabic_formatters.dart';
+import 'package:islam/features/quran/data/tafsir_manager_service.dart';
 import 'package:islam/features/quran/domain/quran_models.dart';
+import 'package:islam/features/quran/domain/tafsir_book.dart';
 import 'package:islam/features/quran/presentation/quran_providers.dart';
+import 'package:islam/features/quran/presentation/tafsir_providers.dart';
 import 'package:islam/features/quran/presentation/widgets/ayah_image_card_sheet.dart';
+import 'package:islam/features/quran/presentation/widgets/tafsir_manager_sheet.dart';
 import 'package:islam/l10n/app_localizations.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// نافذة تفاصيل الآية: مختصر تفسير ابن كثير + التفسير الميسّر + النسخ بالتشكيل/بدونه + المشاركة النصية والمصوّرة + العلامات
+/// نافذة تفاصيل الآية: 9 تفاسير معتمدة (3 محلية + 6 قابلة للتحميل بدون إنترنت) + النسخ + المشاركة المصوّرة + العلامات
 Future<void> showAyahDetailSheet({
   required BuildContext context,
   required QuranSurah surah,
@@ -25,8 +29,6 @@ Future<void> showAyahDetailSheet({
   );
 }
 
-enum _TafsirSource { ibnKathir, muyassar }
-
 class _AyahDetailSheet extends ConsumerStatefulWidget {
   const _AyahDetailSheet({required this.surah, required this.ayah});
 
@@ -38,27 +40,57 @@ class _AyahDetailSheet extends ConsumerStatefulWidget {
 }
 
 class _AyahDetailSheetState extends ConsumerState<_AyahDetailSheet> {
-  _TafsirSource _source = _TafsirSource.ibnKathir;
-  late Future<String> _tafsirFuture;
+  late TafsirBook _selectedBook;
+  late Future<TafsirFetchResult> _tafsirFuture;
 
   @override
   void initState() {
     super.initState();
-    _tafsirFuture = _loadSelectedTafsir();
+    _selectedBook = ref.read(selectedTafsirBookProvider);
+    _tafsirFuture = _loadTafsir(_selectedBook);
   }
 
-  Future<String> _loadSelectedTafsir() {
+  Future<TafsirFetchResult> _loadTafsir(TafsirBook book) async {
     final repo = ref.read(quranRepositoryProvider);
-    return _source == _TafsirSource.ibnKathir
-        ? repo.getIbnKathir(widget.surah.number, widget.ayah.ayahNumber)
-        : repo.getMuyassar(widget.surah.number, widget.ayah.ayahNumber);
+    final s = widget.surah.number;
+    final a = widget.ayah.ayahNumber;
+
+    switch (book) {
+      case TafsirBook.ibnKathir:
+        return TafsirFetchResult(
+          text: await repo.getIbnKathir(s, a),
+          fromOffline: true,
+        );
+      case TafsirBook.muyassar:
+        return TafsirFetchResult(
+          text: await repo.getMuyassar(s, a),
+          fromOffline: true,
+        );
+      case TafsirBook.saadi:
+        return TafsirFetchResult(
+          text: await repo.getSaadi(s, a),
+          fromOffline: true,
+        );
+      case TafsirBook.ibnAtiyyah:
+      case TafsirBook.tabari:
+      case TafsirBook.nasafi:
+      case TafsirBook.zadAlMasir:
+      case TafsirBook.adwaAlBayan:
+      case TafsirBook.tahrirTanwir:
+        return ref.read(tafsirManagerServiceProvider).fetchDownloadedOrOnline(
+              book: book,
+              surahNumber: s,
+              ayahNumber: a,
+            );
+    }
   }
 
-  void _switchSource(_TafsirSource next) {
-    if (_source == next) return;
+  void _switchBook(TafsirBook next) {
+    if (_selectedBook == next) return;
+    ref.read(selectedTafsirBookProvider.notifier).select(next);
     setState(() {
-      _source = next;
-      _tafsirFuture = _loadSelectedTafsir();
+      _selectedBook = next;
+      _tafsirFuture = _loadTafsir(next);
     });
   }
 
@@ -75,9 +107,21 @@ class _AyahDetailSheetState extends ConsumerState<_AyahDetailSheet> {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primary = isDark ? AppColors.emeraldLight : AppColors.emerald;
+    final secondaryText = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.lightTextSecondary;
     final useArabicDigits = ref.watch(settingsProvider).useArabicDigits;
     final bookmarks = ref.watch(bookmarksProvider);
+    final downloads = ref.watch(tafsirDownloadsProvider);
+    final globalSelected = ref.watch(selectedTafsirBookProvider);
+    if (globalSelected != _selectedBook) {
+      _selectedBook = globalSelected;
+      _tafsirFuture = _loadTafsir(_selectedBook);
+    }
+
     final isBookmarked = bookmarks.any((b) => b.key == widget.ayah.key);
+    final isSelectedOffline = downloads.isAvailableOffline(_selectedBook);
+    final activeProgress = downloads.progressFor(_selectedBook);
 
     final ayahNumStr = ArabicFormatters.formatInt(
       widget.ayah.ayahNumber,
@@ -94,9 +138,9 @@ class _AyahDetailSheetState extends ConsumerState<_AyahDetailSheet> {
 
     return DraggableScrollableSheet(
       expand: false,
-      initialChildSize: 0.78,
+      initialChildSize: 0.82,
       minChildSize: 0.5,
-      maxChildSize: 0.94,
+      maxChildSize: 0.95,
       builder: (context, scrollController) {
         return ListView(
           controller: scrollController,
@@ -119,12 +163,7 @@ class _AyahDetailSheetState extends ConsumerState<_AyahDetailSheet> {
                       const SizedBox(height: 2),
                       Text(
                         '${l10n.pageNumber(pageStr)} • ${l10n.juzNumber(juzStr)}${widget.ayah.hasSajdah ? ' • ${l10n.sajdahMark}' : ''}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isDark
-                              ? AppColors.darkTextSecondary
-                              : AppColors.lightTextSecondary,
-                        ),
+                        style: TextStyle(fontSize: 12, color: secondaryText),
                       ),
                     ],
                   ),
@@ -184,7 +223,7 @@ class _AyahDetailSheetState extends ConsumerState<_AyahDetailSheet> {
             ),
             const SizedBox(height: 14),
 
-            // أزرار النسخ (بالتشكيل / بدون تشكيل) والمشاركة (نص / صورة)
+            // أزرار النسخ والمشاركة
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -234,34 +273,124 @@ class _AyahDetailSheetState extends ConsumerState<_AyahDetailSheet> {
               ],
             ),
 
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             const Divider(),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
 
-            // تبديل التفسير المحلي (ابن كثير المختصر / التفسير الميسّر)
+            // عنوان قسم التفاسير وزر مدير التحميل
+            Row(
+              children: [
+                Icon(Icons.menu_book_rounded, color: primary, size: 19),
+                const SizedBox(width: 7),
+                const Expanded(
+                  child: Text(
+                    'التفسير (9 تفاسير معتمدة)',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () => showTafsirManagerSheet(context),
+                  icon: const Icon(Icons.download_for_offline_outlined, size: 17),
+                  label: const Text(
+                    'إدارة التفاسير',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+
+            // شريط التبديل السريع بين التفاسير التسعة
             SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<_TafsirSource>(
-                segments: [
-                  ButtonSegment(
-                    value: _TafsirSource.ibnKathir,
-                    label: Text(l10n.tafsirIbnKathir),
-                    icon: const Icon(Icons.menu_book_rounded, size: 17),
-                  ),
-                  ButtonSegment(
-                    value: _TafsirSource.muyassar,
-                    label: Text(l10n.tafsirMuyassar),
-                    icon: const Icon(Icons.auto_stories_rounded, size: 17),
-                  ),
-                ],
-                selected: {_source},
-                onSelectionChanged: (v) => _switchSource(v.first),
+              height: 40,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: TafsirBook.values.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 7),
+                itemBuilder: (context, index) {
+                  final book = TafsirBook.values[index];
+                  final selected = book == _selectedBook;
+                  final offline = downloads.isAvailableOffline(book);
+                  return ChoiceChip(
+                    selected: selected,
+                    onSelected: (_) => _switchBook(book),
+                    avatar: Icon(
+                      offline
+                          ? Icons.offline_pin_rounded
+                          : Icons.cloud_download_outlined,
+                      size: 15,
+                      color: selected
+                          ? primary
+                          : (offline ? primary : AppColors.gold),
+                    ),
+                    label: Text(
+                      book.shortTitle,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w600,
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
+
+            // اسم التفسير الكامل ومؤلفه + زر حفظ محلي سريع للموسوعات غير المحمّلة
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${_selectedBook.fullTitle} — ${_selectedBook.author}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: secondaryText,
+                    ),
+                  ),
+                ),
+                if (!isSelectedOffline && activeProgress == null)
+                  TextButton.icon(
+                    onPressed: () async {
+                      final ok = await ref
+                          .read(tafsirDownloadsProvider.notifier)
+                          .downloadBook(_selectedBook);
+                      if (ok && mounted) {
+                        setState(() {
+                          _tafsirFuture = _loadTafsir(_selectedBook);
+                        });
+                      }
+                    },
+                    icon: const Icon(Icons.download_rounded, size: 16),
+                    label: const Text(
+                      'حفظ بدون نت',
+                      style: TextStyle(fontSize: 11.5),
+                    ),
+                  ),
+              ],
+            ),
+
+            if (activeProgress != null) ...[
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: activeProgress,
+                  minHeight: 6,
+                  color: primary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'جاري تحميل ${_selectedBook.shortTitle} للعمل بدون إنترنت... ${(activeProgress * 100).round()}%',
+                style: TextStyle(fontSize: 11.5, color: secondaryText),
+              ),
+            ],
+            const SizedBox(height: 10),
 
             // نص التفسير
-            FutureBuilder<String>(
+            FutureBuilder<TafsirFetchResult>(
               future: _tafsirFuture,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
@@ -270,7 +399,71 @@ class _AyahDetailSheetState extends ConsumerState<_AyahDetailSheet> {
                     child: Center(child: CircularProgressIndicator()),
                   );
                 }
-                final text = (snapshot.data ?? '').trim();
+
+                final result = snapshot.data ??
+                    const TafsirFetchResult(text: '', fromOffline: true);
+
+                if (result.isNetworkError) {
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppColors.darkCard
+                          : AppColors.lightBackground,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: isDark
+                            ? AppColors.darkBorder
+                            : AppColors.lightBorder,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.wifi_off_rounded,
+                          size: 32,
+                          color: secondaryText,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'تفسير «${_selectedBook.shortTitle}» غير محمّل على جهازك بعد ويحتاج اتصالاً بالإنترنت لتحميله مرة واحدة.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.6,
+                            color: secondaryText,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            FilledButton.tonalIcon(
+                              onPressed: () {
+                                setState(() {
+                                  _tafsirFuture = _loadTafsir(_selectedBook);
+                                });
+                              },
+                              icon: const Icon(Icons.refresh_rounded, size: 17),
+                              label: const Text('إعادة المحاولة'),
+                            ),
+                            FilledButton.icon(
+                              onPressed: () => showTafsirManagerSheet(context),
+                              icon: const Icon(Icons.download_rounded, size: 17),
+                              label: const Text('إدارة التحميل'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                final text = result.text.trim();
+                final emptyMsg = _selectedBook == TafsirBook.adwaAlBayan
+                    ? 'لم يذكر الشيخ الشنقيطي رحمه الله تعليقاً مستقلاً على هذه الآية في «أضواء البيان»، إذ يقتصر كتابه على الآيات التي يُبيّن بعضها بعضاً.'
+                    : 'لا يتوفر تفسير منفصل لهذه الآية في هذا الكتاب.';
+
                 return Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -283,13 +476,35 @@ class _AyahDetailSheetState extends ConsumerState<_AyahDetailSheet> {
                           isDark ? AppColors.darkBorder : AppColors.lightBorder,
                     ),
                   ),
-                  child: SelectableText(
-                    text.isEmpty ? 'لا يتوفر تفسير لهذه الآية حالياً.' : text,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      height: 1.9,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SelectableText(
+                        text.isEmpty ? emptyMsg : text,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          height: 1.9,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      if (text.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton.icon(
+                            onPressed: () => _copyText(
+                              '﴿${widget.ayah.uthmaniText}﴾ [${widget.surah.nameAr}: ${widget.ayah.ayahNumber}]\n\n${_selectedBook.fullTitle}:\n$text',
+                              'تم نسخ الآية مع التفسير',
+                            ),
+                            icon: const Icon(Icons.copy_rounded, size: 15),
+                            label: const Text(
+                              'نسخ التفسير',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 );
               },

@@ -6,8 +6,8 @@ class AppBranding {
   static const String appNameAr = 'إسلام';
   static const String appNameEn = 'Islam';
   static const String packageId = 'com.ghallab.muslimcompanion';
-  static const String appVersion = '0.5.0';
-  static const String phaseLabel = 'المرحلة الخامسة';
+  static const String appVersion = '0.6.0';
+  static const String phaseLabel = 'الإصدار الكامل قبل النشر';
 
   // هوية المطوّر
   static const String developerNameAr = 'غلاب سوفت للأنظمة البرمجية';

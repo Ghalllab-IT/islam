@@ -49,6 +49,20 @@ class QuickServicesGrid extends StatelessWidget {
         color: AppColors.serviceKhatmah,
         isAvailable: true,
       ),
+      const IslamicServiceItem(
+        id: 'tafsirs',
+        title: 'التفاسير',
+        icon: Icons.library_books_rounded,
+        color: Color(0xFF0E7C66),
+        isAvailable: true,
+      ),
+      const IslamicServiceItem(
+        id: 'library',
+        title: 'المكتبة',
+        icon: Icons.menu_book_outlined,
+        color: Color(0xFF6B4E9B),
+        isAvailable: true,
+      ),
       IslamicServiceItem(
         id: 'adhkar',
         title: l10n.serviceAdhkar,
@@ -68,6 +82,13 @@ class QuickServicesGrid extends StatelessWidget {
         title: l10n.serviceDuas,
         icon: Icons.volunteer_activism_rounded,
         color: AppColors.serviceDuas,
+        isAvailable: true,
+      ),
+      const IslamicServiceItem(
+        id: 'hisn',
+        title: 'حصن المسلم',
+        icon: Icons.shield_outlined,
+        color: Color(0xFF2B6CB0),
         isAvailable: true,
       ),
       IslamicServiceItem(
@@ -103,6 +124,13 @@ class QuickServicesGrid extends StatelessWidget {
         title: l10n.serviceTraveler,
         icon: Icons.luggage_rounded,
         color: AppColors.serviceTraveler,
+        isAvailable: true,
+      ),
+      const IslamicServiceItem(
+        id: 'search',
+        title: 'بحث سريع',
+        icon: Icons.search_rounded,
+        color: Color(0xFFB7791F),
         isAvailable: true,
       ),
       IslamicServiceItem(

@@ -14,6 +14,7 @@ class QuranRepository {
   QuranDataset? _quranCache;
   List<List<String>>? _muyassarCache;
   List<List<String>>? _ibnKathirCache;
+  List<List<String>>? _saadiCache;
 
   Future<QuranDataset> loadQuran() async {
     if (_quranCache != null) return _quranCache!;
@@ -139,6 +140,14 @@ class QuranRepository {
       'assets/data/tafsir_muyassar.json.gz',
     );
     return _lookupTafsir(_muyassarCache!, surahNumber, ayahNumber);
+  }
+
+  /// جلب تفسير السعدي للآية (تيسير الكريم الرحمن — 100% محلي بدون إنترنت)
+  Future<String> getSaadi(int surahNumber, int ayahNumber) async {
+    _saadiCache ??= await _loadTafsirMatrix(
+      'assets/data/tafsir_saadi.json.gz',
+    );
+    return _lookupTafsir(_saadiCache!, surahNumber, ayahNumber);
   }
 
   Future<List<List<String>>> _loadTafsirMatrix(String assetPath) async {

@@ -10,10 +10,13 @@ import 'package:islam/features/adhkar/presentation/kunooz_screen.dart';
 import 'package:islam/features/calendar/presentation/calendar_screen.dart';
 import 'package:islam/features/home/presentation/home_screen.dart';
 import 'package:islam/features/khatmah/presentation/khatmah_screen.dart';
+import 'package:islam/features/library/presentation/library_hub_screen.dart';
+import 'package:islam/features/library/presentation/library_reader_screen.dart';
 import 'package:islam/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:islam/features/qibla/presentation/qibla_screen.dart';
 import 'package:islam/features/quran/presentation/mushaf_reader_screen.dart';
 import 'package:islam/features/quran/presentation/quran_home_screen.dart';
+import 'package:islam/features/search/presentation/unified_search_screen.dart';
 import 'package:islam/features/settings/presentation/settings_screen.dart';
 import 'package:islam/features/taatak/presentation/taatak_screen.dart';
 import 'package:islam/features/tasbih/presentation/tasbih_screen.dart';
@@ -48,6 +51,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/khatmah',
         builder: (context, state) => const KhatmahScreen(),
+      ),
+      GoRoute(
+        path: '/library',
+        builder: (context, state) => const LibraryHubScreen(),
+      ),
+      GoRoute(
+        path: '/library/:bookId',
+        builder: (context, state) {
+          final item = int.tryParse(state.uri.queryParameters['item'] ?? '');
+          return LibraryReaderScreen(
+            bookId: state.pathParameters['bookId'] ?? 'al_jazariyyah',
+            initialItemNumber: item,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/search',
+        builder: (context, state) => const UnifiedSearchScreen(),
       ),
       GoRoute(
         path: '/adhkar/read/:categoryId',

@@ -16,6 +16,7 @@ import 'package:islam/features/notifications/presentation/widgets/prayer_alert_m
 import 'package:islam/features/prayer_times/presentation/prayer_times_provider.dart';
 import 'package:islam/features/prayer_times/presentation/widgets/city_picker_sheet.dart';
 import 'package:islam/features/quran/presentation/quran_providers.dart';
+import 'package:islam/features/quran/presentation/widgets/tafsir_manager_sheet.dart';
 import 'package:islam/features/streak/presentation/streak_provider.dart';
 import 'package:islam/features/traveler/presentation/traveler_provider.dart';
 import 'package:islam/l10n/app_localizations.dart';
@@ -102,6 +103,12 @@ class HomeScreen extends ConsumerWidget {
         case 'khatmah':
           context.push('/khatmah');
           return;
+        case 'tafsirs':
+          showTafsirManagerSheet(context);
+          return;
+        case 'library':
+          context.push('/library');
+          return;
         case 'adhkar':
           context.go('/adhkar');
           return;
@@ -110,6 +117,9 @@ class HomeScreen extends ConsumerWidget {
           return;
         case 'duas':
           context.push('/adhkar/duas');
+          return;
+        case 'hisn':
+          context.push('/adhkar/hisn');
           return;
         case 'qibla':
           context.go('/qibla');
@@ -125,6 +135,9 @@ class HomeScreen extends ConsumerWidget {
           return;
         case 'traveler':
           context.push('/traveler');
+          return;
+        case 'search':
+          context.push('/search');
           return;
       }
     }
