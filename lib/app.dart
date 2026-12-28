@@ -1,0 +1,56 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:islam/core/config/app_branding.dart';
+import 'package:islam/core/router/app_router.dart';
+import 'package:islam/core/storage/settings_provider.dart';
+import 'package:islam/core/theme/app_theme.dart';
+import 'package:islam/features/notifications/presentation/notification_provider.dart';
+import 'package:islam/features/streak/presentation/streak_provider.dart';
+import 'package:islam/l10n/app_localizations.dart';
+
+class IslamApp extends ConsumerStatefulWidget {
+  const IslamApp({super.key});
+
+  @override
+  ConsumerState<IslamApp> createState() => _IslamAppState();
+}
+
+class _IslamAppState extends ConsumerState<IslamApp> {
+  @override
+  void initState() {
+    super.initState();
+    // تسجيل الزيارة اليومية تلقائياً لشريط «تابع تطورك» عند فتح التطبيق
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(streakProvider.notifier).recordTodayVisit();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+    final router = ref.watch(appRouterProvider);
+
+    // تفعيل المزامنة التلقائية لجدولة الأذان عند تغيير الإعدادات
+    ref.watch(notificationSyncProvider);
+
+    return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
+      title: AppBranding.appNameAr,
+      locale: const Locale('ar'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: settings.themeMode,
+      routerConfig: router,
+    );
+  }
+}

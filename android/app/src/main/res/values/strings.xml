@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- اسم التطبيق المعروض على الهاتف - يمكن تغييره بسهولة من هنا ومن lib/core/config/app_branding.dart -->
+    <string name="app_name">إسلام</string>
+</resources>

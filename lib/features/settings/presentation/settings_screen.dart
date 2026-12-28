@@ -1,0 +1,643 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:islam/core/config/app_branding.dart';
+import 'package:islam/core/storage/settings_provider.dart';
+import 'package:islam/core/theme/app_colors.dart';
+import 'package:islam/core/utils/arabic_formatters.dart';
+import 'package:islam/features/notifications/presentation/notification_provider.dart';
+import 'package:islam/features/notifications/presentation/widgets/prayer_alert_mode_sheet.dart';
+import 'package:islam/features/prayer_times/domain/prayer_models.dart';
+import 'package:islam/features/prayer_times/presentation/prayer_times_provider.dart';
+import 'package:islam/features/prayer_times/presentation/widgets/city_picker_sheet.dart';
+import 'package:islam/l10n/app_localizations.dart';
+import 'package:permission_handler/permission_handler.dart';
+
+class SettingsScreen extends ConsumerStatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  bool _refreshingGps = false;
+
+  Future<void> _refreshGps() async {
+    setState(() => _refreshingGps = true);
+    final result =
+        await ref.read(locationServiceProvider).detectCurrentLocation();
+    if (!mounted) return;
+    setState(() => _refreshingGps = false);
+
+    if (result.isSuccess && result.location != null) {
+      await ref.read(settingsProvider.notifier).setLocation(result.location!);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('تم تحديث الموقع: ${result.location!.displayLabel}'),
+        ),
+      );
+    } else if (result.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.errorMessage!)),
+      );
+    }
+  }
+
+  void _showCalculationMethodPicker(PrayerCalculationMethod current) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final primary = isDark ? AppColors.emeraldLight : AppColors.emerald;
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.7,
+          maxChildSize: 0.9,
+          builder: (context, controller) {
+            return ListView.separated(
+              controller: controller,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              itemCount: PrayerCalculationMethod.values.length,
+              separatorBuilder: (_, _) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final method = PrayerCalculationMethod.values[index];
+                final selected = method == current;
+                return ListTile(
+                  onTap: () async {
+                    await ref
+                        .read(settingsProvider.notifier)
+                        .setCalculationMethod(method);
+                    if (context.mounted) Navigator.of(context).pop();
+                  },
+                  title: Text(
+                    method.arabicName,
+                    style: TextStyle(
+                      fontWeight:
+                          selected ? FontWeight.w700 : FontWeight.w500,
+                      color: selected ? primary : null,
+                    ),
+                  ),
+                  trailing: selected
+                      ? Icon(Icons.check_circle_rounded, color: primary)
+                      : null,
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showMinuteAdjustmentsSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) => const _MinuteAdjustmentsSheet(),
+    );
+  }
+
+  void _showPrePrayerPicker(int current) {
+    const options = [0, 5, 10, 15, 20, 30];
+    final l10n = AppLocalizations.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final primary = isDark ? AppColors.emeraldLight : AppColors.emerald;
+        final useArabicDigits = ref.watch(settingsProvider).useArabicDigits;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l10n.prePrayerReminder,
+                style:
+                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 10),
+              for (final minutes in options)
+                ListTile(
+                  onTap: () async {
+                    await ref
+                        .read(settingsProvider.notifier)
+                        .setPrePrayerMinutes(minutes);
+                    if (context.mounted) Navigator.of(context).pop();
+                  },
+                  title: Text(
+                    minutes == 0
+                        ? l10n.prePrayerOff
+                        : l10n.prePrayerMinutes(
+                            ArabicFormatters.formatInt(
+                              minutes,
+                              useArabicDigits: useArabicDigits,
+                            ),
+                          ),
+                    style: TextStyle(
+                      fontWeight: current == minutes
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: current == minutes ? primary : null,
+                    ),
+                  ),
+                  trailing: current == minutes
+                      ? Icon(Icons.check_circle_rounded, color: primary)
+                      : null,
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(settingsProvider);
+    final notifier = ref.read(settingsProvider.notifier);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.emeraldLight : AppColors.emerald;
+    final secondaryText = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.lightTextSecondary;
+
+    final hasMinuteAdjustments =
+        settings.minuteAdjustments.values.any((v) => v != 0);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          // 1. قسم الموقع والمدينة
+          _SectionTitle(title: l10n.sectionLocation),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(Icons.location_on_rounded, color: primary),
+                  title: Text(
+                    l10n.currentCity,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(settings.location.displayLabel),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => showCityPickerSheet(context),
+                ),
+                const Divider(),
+                ListTile(
+                  leading: _refreshingGps
+                      ? SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: primary,
+                          ),
+                        )
+                      : Icon(Icons.my_location_rounded, color: primary),
+                  title: Text(
+                    l10n.refreshGps,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onTap: _refreshingGps ? null : _refreshGps,
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 18),
+
+          // 2. قسم حساب المواقيت والتقويم الهجري
+          _SectionTitle(title: l10n.sectionCalculation),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(Icons.public_rounded, color: primary),
+                  title: Text(
+                    l10n.calculationMethod,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(settings.calculationMethod.arabicName),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () =>
+                      _showCalculationMethodPicker(settings.calculationMethod),
+                ),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.madhabLabel,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<PrayerMadhab>(
+                          segments: const [
+                            ButtonSegment(
+                              value: PrayerMadhab.shafi,
+                              label: Text('الجمهور'),
+                            ),
+                            ButtonSegment(
+                              value: PrayerMadhab.hanafi,
+                              label: Text('الحنفي'),
+                            ),
+                          ],
+                          selected: {settings.madhab},
+                          onSelectionChanged: (values) =>
+                              notifier.setMadhab(values.first),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(Icons.tune_rounded, color: primary),
+                  title: Text(
+                    l10n.minuteAdjustments,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    hasMinuteAdjustments
+                        ? 'تم تعديل بعض المواقيت يدوياً'
+                        : 'الضبط الفلكي الافتراضي',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _showMinuteAdjustmentsSheet,
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(Icons.calendar_today_rounded, color: primary),
+                  title: Text(
+                    l10n.hijriAdjustment,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        onPressed: settings.hijriOffset > -2
+                            ? () => notifier
+                                .setHijriOffset(settings.hijriOffset - 1)
+                            : null,
+                        icon: const Icon(Icons.remove_circle_outline_rounded),
+                      ),
+                      SizedBox(
+                        width: 48,
+                        child: Text(
+                          ArabicFormatters.formatSignedOffset(
+                            settings.hijriOffset,
+                            useArabicDigits: settings.useArabicDigits,
+                          ),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: primary,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: settings.hijriOffset < 2
+                            ? () => notifier
+                                .setHijriOffset(settings.hijriOffset + 1)
+                            : null,
+                        icon: const Icon(Icons.add_circle_outline_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 18),
+
+          // 3. قسم الأذان والتنبيهات
+          _SectionTitle(title: l10n.sectionNotifications),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(Icons.volume_up_rounded, color: primary),
+                  title: Text(
+                    l10n.prayerAlertsPerPrayer,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('أذان كامل، تكبيرة، تنبيه لطيف، أو صامت'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => showAllPrayersAlertSheet(context),
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(Icons.alarm_rounded, color: primary),
+                  title: Text(
+                    l10n.prePrayerReminder,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    settings.prePrayerMinutes == 0
+                        ? l10n.prePrayerOff
+                        : l10n.prePrayerMinutes(
+                            ArabicFormatters.formatInt(
+                              settings.prePrayerMinutes,
+                              useArabicDigits: settings.useArabicDigits,
+                            ),
+                          ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _showPrePrayerPicker(settings.prePrayerMinutes),
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(
+                    Icons.notifications_active_outlined,
+                    color: primary,
+                  ),
+                  title: Text(
+                    l10n.testNotification,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onTap: () async {
+                    final service =
+                        ref.read(prayerNotificationServiceProvider);
+                    await service.requestPermissions();
+                    await service.sendTestNotification();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.testNotificationSent)),
+                    );
+                  },
+                ),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.gold.withValues(
+                        alpha: isDark ? 0.14 : 0.12,
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.battery_saver_rounded,
+                              color: AppColors.gold,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                l10n.batteryOptimizationTitle,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          l10n.batteryOptimizationDesc,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.5,
+                            color: secondaryText,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton.icon(
+                            onPressed: openAppSettings,
+                            icon: const Icon(Icons.settings_outlined, size: 17),
+                            label: Text(l10n.openAppSettings),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 18),
+
+          // 4. قسم المظهر والعرض
+          _SectionTitle(title: l10n.sectionAppearance),
+          Card(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.themeModeLabel,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<ThemeMode>(
+                          segments: [
+                            ButtonSegment(
+                              value: ThemeMode.system,
+                              label: Text(l10n.themeSystem),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.light,
+                              label: Text(l10n.themeLight),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.dark,
+                              label: Text(l10n.themeDark),
+                            ),
+                          ],
+                          selected: {settings.themeMode},
+                          onSelectionChanged: (values) =>
+                              notifier.setThemeMode(values.first),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(),
+                SwitchListTile(
+                  title: Text(
+                    l10n.use24HourFormat,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  value: settings.use24Hour,
+                  onChanged: notifier.setUse24Hour,
+                ),
+                const Divider(),
+                SwitchListTile(
+                  title: Text(
+                    l10n.useArabicDigits,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  value: settings.useArabicDigits,
+                  onChanged: notifier.setUseArabicDigits,
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 18),
+
+          // 5. عن التطبيق
+          _SectionTitle(title: l10n.sectionAbout),
+          Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: primary.withValues(alpha: 0.14),
+                child: Icon(Icons.nights_stay_rounded, color: primary),
+              ),
+              title: const Text(
+                '${AppBranding.appNameAr} — ${AppBranding.phaseLabel}',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                '${l10n.appVersion} ${AppBranding.appVersion} • ${l10n.offlineNotice}',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w700,
+          color: isDark ? AppColors.emeraldLight : AppColors.emerald,
+        ),
+      ),
+    );
+  }
+}
+
+class _MinuteAdjustmentsSheet extends ConsumerWidget {
+  const _MinuteAdjustmentsSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(settingsProvider);
+    final notifier = ref.read(settingsProvider.notifier);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.emeraldLight : AppColors.emerald;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Text(
+                l10n.minuteAdjustments,
+                style:
+                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: notifier.resetMinuteAdjustments,
+                child: Text(l10n.resetAdjustments),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final prayer in AppPrayer.values)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                prayer.arabicName,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    onPressed: settings.adjustmentFor(prayer) > -30
+                        ? () => notifier.setMinuteAdjustment(
+                              prayer,
+                              settings.adjustmentFor(prayer) - 1,
+                            )
+                        : null,
+                    icon: const Icon(Icons.remove_circle_outline_rounded),
+                  ),
+                  SizedBox(
+                    width: 48,
+                    child: Text(
+                      ArabicFormatters.formatSignedOffset(
+                        settings.adjustmentFor(prayer),
+                        useArabicDigits: settings.useArabicDigits,
+                      ),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: primary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: settings.adjustmentFor(prayer) < 30
+                        ? () => notifier.setMinuteAdjustment(
+                              prayer,
+                              settings.adjustmentFor(prayer) + 1,
+                            )
+                        : null,
+                    icon: const Icon(Icons.add_circle_outline_rounded),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

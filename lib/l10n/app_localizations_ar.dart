@@ -1,0 +1,367 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class AppLocalizationsAr extends AppLocalizations {
+  AppLocalizationsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get appTitle => 'إسلام';
+
+  @override
+  String get appTagline => 'رفيقك الإسلامي اليومي بدون إنترنت';
+
+  @override
+  String get tabHome => 'الرئيسية';
+
+  @override
+  String get tabQuran => 'المصحف';
+
+  @override
+  String get tabAdhkar => 'الأذكار';
+
+  @override
+  String get tabQibla => 'القبلة';
+
+  @override
+  String get tabSettings => 'الإعدادات';
+
+  @override
+  String get prayerFajr => 'الفجر';
+
+  @override
+  String get prayerSunrise => 'الشروق';
+
+  @override
+  String get prayerDhuhr => 'الظهر';
+
+  @override
+  String get prayerAsr => 'العصر';
+
+  @override
+  String get prayerMaghrib => 'المغرب';
+
+  @override
+  String get prayerIsha => 'العشاء';
+
+  @override
+  String get midnight => 'منتصف الليل';
+
+  @override
+  String get lastThird => 'الثلث الأخير';
+
+  @override
+  String timeRemainingFor(String prayer) {
+    return 'المتبقي لصلاة $prayer';
+  }
+
+  @override
+  String timeElapsedSince(String prayer) {
+    return '$prayer منذ';
+  }
+
+  @override
+  String daysUntilRamadan(String days) {
+    return '$days يوماً متبقياً على رمضان';
+  }
+
+  @override
+  String todayInRamadan(String day) {
+    return 'اليوم $day من شهر رمضان المبارك';
+  }
+
+  @override
+  String get ramadanTomorrow => 'غداً بإذن الله أول أيام شهر رمضان';
+
+  @override
+  String get followProgress => 'تابع تطورك';
+
+  @override
+  String get streakDialogTitle => 'سلسلة تفاعلك اليومي';
+
+  @override
+  String streakCurrentDays(String count) {
+    return 'حافظت على فتح التطبيق $count أيام متتالية';
+  }
+
+  @override
+  String get streakSingleDay => 'بداية مباركة! يومك الأول في السلسلة الأسبوعية';
+
+  @override
+  String get streakCompletedWeek => 'ما شاء الله! أتممت دورة 7 أيام كاملة';
+
+  @override
+  String get streakPhase5Note =>
+      'في المرحلة الخامسة سيتم توسعة هذا الشريط ليشمل صفحة «طاعاتك» لمتابعة الصلوات والأذكار والورد اليومي.';
+
+  @override
+  String get today => 'اليوم';
+
+  @override
+  String get sharePrayerTimes => 'مشاركة مواقيت الصلاة';
+
+  @override
+  String get servicesTitle => 'الخدمات الإسلامية';
+
+  @override
+  String get comingSoon => 'قريباً';
+
+  @override
+  String comingSoonInPhase(String phase) {
+    return 'ستتوفر هذه الخدمة في $phase بإذن الله.';
+  }
+
+  @override
+  String get phase2Label => 'المرحلة الثانية';
+
+  @override
+  String get phase3Label => 'المرحلة الثالثة';
+
+  @override
+  String get phase4Label => 'المرحلة الرابعة';
+
+  @override
+  String get phase5Label => 'المرحلة الخامسة';
+
+  @override
+  String get serviceQuran => 'المصحف';
+
+  @override
+  String get serviceAdhkar => 'الأذكار';
+
+  @override
+  String get serviceTasbih => 'السبحة';
+
+  @override
+  String get serviceQibla => 'القبلة';
+
+  @override
+  String get serviceCalendar => 'التقويم';
+
+  @override
+  String get serviceKhatmah => 'الختمة';
+
+  @override
+  String get serviceDuas => 'الدعاء';
+
+  @override
+  String get serviceZakat => 'الزكاة';
+
+  @override
+  String get serviceTaatak => 'طاعاتك';
+
+  @override
+  String get serviceTraveler => 'المسافر';
+
+  @override
+  String get serviceNotifications => 'الأذان';
+
+  @override
+  String get serviceSettings => 'الإعدادات';
+
+  @override
+  String get onboardingWelcomeTitle => 'مرحباً بك في إسلام';
+
+  @override
+  String get onboardingWelcomeSubtitle =>
+      'مواقيت صلاة دقيقة، أذان في وقته، وتقويم هجري — يعمل محلياً بالكامل بدون إنترنت وبدون إعلانات.';
+
+  @override
+  String get onboardingStep1Title => 'حدّد موقعك لمواقيت دقيقة';
+
+  @override
+  String get onboardingStep1Desc =>
+      'نستخدم موقعك محلياً فقط داخل هاتفك لحساب أوقات الصلاة بدقة ولا نشاركه مع أي جهة.';
+
+  @override
+  String get detectLocationGps => 'تحديد موقعي تلقائياً (GPS)';
+
+  @override
+  String get chooseCityManually => 'اختيار المدينة يدوياً';
+
+  @override
+  String get detectingLocation => 'جاري تحديد موقعك...';
+
+  @override
+  String locationSelected(String city) {
+    return 'الموقع المختار: $city';
+  }
+
+  @override
+  String get onboardingStep2Title => 'فعّل تنبيهات الأذان';
+
+  @override
+  String get onboardingStep2Desc =>
+      'اسمح للتطبيق بإرسال إشعارات دقيقة عند دخول وقت كل صلاة حتى عندما يكون التطبيق مغلقاً.';
+
+  @override
+  String get enableNotifications => 'تفعيل الأذان والتنبيهات';
+
+  @override
+  String get notificationsEnabled => 'تم تفعيل التنبيهات بنجاح';
+
+  @override
+  String get next => 'التالي';
+
+  @override
+  String get startApp => 'ابدأ الاستخدام';
+
+  @override
+  String get skipForNow => 'تخطي الآن';
+
+  @override
+  String get selectCity => 'اختر مدينتك';
+
+  @override
+  String get searchCityHint => 'ابحث باسم المدينة أو الدولة...';
+
+  @override
+  String get useCurrentLocation => 'استخدام موقعي الحالي (GPS)';
+
+  @override
+  String get noCitiesFound => 'لم يتم العثور على مدينة مطابقة';
+
+  @override
+  String get settingsTitle => 'الإعدادات';
+
+  @override
+  String get sectionLocation => 'الموقع والمدينة';
+
+  @override
+  String get currentCity => 'المدينة الحالية';
+
+  @override
+  String get refreshGps => 'تحديث الموقع عبر GPS';
+
+  @override
+  String get changeCity => 'تغيير المدينة يدوياً';
+
+  @override
+  String get sectionCalculation => 'حساب أوقات الصلاة والتقويم';
+
+  @override
+  String get calculationMethod => 'طريقة الحساب';
+
+  @override
+  String get madhabLabel => 'مذهب حساب العصر';
+
+  @override
+  String get madhabShafi => 'الجمهور (الشافعي، المالكي، الحنبلي)';
+
+  @override
+  String get madhabHanafi => 'المذهب الحنفي';
+
+  @override
+  String get minuteAdjustments => 'تعديل الدقائق لكل صلاة';
+
+  @override
+  String get hijriAdjustment => 'تصحيح التاريخ الهجري';
+
+  @override
+  String daysOffset(String offset) {
+    return '$offset يوم';
+  }
+
+  @override
+  String get sectionNotifications => 'الأذان والتنبيهات';
+
+  @override
+  String get prayerAlertsPerPrayer => 'تنبيهات كل صلاة';
+
+  @override
+  String get prePrayerReminder => 'تنبيه قبل الصلاة';
+
+  @override
+  String get prePrayerOff => 'إيقاف';
+
+  @override
+  String prePrayerMinutes(String minutes) {
+    return 'قبل $minutes دقيقة';
+  }
+
+  @override
+  String get testNotification => 'تجربة التنبيه الآن';
+
+  @override
+  String get testNotificationSent => 'تم إرسال تنبيه تجريبي بنجاح';
+
+  @override
+  String get batteryOptimizationTitle => 'ضمان عمل الأذان بالخلفية';
+
+  @override
+  String get batteryOptimizationDesc =>
+      'لضمان وصول الأذان في وقته الدقيق عند إغلاق الشاشة، استثنِ التطبيق من وضع توفير البطارية في إعدادات هاتفك.';
+
+  @override
+  String get openAppSettings => 'إعدادات التطبيق';
+
+  @override
+  String get alertModeAdhan => 'أذان كامل';
+
+  @override
+  String get alertModeTakbir => 'تكبيرة';
+
+  @override
+  String get alertModeGentle => 'تنبيه لطيف';
+
+  @override
+  String get alertModeSilent => 'صامت';
+
+  @override
+  String get sectionAppearance => 'المظهر والعرض';
+
+  @override
+  String get themeModeLabel => 'مظهر التطبيق';
+
+  @override
+  String get themeSystem => 'تلقائي (النظام)';
+
+  @override
+  String get themeLight => 'الوضع النهاري';
+
+  @override
+  String get themeDark => 'الوضع الليلي';
+
+  @override
+  String get use24HourFormat => 'نظام 24 ساعة';
+
+  @override
+  String get useArabicDigits => 'استخدام الأرقام الهندية (٠١٢٣)';
+
+  @override
+  String get sectionAbout => 'عن التطبيق';
+
+  @override
+  String get appVersion => 'الإصدار';
+
+  @override
+  String get offlineNotice => 'يعمل 100% محلياً بدون إنترنت وبدون إعلانات';
+
+  @override
+  String get resetAdjustments => 'إعادة ضبط التصحيحات';
+
+  @override
+  String get close => 'إغلاق';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
+  String get done => 'تم';
+
+  @override
+  String get stopAdhan => 'إيقاف';
+
+  @override
+  String prayerTimeArrived(String prayer) {
+    return 'حان الآن موعد صلاة $prayer';
+  }
+
+  @override
+  String prayerTimeSoon(String prayer, String minutes) {
+    return 'اقترب موعد صلاة $prayer (بعد $minutes دقيقة)';
+  }
+}
