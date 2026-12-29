@@ -65,7 +65,8 @@ enum PrayerAlertMode {
 
 /// طرق حساب أوقات الصلاة المعتمدة
 enum PrayerCalculationMethod {
-  ummAlQura('ummAlQura', 'أم القرى (مكة المكرمة / اليمن)'),
+  yemen('yemen', 'التقويم الفلكي اليمني (صنعاء / اليمن)'),
+  ummAlQura('ummAlQura', 'أم القرى (مكة المكرمة / السعودية)'),
   egyptian('egyptian', 'الهيئة المصرية العامة للمساحة'),
   muslimWorldLeague('muslimWorldLeague', 'رابطة العالم الإسلامي'),
   dubai('dubai', 'دبي / الإمارات'),
@@ -89,6 +90,13 @@ enum PrayerCalculationMethod {
 
   adhan.CalculationParameters toAdhanParameters() {
     switch (this) {
+      case PrayerCalculationMethod.yemen:
+        // الزاوية الفلكية لمساجد اليمن: الفجر 18°، والعشاء 16° (~68 دقيقة بعد المغرب شتاءً وتتغير طبيعياً حسب الفصول)
+        return adhan.CalculationParameters(
+          method: adhan.CalculationMethod.other,
+          fajrAngle: 18.0,
+          ishaAngle: 16.0,
+        );
       case PrayerCalculationMethod.ummAlQura:
         return adhan.CalculationMethodParameters.ummAlQura();
       case PrayerCalculationMethod.egyptian:
@@ -127,13 +135,14 @@ enum PrayerCalculationMethod {
   static PrayerCalculationMethod fromKey(String? key) {
     return PrayerCalculationMethod.values.firstWhere(
       (m) => m.storageKey == key,
-      orElse: () => PrayerCalculationMethod.ummAlQura,
+      orElse: () => PrayerCalculationMethod.yemen,
     );
   }
 
   static PrayerCalculationMethod forCountryCode(String code) {
     switch (code.toUpperCase()) {
       case 'YE':
+        return PrayerCalculationMethod.yemen;
       case 'SA':
       case 'BH':
       case 'OM':
@@ -249,7 +258,7 @@ class CityLocation {
     latitude: 15.3694,
     longitude: 44.1910,
     timezone: 'Asia/Aden',
-    defaultMethod: PrayerCalculationMethod.ummAlQura,
+    defaultMethod: PrayerCalculationMethod.yemen,
   );
 
   factory CityLocation.fromJson(Map<String, dynamic> json) {

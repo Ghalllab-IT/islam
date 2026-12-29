@@ -1,8 +1,10 @@
 import 'package:adhan_dart/adhan_dart.dart' as adhan;
+import 'package:islam/core/services/remote_config_service.dart';
 import 'package:islam/features/prayer_times/domain/prayer_models.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 /// محرك حساب أوقات الصلاة وأوقات الليل الشرعية محلياً 100% بدون إنترنت
+/// مع دعم قواعد الضبط السحابي الفورية بالكيلوبايت (`RemotePrayerRule`)
 class PrayerCalculatorService {
   const PrayerCalculatorService();
 
@@ -13,17 +15,35 @@ class PrayerCalculatorService {
     required PrayerCalculationMethod method,
     required PrayerMadhab madhab,
     Map<AppPrayer, int> minuteAdjustments = const {},
+    RemotePrayerRule? remoteOverride,
   }) {
     final params = method.toAdhanParameters();
     params.madhab = madhab.toAdhanMadhab();
     params.highLatitudeRule = adhan.HighLatitudeRule.middleOfTheNight;
 
-    // تمرير تصحيحات الدقائق اليدوية إلى محرك الحساب
+    // تطبيق التعديلات السحابية الفورية (إن وُجدت) على زوايا الفجر والعشاء
+    if (remoteOverride != null) {
+      if (remoteOverride.fajrAngle != null) {
+        params.fajrAngle = remoteOverride.fajrAngle!;
+      }
+      if (remoteOverride.ishaInterval != null &&
+          remoteOverride.ishaInterval! > 0) {
+        params.ishaInterval = remoteOverride.ishaInterval!;
+        params.ishaAngle = 0;
+      } else if (remoteOverride.ishaAngle != null) {
+        params.ishaAngle = remoteOverride.ishaAngle!;
+        params.ishaInterval = 0;
+      }
+    }
+
+    // دمج تصحيحات الدقائق السحابية مع التصحيحات اليدوية للمستخدم
     final adjustments = <adhan.Prayer, int>{};
     for (final prayer in AppPrayer.values) {
-      final offset = minuteAdjustments[prayer] ?? 0;
-      if (offset != 0) {
-        adjustments[prayer.toAdhanPrayer()] = offset;
+      final remoteOffset = remoteOverride?.adjustments[prayer] ?? 0;
+      final manualOffset = minuteAdjustments[prayer] ?? 0;
+      final combined = (remoteOffset + manualOffset).clamp(-60, 60);
+      if (combined != 0) {
+        adjustments[prayer.toAdhanPrayer()] = combined;
       }
     }
     if (adjustments.isNotEmpty) {

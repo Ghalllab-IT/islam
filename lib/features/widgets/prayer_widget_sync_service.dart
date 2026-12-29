@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:islam/core/services/remote_config_service.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/utils/arabic_formatters.dart';
 import 'package:islam/features/prayer_times/presentation/prayer_times_provider.dart';
@@ -32,6 +33,7 @@ final prayerWidgetSyncProvider = Provider<void>((ref) {
   final settings = ref.watch(settingsProvider);
   if (!settings.onboardingCompleted) return;
 
+  final remoteConfig = ref.watch(remoteConfigProvider).config;
   final todaySchedule = ref.watch(todayScheduleProvider);
   final tomorrowSchedule = ref.watch(tomorrowScheduleProvider);
   final calculator = ref.watch(prayerCalculatorProvider);
@@ -42,7 +44,10 @@ final prayerWidgetSyncProvider = Provider<void>((ref) {
   final activeStatus = todaySchedule.statusAt(cityNow, tomorrowSchedule);
   final hijri = hijriService.fromGregorian(
     todaySchedule.date,
-    hijriOffsetDays: settings.hijriOffset,
+    hijriOffsetDays: remoteConfig.effectiveHijriOffset(
+      userManualOffset: settings.hijriOffset,
+      countryCode: settings.location.countryCode,
+    ),
   );
 
   String fmt(DateTime t) => ArabicFormatters.formatTime(

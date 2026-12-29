@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart';
 import 'package:flutter/services.dart';
+import 'package:islam/core/services/remote_config_service.dart';
 import 'package:islam/features/adhkar/domain/adhkar_models.dart';
 import 'package:islam/features/prayer_times/data/cities_repository.dart';
 
@@ -134,5 +135,65 @@ class AdhkarRepository {
       }
     }
     return hits;
+  }
+
+  /// تطبيق تصحيحات النصوص والأسانيد السحابية (بالكيلوبايت) على حزمة الأذكار دون إعادة تحميل التطبيق
+  static AdhkarBundle applyRemotePatches(
+    AdhkarBundle base,
+    Map<String, RemoteAdhkarPatch> patches,
+  ) {
+    if (patches.isEmpty) return base;
+
+    DhikrItem patchItem(DhikrItem item) {
+      final p = patches[item.id];
+      if (p == null) return item;
+      return DhikrItem(
+        id: item.id,
+        text: (p.text != null && p.text!.isNotEmpty) ? p.text! : item.text,
+        repeatCount: p.repeat?.clamp(1, 1000) ?? item.repeatCount,
+        evidence: (p.evidence != null && p.evidence!.isNotEmpty)
+            ? p.evidence!
+            : (p.reference != null && p.reference!.isNotEmpty)
+                ? p.reference!
+                : item.evidence,
+        isEssential: item.isEssential,
+        isCustom: item.isCustom,
+      );
+    }
+
+    DhikrCategory patchCategory(DhikrCategory cat) {
+      final updated = cat.items.map(patchItem).toList(growable: false);
+      return DhikrCategory(
+        id: cat.id,
+        title: cat.title,
+        subtitle: cat.subtitle,
+        iconKey: cat.iconKey,
+        items: List<DhikrItem>.unmodifiable(updated),
+        supportsConciseMode: cat.supportsConciseMode,
+      );
+    }
+
+    return AdhkarBundle(
+      daily: List<DhikrCategory>.unmodifiable(base.daily.map(patchCategory)),
+      hisnGroups: List<HisnThemeGroup>.unmodifiable(
+        base.hisnGroups.map(
+          (g) => HisnThemeGroup(
+            id: g.id,
+            title: g.title,
+            iconKey: g.iconKey,
+            chapters: List<DhikrCategory>.unmodifiable(
+              g.chapters.map(patchCategory),
+            ),
+          ),
+        ),
+      ),
+      kunooz: List<DhikrCategory>.unmodifiable(base.kunooz.map(patchCategory)),
+      quranicDuas: List<DhikrItem>.unmodifiable(base.quranicDuas.map(patchItem)),
+      prophetsDuas:
+          List<DhikrItem>.unmodifiable(base.prophetsDuas.map(patchItem)),
+      propheticDuas:
+          List<DhikrItem>.unmodifiable(base.propheticDuas.map(patchItem)),
+      tasbihPresets: base.tasbihPresets,
+    );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:islam/core/config/app_branding.dart';
 import 'package:islam/core/services/app_update_service.dart';
+import 'package:islam/core/services/remote_config_service.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_colors.dart';
 import 'package:islam/core/utils/arabic_formatters.dart';
@@ -683,8 +684,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                                   child: FilledButton(
                                     onPressed: () async {
                                       await service.requestPermissions();
-                                      final count =
-                                          await service.rescheduleAll(settings);
+                                      final remoteRule = ref
+                                          .read(remoteConfigProvider)
+                                          .config
+                                          .resolvePrayerRule(
+                                            method: settings.calculationMethod,
+                                            location: settings.location,
+                                          );
+                                      final count = await service.rescheduleAll(
+                                        settings,
+                                        remoteOverride: remoteRule,
+                                      );
                                       if (!ctx.mounted) return;
                                       Navigator.of(ctx).pop();
                                       if (!context.mounted) return;
@@ -924,6 +934,57 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         }
                         if (!context.mounted) return;
                         await showAppUpdateSheet(context);
+                      },
+                    );
+                  },
+                ),
+                const Divider(),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final remote = ref.watch(remoteConfigProvider);
+                    final rev = remote.config.revision;
+                    final subtitle = remote.isSyncing
+                        ? 'جارٍ مزامنة الإعدادات الفورية (بالكيلوبايت)...'
+                        : (remote.statusMessage ??
+                            (rev > 0
+                                ? 'مزامنة فورية بالكيلوبايت (مراجعة #$rev) • بدون تحميل'
+                                : 'تحديث فوري للمواقيت والهلال بالكيلوبايت بدون تحميل'));
+                    return ListTile(
+                      leading: Icon(Icons.sync_rounded, color: primary),
+                      title: const Text(
+                        'تحديث المواقيت والبيانات الفوري',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11.2),
+                      ),
+                      trailing: remote.isSyncing
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.refresh_rounded, size: 20),
+                      onTap: () async {
+                        await ref
+                            .read(remoteConfigProvider.notifier)
+                            .syncNow();
+                        if (!context.mounted) return;
+                        final msg =
+                            ref.read(remoteConfigProvider).statusMessage;
+                        if (msg != null && msg.isNotEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(msg)),
+                          );
+                        }
                       },
                     );
                   },

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:islam/core/services/remote_config_service.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/features/notifications/data/prayer_notification_service.dart';
 import 'package:islam/features/notifications/data/smart_reminders_repository.dart';
@@ -10,13 +11,18 @@ final prayerNotificationServiceProvider = Provider<PrayerNotificationService>(
   ),
 );
 
-/// يراقب تغيّر الإعدادات المؤثرة على المواقيت والتنبيهات ويعيد الجدولة تلقائياً بالخلفية
+/// يراقب تغيّر الإعدادات المحلية والسحابية (KB) المؤثرة على المواقيت ويعيد جدولة الأذان تلقائياً بالخلفية
 final notificationSyncProvider = Provider<void>((ref) {
   final service = ref.watch(prayerNotificationServiceProvider);
   final settings = ref.watch(settingsProvider);
+  final remoteConfig = ref.watch(remoteConfigProvider).config;
 
   if (settings.onboardingCompleted) {
-    service.rescheduleAll(settings);
+    final override = remoteConfig.resolvePrayerRule(
+      method: settings.calculationMethod,
+      location: settings.location,
+    );
+    service.rescheduleAll(settings, remoteOverride: override);
   }
 });
 

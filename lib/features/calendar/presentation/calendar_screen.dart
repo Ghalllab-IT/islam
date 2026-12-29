@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:islam/core/services/remote_config_service.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_colors.dart';
 import 'package:islam/core/utils/arabic_formatters.dart';
@@ -31,6 +32,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
   late int _convHijriDay;
   late DateTime _convGregDate;
 
+  int _effectiveHijriOffset() {
+    final settings = ref.read(settingsProvider);
+    final remote = ref.read(remoteConfigProvider).config;
+    return remote.effectiveHijriOffset(
+      userManualOffset: settings.hijriOffset,
+      countryCode: settings.location.countryCode,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -38,7 +48,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
     final now = DateTime.now();
     _selectedGregorian = DateTime(now.year, now.month, now.day);
     _convGregDate = _selectedGregorian;
-    final offset = ref.read(settingsProvider).hijriOffset;
+    final offset = _effectiveHijriOffset();
     final todayH = ref
         .read(calendarServiceProvider)
         .gregorianToHijri(_selectedGregorian, hijriOffsetDays: offset);
@@ -74,7 +84,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
   void _jumpToToday() {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final offset = ref.read(settingsProvider).hijriOffset;
+    final offset = _effectiveHijriOffset();
     final h = ref
         .read(calendarServiceProvider)
         .gregorianToHijri(today, hijriOffsetDays: offset);
@@ -89,6 +99,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
+    final remoteConfig = ref.watch(remoteConfigProvider).config;
+    final effectiveHijriOffset = remoteConfig.effectiveHijriOffset(
+      userManualOffset: settings.hijriOffset,
+      countryCode: settings.location.countryCode,
+    );
     final calService = ref.watch(calendarServiceProvider);
     final calculator = ref.watch(prayerCalculatorProvider);
     final enabledOccasions = ref.watch(occasionRemindersProvider);
@@ -126,7 +141,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
             secondaryText: secondaryText,
             useArabicDigits: settings.useArabicDigits,
             use24Hour: settings.use24Hour,
-            hijriOffset: settings.hijriOffset,
+            hijriOffset: effectiveHijriOffset,
           ),
 
           // 2. جدول المناسبات الإسلامية والأيام البيض + تذكيرات اختيارية
@@ -138,7 +153,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
             primary: primary,
             secondaryText: secondaryText,
             useArabicDigits: settings.useArabicDigits,
-            hijriOffset: settings.hijriOffset,
+            hijriOffset: effectiveHijriOffset,
           ),
 
           // 3. محوّل التاريخ (هجري ⇄ ميلادي)
@@ -150,7 +165,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
             secondaryText: secondaryText,
             useArabicDigits: settings.useArabicDigits,
             use24Hour: settings.use24Hour,
-            hijriOffset: settings.hijriOffset,
+            hijriOffset: effectiveHijriOffset,
           ),
         ],
       ),
@@ -169,6 +184,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
     required int hijriOffset,
   }) {
     final settings = ref.watch(settingsProvider);
+    final remoteConfig = ref.watch(remoteConfigProvider).config;
     final cells = calService.buildHijriMonthCells(
       hijriYear: _viewHijriYear,
       hijriMonth: _viewHijriMonth,
@@ -210,6 +226,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
           method: settings.calculationMethod,
           madhab: settings.madhab,
           minuteAdjustments: settings.minuteAdjustments,
+          remoteOverride: remoteConfig.resolvePrayerRule(
+            method: settings.calculationMethod,
+            location: settings.location,
+          ),
         );
 
     const weekdaysShort = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'];

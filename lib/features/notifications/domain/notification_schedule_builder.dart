@@ -1,3 +1,4 @@
+import 'package:islam/core/services/remote_config_service.dart';
 import 'package:islam/core/storage/app_settings.dart';
 import 'package:islam/features/prayer_times/data/prayer_calculator_service.dart';
 import 'package:islam/features/prayer_times/domain/prayer_models.dart';
@@ -54,6 +55,7 @@ class NotificationScheduleBuilder {
     required AppSettings settings,
     required DateTime now,
     int daysAhead = 7,
+    RemotePrayerRule? remoteOverride,
   }) {
     final alerts = <ScheduledPrayerAlert>[];
     final cityNow = _calculator.nowInLocation(settings.location, now);
@@ -67,6 +69,7 @@ class NotificationScheduleBuilder {
         method: settings.calculationMethod,
         madhab: settings.madhab,
         minuteAdjustments: settings.minuteAdjustments,
+        remoteOverride: remoteOverride,
       );
 
       for (final entry in schedule.entries) {

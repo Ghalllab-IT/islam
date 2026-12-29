@@ -52,7 +52,7 @@ class AppSettings {
   factory AppSettings.defaults() => const AppSettings(
         onboardingCompleted: false,
         location: CityLocation.defaultSanaa,
-        calculationMethod: PrayerCalculationMethod.ummAlQura,
+        calculationMethod: PrayerCalculationMethod.yemen,
         madhab: PrayerMadhab.shafi,
         minuteAdjustments: defaultMinuteAdjustments,
         hijriOffset: 0,
@@ -108,6 +108,7 @@ class AppSettings {
   static const _kThemeMode = 'settings_theme_mode';
   static const _kUse24h = 'settings_use_24h';
   static const _kUseArabicDigits = 'settings_use_arabic_digits';
+  static const _kYemenMethodMigratedV132 = 'settings_migrated_yemen_method_v132';
 
   static AppSettings load(SharedPreferences prefs) {
     final defaults = AppSettings.defaults();
@@ -153,12 +154,27 @@ class AppSettings {
       _ => ThemeMode.light,
     };
 
+    var method = PrayerCalculationMethod.fromKey(
+      prefs.getString(_kMethod) ?? location.defaultMethod.storageKey,
+    );
+
+    // ترقية تلقائية لمرة واحدة لمستخدمي اليمن القادمين من الإصدار السابق (أم القرى -> التقويم الفلكي اليمني)
+    // دون المساس بمن قام بتعديل دقائق العشاء يدوياً أو اختار طريقة حساب أخرى
+    final alreadyMigrated = prefs.getBool(_kYemenMethodMigratedV132) ?? false;
+    if (!alreadyMigrated) {
+      if (location.countryCode.toUpperCase() == 'YE' &&
+          method == PrayerCalculationMethod.ummAlQura &&
+          (adjustments[AppPrayer.isha] ?? 0) == 0) {
+        method = PrayerCalculationMethod.yemen;
+        prefs.setString(_kMethod, method.storageKey);
+      }
+      prefs.setBool(_kYemenMethodMigratedV132, true);
+    }
+
     return AppSettings(
       onboardingCompleted: prefs.getBool(_kOnboarding) ?? false,
       location: location,
-      calculationMethod: PrayerCalculationMethod.fromKey(
-        prefs.getString(_kMethod) ?? location.defaultMethod.storageKey,
-      ),
+      calculationMethod: method,
       madhab: PrayerMadhab.fromKey(prefs.getString(_kMadhab)),
       minuteAdjustments: Map.unmodifiable(adjustments),
       hijriOffset: (prefs.getInt(_kHijriOffset) ?? 0).clamp(-2, 2),

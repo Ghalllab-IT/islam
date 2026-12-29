@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:islam/core/services/remote_config_service.dart';
 import 'package:islam/core/storage/app_settings.dart';
 import 'package:islam/features/notifications/domain/notification_schedule_builder.dart';
 import 'package:islam/features/notifications/domain/smart_reminders_models.dart';
@@ -258,7 +259,10 @@ class PrayerNotificationService {
   }
 
   /// إعادة جدولة جميع تنبيهات الصلوات لمدة 7 أيام قادمة بدقة عالية
-  Future<int> rescheduleAll(AppSettings settings) async {
+  Future<int> rescheduleAll(
+    AppSettings settings, {
+    RemotePrayerRule? remoteOverride,
+  }) async {
     if (kIsWeb) return 0;
     await initialize();
 
@@ -272,6 +276,7 @@ class PrayerNotificationService {
       settings: settings,
       now: DateTime.now(),
       daysAhead: 7,
+      remoteOverride: remoteOverride,
     );
 
     try {

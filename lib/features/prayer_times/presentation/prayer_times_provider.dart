@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:islam/core/services/remote_config_service.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/features/prayer_times/data/cities_repository.dart';
 import 'package:islam/features/prayer_times/data/hijri_date_service.dart';
@@ -52,9 +53,10 @@ final liveClockProvider = StreamProvider<DateTime>((ref) async* {
   }
 });
 
-/// جدول مواقيت اليوم الحقيقي (للمقارنة والعدّاد الحي)
+/// جدول مواقيت اليوم الحقيقي (للمقارنة والعدّاد الحي) — يتأثر فوراً بأي تحديث سحابي بالكيلوبايت
 final todayScheduleProvider = Provider<DailyPrayerSchedule>((ref) {
   final settings = ref.watch(settingsProvider);
+  final remoteConfig = ref.watch(remoteConfigProvider).config;
   final calculator = ref.watch(prayerCalculatorProvider);
   final cityNow = calculator.nowInLocation(settings.location);
   return calculator.calculate(
@@ -63,12 +65,17 @@ final todayScheduleProvider = Provider<DailyPrayerSchedule>((ref) {
     method: settings.calculationMethod,
     madhab: settings.madhab,
     minuteAdjustments: settings.minuteAdjustments,
+    remoteOverride: remoteConfig.resolvePrayerRule(
+      method: settings.calculationMethod,
+      location: settings.location,
+    ),
   );
 });
 
 /// جدول مواقيت الغد (لعدّاد صلاة الفجر بعد دخول العشاء)
 final tomorrowScheduleProvider = Provider<DailyPrayerSchedule>((ref) {
   final settings = ref.watch(settingsProvider);
+  final remoteConfig = ref.watch(remoteConfigProvider).config;
   final calculator = ref.watch(prayerCalculatorProvider);
   final cityTomorrow =
       calculator.nowInLocation(settings.location).add(const Duration(days: 1));
@@ -78,12 +85,17 @@ final tomorrowScheduleProvider = Provider<DailyPrayerSchedule>((ref) {
     method: settings.calculationMethod,
     madhab: settings.madhab,
     minuteAdjustments: settings.minuteAdjustments,
+    remoteOverride: remoteConfig.resolvePrayerRule(
+      method: settings.calculationMethod,
+      location: settings.location,
+    ),
   );
 });
 
 /// جدول مواقيت اليوم المختار في شريط التاريخ (قد يكون اليوم أو أي يوم سابق/لاحق)
 final selectedDayScheduleProvider = Provider<DailyPrayerSchedule>((ref) {
   final settings = ref.watch(settingsProvider);
+  final remoteConfig = ref.watch(remoteConfigProvider).config;
   final calculator = ref.watch(prayerCalculatorProvider);
   final offset = ref.watch(selectedDayOffsetProvider);
   final cityNow = calculator.nowInLocation(settings.location);
@@ -99,5 +111,9 @@ final selectedDayScheduleProvider = Provider<DailyPrayerSchedule>((ref) {
     method: settings.calculationMethod,
     madhab: settings.madhab,
     minuteAdjustments: settings.minuteAdjustments,
+    remoteOverride: remoteConfig.resolvePrayerRule(
+      method: settings.calculationMethod,
+      location: settings.location,
+    ),
   );
 });

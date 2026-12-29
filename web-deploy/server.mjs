@@ -87,15 +87,15 @@ function serveStaticFile(req, res, filePath, isHead) {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || "application/octet-stream";
   const isApk = ext === ".apk";
-  const isVersionManifest = path.basename(filePath) === "version.json";
   const fileName = path.basename(filePath);
+  const isLiveJson = fileName === "version.json" || fileName === "app-config.json";
   const totalSize = stat.size;
 
   const baseHeaders = {
     ...SECURITY_HEADERS,
     "Content-Type": contentType,
     "Accept-Ranges": "bytes",
-    "Cache-Control": isVersionManifest
+    "Cache-Control": isLiveJson
       ? "no-store, no-cache, must-revalidate"
       : isApk
         ? "no-cache"

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:islam/core/config/app_branding.dart';
 import 'package:islam/core/services/app_update_service.dart';
+import 'package:islam/core/services/remote_config_service.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_colors.dart';
 import 'package:islam/core/utils/arabic_formatters.dart';
@@ -37,6 +38,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      ref.read(remoteConfigProvider.notifier).syncSilently();
       ref.read(appUpdateProvider.notifier).checkSilentlyOnce();
     });
   }
@@ -45,6 +47,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
+    final remoteState = ref.watch(remoteConfigProvider);
+    final remoteConfig = remoteState.config;
     final calculator = ref.watch(prayerCalculatorProvider);
     final hijriService = ref.watch(hijriDateServiceProvider);
     final dayOffset = ref.watch(selectedDayOffsetProvider);
@@ -60,14 +64,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final cityNow = calculator.nowInLocation(settings.location, tickNow);
     final activeStatus = todaySchedule.statusAt(cityNow, tomorrowSchedule);
 
+    final effectiveHijriOffset = remoteConfig.effectiveHijriOffset(
+      userManualOffset: settings.hijriOffset,
+      countryCode: settings.location.countryCode,
+    );
     final selectedHijri = hijriService.fromGregorian(
       selectedSchedule.date,
-      hijriOffsetDays: settings.hijriOffset,
+      hijriOffsetDays: effectiveHijriOffset,
     );
     final ramadanInfo = hijriService.ramadanCountdown(
       cityNow,
-      hijriOffsetDays: settings.hijriOffset,
+      hijriOffsetDays: effectiveHijriOffset,
     );
+    final announcement = remoteState.visibleAnnouncement;
 
     void shareSchedule() {
       final hijriStr = selectedHijri.formatAr(
@@ -196,6 +205,43 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               children: [
                 // تبويب التحديث التلقائي الذكي (يظهر تلقائياً فقط عند وجود إصدار أحدث وإنترنت)
                 const AppUpdateBanner(),
+
+                // بطاقة تنبيه/تهنئة فورية سحابية (بالكيلوبايت — لا تظهر إلا عند تفعيل إعلان موسمي)
+                if (announcement != null) ...[
+                  Card(
+                    color: AppColors.emerald.withValues(alpha: 0.10),
+                    child: ListTile(
+                      dense: true,
+                      leading: const Icon(
+                        Icons.campaign_rounded,
+                        color: AppColors.emerald,
+                      ),
+                      title: Text(
+                        announcement.title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      subtitle: announcement.body.isNotEmpty
+                          ? Text(
+                              announcement.body,
+                              style: const TextStyle(fontSize: 11.8),
+                            )
+                          : null,
+                      trailing: announcement.dismissible
+                          ? IconButton(
+                              tooltip: 'إغلاق',
+                              onPressed: () => ref
+                                  .read(remoteConfigProvider.notifier)
+                                  .dismissAnnouncement(announcement.id),
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                            )
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
 
                 if (traveler.isTravelerMode) ...[
                   Card(

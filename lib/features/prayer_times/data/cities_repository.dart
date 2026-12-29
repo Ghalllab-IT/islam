@@ -23,7 +23,7 @@ class CitiesRepository {
       latitude: 13.9667,
       longitude: 44.1833,
       timezone: 'Asia/Aden',
-      defaultMethod: PrayerCalculationMethod.ummAlQura,
+      defaultMethod: PrayerCalculationMethod.yemen,
     ),
     CityLocation(
       id: 'ye_aden',
@@ -35,7 +35,7 @@ class CitiesRepository {
       latitude: 12.7855,
       longitude: 45.0187,
       timezone: 'Asia/Aden',
-      defaultMethod: PrayerCalculationMethod.ummAlQura,
+      defaultMethod: PrayerCalculationMethod.yemen,
     ),
     CityLocation(
       id: 'sa_makkah',

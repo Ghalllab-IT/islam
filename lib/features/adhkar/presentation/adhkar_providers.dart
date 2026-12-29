@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:islam/core/services/remote_config_service.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/features/adhkar/data/adhkar_repository.dart';
 import 'package:islam/features/adhkar/data/adhkar_storage_repository.dart';
@@ -17,7 +18,12 @@ final adhkarStorageRepositoryProvider = Provider<AdhkarStorageRepository>(
 );
 
 final adhkarBundleProvider = FutureProvider<AdhkarBundle>((ref) async {
-  return ref.watch(adhkarRepositoryProvider).loadBundle();
+  final base = await ref.watch(adhkarRepositoryProvider).loadBundle();
+  final patches = ref.watch(
+    remoteConfigProvider.select((s) => s.config.adhkarTextPatches),
+  );
+  if (patches.isEmpty) return base;
+  return AdhkarRepository.applyRemotePatches(base, patches);
 });
 
 class AdhkarPrefsNotifier extends Notifier<AdhkarPreferences> {
