@@ -14,26 +14,36 @@ import 'package:islam/features/quran/presentation/widgets/tafsir_manager_sheet.d
 import 'package:islam/l10n/app_localizations.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// نافذة تفاصيل الآية: 9 تفاسير معتمدة (3 محلية + 6 قابلة للتحميل بدون إنترنت) + النسخ + المشاركة المصوّرة + العلامات
+/// نافذة تفاصيل الآية: 9 تفاسير معتمدة (3 محلية + 6 قابلة للتحميل بدون إنترنت) + النسخ + المشاركة المصوّرة + العلامات + التلاوة
 Future<void> showAyahDetailSheet({
   required BuildContext context,
   required QuranSurah surah,
   required QuranAyah ayah,
+  VoidCallback? onPlayFromAyah,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (context) => _AyahDetailSheet(surah: surah, ayah: ayah),
+    builder: (context) => _AyahDetailSheet(
+      surah: surah,
+      ayah: ayah,
+      onPlayFromAyah: onPlayFromAyah,
+    ),
   );
 }
 
 class _AyahDetailSheet extends ConsumerStatefulWidget {
-  const _AyahDetailSheet({required this.surah, required this.ayah});
+  const _AyahDetailSheet({
+    required this.surah,
+    required this.ayah,
+    this.onPlayFromAyah,
+  });
 
   final QuranSurah surah;
   final QuranAyah ayah;
+  final VoidCallback? onPlayFromAyah;
 
   @override
   ConsumerState<_AyahDetailSheet> createState() => _AyahDetailSheetState();
@@ -224,11 +234,21 @@ class _AyahDetailSheetState extends ConsumerState<_AyahDetailSheet> {
             ),
             const SizedBox(height: 14),
 
-            // أزرار النسخ والمشاركة
+            // أزرار التلاوة والنسخ والمشاركة
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
+                if (widget.onPlayFromAyah != null)
+                  _AyahActionChip(
+                    icon: Icons.play_circle_filled_rounded,
+                    label: 'استمع من هنا',
+                    primary: primary,
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      widget.onPlayFromAyah?.call();
+                    },
+                  ),
                 _AyahActionChip(
                   icon: Icons.copy_rounded,
                   label: l10n.copyWithTashkeel,

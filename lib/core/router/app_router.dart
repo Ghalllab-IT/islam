@@ -15,6 +15,7 @@ import 'package:islam/features/library/presentation/library_reader_screen.dart';
 import 'package:islam/features/notifications/presentation/smart_reminders_screen.dart';
 import 'package:islam/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:islam/features/qibla/presentation/qibla_screen.dart';
+import 'package:islam/features/quran/presentation/hifz_recitation_screen.dart';
 import 'package:islam/features/quran/presentation/mushaf_reader_screen.dart';
 import 'package:islam/features/quran/presentation/quran_home_screen.dart';
 import 'package:islam/features/search/presentation/unified_search_screen.dart';
@@ -22,6 +23,7 @@ import 'package:islam/features/settings/presentation/settings_screen.dart';
 import 'package:islam/features/taatak/presentation/taatak_screen.dart';
 import 'package:islam/features/tasbih/presentation/tasbih_screen.dart';
 import 'package:islam/features/traveler/presentation/traveler_screen.dart';
+import 'package:islam/features/tajweed/presentation/tajweed_book_screen.dart';
 import 'package:islam/features/zakat/presentation/zakat_screen.dart';
 import 'package:islam/l10n/app_localizations.dart';
 
@@ -40,11 +42,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final page = int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 1;
           final surah = int.tryParse(state.uri.queryParameters['surah'] ?? '');
+          final ayah = int.tryParse(state.uri.queryParameters['ayah'] ?? '');
           final wirdEnd =
               int.tryParse(state.uri.queryParameters['wirdEnd'] ?? '');
           return MushafReaderScreen(
             initialPage: page,
             initialSurah: surah,
+            initialAyah: ayah,
             khatmahWirdEndPage: wirdEnd,
           );
         },
@@ -64,6 +68,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return LibraryReaderScreen(
             bookId: state.pathParameters['bookId'] ?? 'al_jazariyyah',
             initialItemNumber: item,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/tajweed-book',
+        builder: (context, state) => TajweedBookScreen(
+          initialChapterId: state.uri.queryParameters['chapter'],
+        ),
+      ),
+      GoRoute(
+        path: '/hifz-recitation',
+        builder: (context, state) {
+          final page = int.tryParse(state.uri.queryParameters['page'] ?? '');
+          final surah = int.tryParse(state.uri.queryParameters['surah'] ?? '');
+          return HifzRecitationScreen(
+            initialPage: page,
+            initialSurah: surah,
           );
         },
       ),

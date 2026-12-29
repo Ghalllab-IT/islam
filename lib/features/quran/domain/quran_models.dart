@@ -351,6 +351,8 @@ class QuranReaderSettings {
     required this.hifzPeekMode,
     required this.keepScreenAwake,
     this.usePaperMushafLayout = true,
+    this.tajweedColorsEnabled = false,
+    this.tajweedLinedMode = false,
   });
 
   final double fontSize;
@@ -364,6 +366,12 @@ class QuranReaderSettings {
   /// أو التبديل إلى «الخط المكبّر المريح» القابل للتكبير بالتمرير
   final bool usePaperMushafLayout;
 
+  /// تفعيل تلوين أحكام التجويد (المدود، القلقلة، الغنة، الإدغام، الإخفاء)
+  final bool tajweedColorsEnabled;
+
+  /// وضع «مصحف التجويد المخطّط المكبّر» بخط واضح وفواصل أفقية بين الأسطر
+  final bool tajweedLinedMode;
+
   factory QuranReaderSettings.defaults() => const QuranReaderSettings(
         fontSize: 25.0,
         readingMode: MushafReadingMode.paged604,
@@ -372,6 +380,8 @@ class QuranReaderSettings {
         hifzPeekMode: false,
         keepScreenAwake: true,
         usePaperMushafLayout: true,
+        tajweedColorsEnabled: false,
+        tajweedLinedMode: false,
       );
 
   QuranReaderSettings copyWith({
@@ -382,15 +392,19 @@ class QuranReaderSettings {
     bool? hifzPeekMode,
     bool? keepScreenAwake,
     bool? usePaperMushafLayout,
+    bool? tajweedColorsEnabled,
+    bool? tajweedLinedMode,
   }) {
     return QuranReaderSettings(
-      fontSize: (fontSize ?? this.fontSize).clamp(18.0, 38.0),
+      fontSize: (fontSize ?? this.fontSize).clamp(18.0, 44.0),
       readingMode: readingMode ?? this.readingMode,
       themePreset: themePreset ?? this.themePreset,
       autoScrollSpeed: (autoScrollSpeed ?? this.autoScrollSpeed).clamp(0.5, 3.0),
       hifzPeekMode: hifzPeekMode ?? this.hifzPeekMode,
       keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
       usePaperMushafLayout: usePaperMushafLayout ?? this.usePaperMushafLayout,
+      tajweedColorsEnabled: tajweedColorsEnabled ?? this.tajweedColorsEnabled,
+      tajweedLinedMode: tajweedLinedMode ?? this.tajweedLinedMode,
     );
   }
 }

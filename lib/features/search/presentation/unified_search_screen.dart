@@ -234,7 +234,7 @@ class _UnifiedSearchScreenState extends ConsumerState<UnifiedSearchScreen> {
                                 margin: const EdgeInsets.only(bottom: 8),
                                 child: ListTile(
                                   onTap: () => context.push(
-                                    '/quran/read?page=${hit.ayah.page}&surah=${hit.surah.number}',
+                                    '/quran/read?page=${hit.ayah.page}&surah=${hit.surah.number}&ayah=${hit.ayah.ayahNumber}',
                                   ),
                                   title: Text(
                                     hit.ayah.uthmaniText,

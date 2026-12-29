@@ -87,6 +87,7 @@ function serveStaticFile(req, res, filePath, isHead) {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || "application/octet-stream";
   const isApk = ext === ".apk";
+  const isVersionManifest = path.basename(filePath) === "version.json";
   const fileName = path.basename(filePath);
   const totalSize = stat.size;
 
@@ -94,11 +95,13 @@ function serveStaticFile(req, res, filePath, isHead) {
     ...SECURITY_HEADERS,
     "Content-Type": contentType,
     "Accept-Ranges": "bytes",
-    "Cache-Control": isApk
-      ? "no-cache"
-      : ext === ".html"
-        ? "public, max-age=300"
-        : "public, max-age=86400",
+    "Cache-Control": isVersionManifest
+      ? "no-store, no-cache, must-revalidate"
+      : isApk
+        ? "no-cache"
+        : ext === ".html"
+          ? "public, max-age=300"
+          : "public, max-age=86400",
   };
 
   if (isApk) {

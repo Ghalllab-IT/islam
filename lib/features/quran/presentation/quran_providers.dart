@@ -16,6 +16,11 @@ final quranDatasetProvider = FutureProvider<QuranDataset>((ref) async {
   return ref.watch(quranRepositoryProvider).loadQuran();
 });
 
+final quranTajweedMatrixProvider =
+    FutureProvider<List<List<String>>>((ref) async {
+  return ref.watch(quranRepositoryProvider).loadTajweedMatrix();
+});
+
 class LastReadNotifier extends Notifier<LastReadPosition?> {
   @override
   LastReadPosition? build() {
@@ -131,6 +136,16 @@ class QuranReaderSettingsNotifier extends Notifier<QuranReaderSettings> {
 
   Future<void> setUsePaperMushafLayout(bool value) =>
       _update(state.copyWith(usePaperMushafLayout: value));
+
+  Future<void> setTajweedColorsEnabled(bool value) =>
+      _update(state.copyWith(tajweedColorsEnabled: value));
+
+  Future<void> setTajweedLinedMode(bool value) => _update(
+        state.copyWith(
+          tajweedLinedMode: value,
+          tajweedColorsEnabled: value ? true : state.tajweedColorsEnabled,
+        ),
+      );
 }
 
 final quranReaderSettingsProvider =

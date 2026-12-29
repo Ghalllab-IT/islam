@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:islam/core/theme/app_colors.dart';
+import 'package:islam/features/home/presentation/widgets/islamic_service_icons.dart';
 import 'package:islam/l10n/app_localizations.dart';
 
 class IslamicServiceItem {
@@ -10,6 +11,7 @@ class IslamicServiceItem {
     required this.color,
     required this.isAvailable,
     this.upcomingPhaseLabel,
+    this.isNew = false,
   });
 
   final String id;
@@ -18,9 +20,10 @@ class IslamicServiceItem {
   final Color color;
   final bool isAvailable;
   final String? upcomingPhaseLabel;
+  final bool isNew;
 }
 
-/// شبكة الخدمات الإسلامية السريعة في الشاشة الرئيسية
+/// شبكة الخدمات الإسلامية السريعة في الشاشة الرئيسية بأيقونات فيكتور إسلامية مخصصة (5 صفوف × 4 أعمدة)
 class QuickServicesGrid extends StatelessWidget {
   const QuickServicesGrid({
     super.key,
@@ -35,6 +38,7 @@ class QuickServicesGrid extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final items = [
+      // الصف 1: خدمات القرآن الكريم والتجويد والتحفيظ
       IslamicServiceItem(
         id: 'quran',
         title: l10n.serviceQuran,
@@ -50,19 +54,53 @@ class QuickServicesGrid extends StatelessWidget {
         isAvailable: true,
       ),
       const IslamicServiceItem(
+        id: 'tajweed',
+        title: 'التجويد',
+        icon: Icons.palette_rounded,
+        color: IslamicServicePalette.tajweed,
+        isAvailable: true,
+        isNew: true,
+      ),
+      const IslamicServiceItem(
+        id: 'hifz',
+        title: 'التسميع',
+        icon: Icons.mic_rounded,
+        color: IslamicServicePalette.hifz,
+        isAvailable: true,
+        isNew: true,
+      ),
+
+      // الصف 2: التفسير والمكتبة والبحث والكنوز
+      const IslamicServiceItem(
         id: 'tafsirs',
         title: 'التفاسير',
         icon: Icons.library_books_rounded,
-        color: Color(0xFF0E7C66),
+        color: IslamicServicePalette.tafsirs,
         isAvailable: true,
       ),
       const IslamicServiceItem(
         id: 'library',
         title: 'المكتبة',
         icon: Icons.menu_book_outlined,
-        color: Color(0xFF6B4E9B),
+        color: IslamicServicePalette.library,
         isAvailable: true,
       ),
+      const IslamicServiceItem(
+        id: 'search',
+        title: 'بحث سريع',
+        icon: Icons.search_rounded,
+        color: Color(0xFFB7791F),
+        isAvailable: true,
+      ),
+      const IslamicServiceItem(
+        id: 'kunooz',
+        title: 'كنوز الأجر',
+        icon: Icons.auto_awesome_rounded,
+        color: IslamicServicePalette.kunooz,
+        isAvailable: true,
+      ),
+
+      // الصف 3: الأذكار والسبحة والأدعية وحصن المسلم
       IslamicServiceItem(
         id: 'adhkar',
         title: l10n.serviceAdhkar,
@@ -88,9 +126,11 @@ class QuickServicesGrid extends StatelessWidget {
         id: 'hisn',
         title: 'حصن المسلم',
         icon: Icons.shield_outlined,
-        color: Color(0xFF2B6CB0),
+        color: IslamicServicePalette.hisn,
         isAvailable: true,
       ),
+
+      // الصف 4: القبلة والتقويم والزكاة وطاعاتك
       IslamicServiceItem(
         id: 'qibla',
         title: l10n.serviceQibla,
@@ -119,6 +159,8 @@ class QuickServicesGrid extends StatelessWidget {
         color: AppColors.serviceTaatak,
         isAvailable: true,
       ),
+
+      // الصف 5: المسافر والأذان والتذكيرات والإعدادات
       IslamicServiceItem(
         id: 'traveler',
         title: l10n.serviceTraveler,
@@ -126,18 +168,18 @@ class QuickServicesGrid extends StatelessWidget {
         color: AppColors.serviceTraveler,
         isAvailable: true,
       ),
-      const IslamicServiceItem(
-        id: 'search',
-        title: 'بحث سريع',
-        icon: Icons.search_rounded,
-        color: Color(0xFFB7791F),
-        isAvailable: true,
-      ),
       IslamicServiceItem(
         id: 'adhan',
         title: l10n.serviceNotifications,
         icon: Icons.notifications_active_rounded,
         color: AppColors.serviceAdhan,
+        isAvailable: true,
+      ),
+      const IslamicServiceItem(
+        id: 'reminders',
+        title: 'التذكيرات',
+        icon: Icons.notifications_none_rounded,
+        color: IslamicServicePalette.reminders,
         isAvailable: true,
       ),
       IslamicServiceItem(
@@ -155,22 +197,53 @@ class QuickServicesGrid extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.servicesTitle,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              l10n.offlineNotice,
-              style: TextStyle(
-                fontSize: 11,
-                color: isDark
-                    ? AppColors.darkTextSecondary
-                    : AppColors.lightTextSecondary,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.servicesTitle,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.offlineNotice,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.lightTextSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.emerald.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '٢٠ خدمة',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: isDark
+                          ? AppColors.emeraldLight
+                          : AppColors.emerald,
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 14),
             GridView.builder(
@@ -179,9 +252,9 @@ class QuickServicesGrid extends StatelessWidget {
               itemCount: items.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 4,
-                mainAxisSpacing: 14,
+                mainAxisSpacing: 13,
                 crossAxisSpacing: 8,
-                childAspectRatio: 0.86,
+                childAspectRatio: 0.84,
               ),
               itemBuilder: (context, index) {
                 final item = items[index];
@@ -212,11 +285,6 @@ class _ServiceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = item.color.withValues(alpha: isDark ? 0.22 : 0.12);
-    final iconColor = isDark
-        ? Color.lerp(item.color, Colors.white, 0.35)!
-        : item.color;
-
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
@@ -226,21 +294,15 @@ class _ServiceTile extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              Container(
-                width: 50,
-                height: 50,
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: item.color.withValues(alpha: isDark ? 0.35 : 0.20),
-                  ),
-                ),
-                child: Icon(item.icon, color: iconColor, size: 24),
+              IslamicServiceBadge(
+                serviceId: item.id,
+                color: item.color,
+                isDark: isDark,
+                size: 52,
               ),
-              if (!item.isAvailable)
+              if (item.isNew)
                 PositionedDirectional(
-                  top: -3,
+                  top: -4,
                   end: -4,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -248,24 +310,21 @@ class _ServiceTile extends StatelessWidget {
                       vertical: 1.5,
                     ),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? AppColors.navySurfaceElevated
-                          : const Color(0xFFEEF2F1),
+                      color: AppColors.gold,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: isDark
-                            ? AppColors.darkBorder
-                            : AppColors.lightBorder,
-                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.18),
+                          blurRadius: 3,
+                        ),
+                      ],
                     ),
-                    child: Text(
-                      AppLocalizations.of(context).comingSoon,
+                    child: const Text(
+                      'جديد',
                       style: TextStyle(
-                        fontSize: 8.5,
-                        fontWeight: FontWeight.w700,
-                        color: isDark
-                            ? AppColors.darkTextSecondary
-                            : AppColors.lightTextSecondary,
+                        fontSize: 8.2,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -278,9 +337,12 @@ class _ServiceTile extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+            style: TextStyle(
+              fontSize: 11.4,
+              fontWeight: FontWeight.w700,
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
             ),
           ),
         ],

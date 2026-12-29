@@ -5,14 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:islam/core/theme/app_colors.dart';
 import 'package:islam/core/utils/arabic_formatters.dart';
 import 'package:islam/features/quran/domain/quran_models.dart';
+import 'package:islam/features/quran/domain/tajweed_parser.dart';
 
 /// عارض الصفحة الورقية المطابق لمصحف المدينة النبوية:
 /// - 15 سطراً دقيقاً لكل صفحة (و8 أسطر مؤطّرة للصفحتين 1 و2)
 /// - خط مجمع الملك فهد الرسمي (KfgqpcHafs / uthmanic_hafs_v22.ttf)
-/// - محاذاة كاملة متوازنة من اليمين إلى اليسار دون التفاف زائد أو تداخل حركات
+/// - دعم اختياري لتلوين أحكام التجويد مباشرة على الحروف
 /// - تكبير باللمس بإصبعين (Pinch-to-Zoom حتى 3×) في الوضع العمودي مع زر إعادة فوري (1×)
 /// - عرض أفقي عريض ومكبّر بسلاسة عند تدوير الشاشة
-/// - لمسة واحدة على أي آية تفتح التفسير والحفظ والمشاركة فوراً وتُظلّل الآية عبر الأسطر
+/// - ضغط مطوّل على أي آية يفتح التفسير والحفظ والمشاركة وتشغيل التلاوة فوراً
 class MadinahPaperPageView extends StatefulWidget {
   const MadinahPaperPageView({
     super.key,
@@ -25,6 +26,9 @@ class MadinahPaperPageView extends StatefulWidget {
     required this.highlightedKey,
     required this.onAyahTap,
     required this.onZoomChanged,
+    this.tajweedMatrix,
+    this.useLongPressForAyah = true,
+    this.onCanvasTap,
   });
 
   final QuranDataset dataset;
@@ -36,6 +40,15 @@ class MadinahPaperPageView extends StatefulWidget {
   final String? highlightedKey;
   final ValueChanged<QuranAyah> onAyahTap;
   final ValueChanged<bool> onZoomChanged;
+
+  /// مصفوفة أحكام التجويد (عند تمريرها تُلوّن حروف التجويد داخل الأسطر الـ 15)
+  final List<List<String>>? tajweedMatrix;
+
+  /// استخدام الضغط المطوّل لفتح خيارات الآية وترك اللمسة الواحدة للقائمة السفلية والتمرير
+  final bool useLongPressForAyah;
+
+  /// لمسة واحدة على الصفحة الورقية لفتح/إغلاق القائمة السفلية أو إيقاف التمرير التلقائي
+  final VoidCallback? onCanvasTap;
 
   @override
   State<MadinahPaperPageView> createState() => _MadinahPaperPageViewState();
@@ -94,11 +107,10 @@ class _MadinahPaperPageViewState extends State<MadinahPaperPageView> {
         final isLandscape = constraints.maxWidth > constraints.maxHeight;
 
         if (isLandscape) {
-          // في الوضع الأفقي: عرض الصفحة الواحدة بكامل العرض وبخط كبير ومريح مع التمرير العمودي
           final maxPageWidth = math.min(constraints.maxWidth - 36.0, 760.0);
           return SingleChildScrollView(
             controller: widget.scrollController,
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 72),
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 96),
             child: Center(
               child: SizedBox(
                 width: maxPageWidth,
@@ -108,6 +120,8 @@ class _MadinahPaperPageViewState extends State<MadinahPaperPageView> {
                   themePreset: preset,
                   bookmarkedKeys: bookmarkedKeys,
                   highlightedKey: widget.highlightedKey,
+                  tajweedMatrix: widget.tajweedMatrix,
+                  useLongPressForAyah: widget.useLongPressForAyah,
                   onAyahTap: widget.onAyahTap,
                   availableWidth: maxPageWidth,
                   availableHeight: null,
@@ -117,7 +131,6 @@ class _MadinahPaperPageViewState extends State<MadinahPaperPageView> {
           );
         }
 
-        // في الوضع العمودي: ملاءمة الأسطر الـ 15 كاملةً في شاشة واحدة مع تكبير باللمس حتى 3×
         final pageMaxWidth = math.min(constraints.maxWidth, 560.0);
         final horizontalPad = constraints.maxWidth > 420 ? 18.0 : 12.0;
         final innerWidth = math.max(240.0, pageMaxWidth - horizontalPad * 2);
@@ -137,26 +150,31 @@ class _MadinahPaperPageViewState extends State<MadinahPaperPageView> {
               scaleEnabled: true,
               boundaryMargin: EdgeInsets.zero,
               clipBehavior: Clip.hardEdge,
-              child: Container(
-                width: constraints.maxWidth,
-                height: constraints.maxHeight,
-                color: preset.backgroundColor,
-                alignment: Alignment.topCenter,
-                padding: EdgeInsets.fromLTRB(
-                  horizontalPad,
-                  4,
-                  horizontalPad,
-                  bottomInset + 4,
-                ),
-                child: SizedBox(
-                  width: innerWidth,
-                  height: innerHeight,
-                  child: _MadinahPageCanvas(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: widget.onCanvasTap,
+                child: Container(
+                  width: constraints.maxWidth,
+                  height: constraints.maxHeight,
+                  color: preset.backgroundColor,
+                  alignment: Alignment.topCenter,
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPad,
+                    4,
+                    horizontalPad,
+                    bottomInset + 4,
+                  ),
+                  child: SizedBox(
+                    width: innerWidth,
+                    height: innerHeight,
+                    child: _MadinahPageCanvas(
                     dataset: widget.dataset,
                     layout: widget.layout,
                     themePreset: preset,
                     bookmarkedKeys: bookmarkedKeys,
                     highlightedKey: widget.highlightedKey,
+                    tajweedMatrix: widget.tajweedMatrix,
+                    useLongPressForAyah: widget.useLongPressForAyah,
                     onAyahTap: widget.onAyahTap,
                     availableWidth: innerWidth,
                     availableHeight: innerHeight,
@@ -164,8 +182,8 @@ class _MadinahPaperPageViewState extends State<MadinahPaperPageView> {
                 ),
               ),
             ),
+            ),
 
-            // زر عائم لطيف لإعادة التكبير إلى 1× فورياً عند التكبير
             if (_isZoomed)
               PositionedDirectional(
                 bottom: bottomInset + 14,
@@ -224,6 +242,8 @@ class _MadinahPageCanvas extends StatelessWidget {
     required this.themePreset,
     required this.bookmarkedKeys,
     required this.highlightedKey,
+    required this.tajweedMatrix,
+    required this.useLongPressForAyah,
     required this.onAyahTap,
     required this.availableWidth,
     required this.availableHeight,
@@ -234,18 +254,109 @@ class _MadinahPageCanvas extends StatelessWidget {
   final MushafThemePreset themePreset;
   final Set<String> bookmarkedKeys;
   final String? highlightedKey;
+  final List<List<String>>? tajweedMatrix;
+  final bool useLongPressForAyah;
   final ValueChanged<QuranAyah> onAyahTap;
   final double availableWidth;
-
-  /// إذا كان null (في الوضع الأفقي) تُحسب ارتفاعات الأسطر بحرية وبحجم خط مكبّر
   final double? availableHeight;
 
   static const double _kRefFontSize = 24.0;
 
+  Map<int, List<List<TajweedSegment>?>> _resolveRunTajweed() {
+    final matrix = tajweedMatrix;
+    if (matrix == null) return const {};
+
+    // بناء خريطة كلمات التجويد لكل آية موجودة في هذه الصفحة + حساب الكلمات السابقة في الصفحة السابقة إن كانت الآية مقسومة بين صفحتين
+    final ayahTajweedWords = <String, List<List<TajweedSegment>>>{};
+    final ayahWordCursors = <String, int>{};
+
+    // فحص ما إذا كانت أول آية في الصفحة بدأت في الصفحة السابقة لحساب عدد كلماتها السابقة بدقة
+    if (layout.pageNumber > 1) {
+      final firstTextRun = layout.lines
+          .where((l) => l.type == MushafLineType.text)
+          .expand((l) => l.runs)
+          .cast<MushafLineRun?>()
+          .firstWhere((r) => r != null && !r.isEndMarker, orElse: () => null);
+      if (firstTextRun != null) {
+        final prevLayout = dataset.layoutForPage(layout.pageNumber - 1);
+        if (prevLayout != null) {
+          int prevWords = 0;
+          for (final l in prevLayout.lines) {
+            if (l.type != MushafLineType.text) continue;
+            for (final r in l.runs) {
+              if (!r.isEndMarker && r.ayahKey == firstTextRun.ayahKey) {
+                prevWords += _countNonEmptyWords(r.text);
+              }
+            }
+          }
+          if (prevWords > 0) {
+            ayahWordCursors[firstTextRun.ayahKey] = prevWords;
+          }
+        }
+      }
+    }
+
+    final result = <int, List<List<TajweedSegment>?>>{};
+    for (int i = 0; i < layout.lines.length; i++) {
+      final line = layout.lines[i];
+      if (line.type != MushafLineType.text) continue;
+
+      final lineRunsSegments = <List<TajweedSegment>?>[];
+      for (final run in line.runs) {
+        if (run.isEndMarker) {
+          lineRunsSegments.add(null);
+          continue;
+        }
+        final key = run.ayahKey;
+        final words = ayahTajweedWords.putIfAbsent(key, () {
+          final sIdx = run.surahNumber - 1;
+          final aIdx = run.ayahNumber - 1;
+          if (sIdx < 0 || sIdx >= matrix.length) return const [];
+          final row = matrix[sIdx];
+          if (aIdx < 0 || aIdx >= row.length) return const [];
+          return TajweedParser.parseWords(row[aIdx]);
+        });
+
+        final runWords = run.text
+            .split(' ')
+            .where((w) => w.isNotEmpty)
+            .toList(growable: false);
+        // تجاهل رمز بداية الحزب ۞ في حساب مؤشر الكلمات إن وجد في أول السطر
+        final hasRubPrefix = runWords.isNotEmpty && runWords.first == '۞';
+        final wordCount = hasRubPrefix ? runWords.length - 1 : runWords.length;
+        final cursor = ayahWordCursors[key] ?? 0;
+
+        if (words.isNotEmpty && cursor + wordCount <= words.length) {
+          final segs = <TajweedSegment>[];
+          if (hasRubPrefix) {
+            segs.add(const TajweedSegment(text: '۞ '));
+          }
+          for (int w = 0; w < wordCount; w++) {
+            if (w > 0) segs.add(const TajweedSegment(text: ' '));
+            segs.addAll(words[cursor + w]);
+          }
+          ayahWordCursors[key] = cursor + wordCount;
+          lineRunsSegments.add(segs);
+        } else {
+          ayahWordCursors[key] = cursor + wordCount;
+          lineRunsSegments.add(null);
+        }
+      }
+      result[i] = lineRunsSegments;
+    }
+    return result;
+  }
+
+  static int _countNonEmptyWords(String text) {
+    return text
+        .split(' ')
+        .where((w) => w.isNotEmpty && w != '۞')
+        .length;
+  }
+
   @override
   Widget build(BuildContext context) {
     final surah = dataset.surahByNumber(layout.primarySurahNumber);
-    // داخل صفحة المصحف الورقي نعتمد الأرقام العربية المشرقية لتنسجم مع أرقام الآيات العثمانية
     final juzHizbText = formatMadinahJuzHizb(
       layout.juzNumber,
       layout.rubElHizb,
@@ -259,8 +370,8 @@ class _MadinahPageCanvas extends StatelessWidget {
     final isOpening = layout.isOrnamentalOpening;
     final frameHorizontalInset = isOpening ? 24.0 : 0.0;
     final textWidth = math.max(180.0, availableWidth - frameHorizontalInset * 2);
+    final runTajweedMap = _resolveRunTajweed();
 
-    // قياس العرض الطبيعي لكل سطر نصي في الصفحة لاختيار حجم خط موحّد ومتناغم
     const refStyle = TextStyle(
       fontFamily: 'KfgqpcHafs',
       fontSize: _kRefFontSize,
@@ -272,7 +383,7 @@ class _MadinahPageCanvas extends StatelessWidget {
     for (int i = 0; i < layout.lines.length; i++) {
       final line = layout.lines[i];
       if (line.type != MushafLineType.text || line.runs.isEmpty) continue;
-      final plain = _joinLinePlainText(line.runs);
+      final plain = _joinLinePlainText(line.runs, runTajweedMap[i]);
       linePlainTexts[i] = plain;
       final tp = TextPainter(
         text: TextSpan(text: plain, style: refStyle),
@@ -282,7 +393,6 @@ class _MadinahPageCanvas extends StatelessWidget {
       lineRefWidths[i] = tp.width;
     }
 
-    // حساب حجم الخط المثالي الموحّد لأسطر الصفحة (بنفس تناسق المصحف الورقي)
     final double targetFontSize;
     final double lineSlotHeight;
     final lineCount = layout.lines.length;
@@ -301,11 +411,9 @@ class _MadinahPageCanvas extends StatelessWidget {
     final widthDrivenFont = _kRefFontSize * (textWidth / representativeWidth);
 
     if (availableHeight == null) {
-      // الوضع الأفقي: خط عريض وواضح جداً
       targetFontSize = widthDrivenFont.clamp(22.0, 42.0);
       lineSlotHeight = targetFontSize * 1.92;
     } else {
-      // الوضع العمودي: حجز مساحة الترويسة العلوية (26px) والتذييل السفلي (30px)
       const headerHeight = 26.0;
       const footerHeight = 30.0;
       final openingExtraPad = isOpening ? 42.0 : 8.0;
@@ -347,6 +455,7 @@ class _MadinahPageCanvas extends StatelessWidget {
             textWidth: textWidth,
             fontSize: targetFontSize,
             plainText: linePlainTexts[i],
+            runTajweed: runTajweedMap[i],
             measureStyle: actualMeasureStyle,
             isOpening: isOpening,
           ),
@@ -356,7 +465,6 @@ class _MadinahPageCanvas extends StatelessWidget {
     return Column(
       mainAxisSize: availableHeight == null ? MainAxisSize.min : MainAxisSize.max,
       children: [
-        // 1. الترويسة العلوية الهادئة (اسم السورة يميناً + الجزء والحزب والربع محاذياً لليسار تماماً)
         SizedBox(
           height: 26,
           child: Row(
@@ -389,7 +497,6 @@ class _MadinahPageCanvas extends StatelessWidget {
         ),
         const SizedBox(height: 4),
 
-        // 2. جسم الأسطر (15 سطراً بلا إطار يضغط العرض، وإطار زخرفي خاص للصفحتين 1 و2)
         if (availableHeight == null)
           isOpening
               ? _OpeningPageOrnamentFrame(
@@ -411,7 +518,6 @@ class _MadinahPageCanvas extends StatelessWidget {
 
         const SizedBox(height: 4),
 
-        // 3. تذييل رقم الصفحة الزخرفي الهادئ في الأسفل
         SizedBox(
           height: 26,
           child: Center(
@@ -433,6 +539,7 @@ class _MadinahPageCanvas extends StatelessWidget {
     required double textWidth,
     required double fontSize,
     required String? plainText,
+    required List<List<TajweedSegment>?>? runTajweed,
     required TextStyle measureStyle,
     required bool isOpening,
   }) {
@@ -475,8 +582,7 @@ class _MadinahPageCanvas extends StatelessWidget {
       );
     }
 
-    // قياس العرض الدقيق للسطر عند حجم الخط الفعلي لضبط المحاذاة بدقة البكسل
-    final plain = plainText ?? _joinLinePlainText(line.runs);
+    final plain = plainText ?? _joinLinePlainText(line.runs, runTajweed);
     final tp = TextPainter(
       text: TextSpan(text: plain, style: measureStyle),
       textDirection: TextDirection.rtl,
@@ -509,6 +615,7 @@ class _MadinahPageCanvas extends StatelessWidget {
       child: _MadinahInteractiveTextLine(
         dataset: dataset,
         runs: line.runs,
+        runTajweed: runTajweed,
         themePreset: themePreset,
         bookmarkedKeys: bookmarkedKeys,
         highlightedKey: highlightedKey,
@@ -516,16 +623,28 @@ class _MadinahPageCanvas extends StatelessWidget {
         wordSpacing: computedWordSpacing,
         centerLine: shouldCenter,
         scaleDownIfOverflow: naturalWidth > textWidth * 0.995,
+        useLongPressForAyah: useLongPressForAyah,
         onAyahTap: onAyahTap,
       ),
     );
   }
 
-  static String _joinLinePlainText(List<MushafLineRun> runs) {
+  static String _joinLinePlainText(
+    List<MushafLineRun> runs,
+    List<List<TajweedSegment>?>? runTajweed,
+  ) {
     final buffer = StringBuffer();
     for (int i = 0; i < runs.length; i++) {
       if (i > 0) buffer.write(' ');
-      buffer.write(runs[i].text);
+      final segs =
+          runTajweed != null && i < runTajweed.length ? runTajweed[i] : null;
+      if (segs != null) {
+        for (final s in segs) {
+          buffer.write(s.text);
+        }
+      } else {
+        buffer.write(runs[i].text);
+      }
     }
     return buffer.toString();
   }
@@ -539,11 +658,12 @@ class _MadinahPageCanvas extends StatelessWidget {
   }
 }
 
-/// سطر واحد تفاعلي من أسطر المصحف: يحتفظ بمُعرّفات النقر لكل آية ويُبرز الآية المحددة أو المحفوظة
+/// سطر واحد تفاعلي من أسطر المصحف: يدعم تلوين التجويد والضغط المطوّل لفتح التفسير والصوت
 class _MadinahInteractiveTextLine extends StatefulWidget {
   const _MadinahInteractiveTextLine({
     required this.dataset,
     required this.runs,
+    required this.runTajweed,
     required this.themePreset,
     required this.bookmarkedKeys,
     required this.highlightedKey,
@@ -551,11 +671,13 @@ class _MadinahInteractiveTextLine extends StatefulWidget {
     required this.wordSpacing,
     required this.centerLine,
     required this.scaleDownIfOverflow,
+    required this.useLongPressForAyah,
     required this.onAyahTap,
   });
 
   final QuranDataset dataset;
   final List<MushafLineRun> runs;
+  final List<List<TajweedSegment>?>? runTajweed;
   final MushafThemePreset themePreset;
   final Set<String> bookmarkedKeys;
   final String? highlightedKey;
@@ -563,6 +685,7 @@ class _MadinahInteractiveTextLine extends StatefulWidget {
   final double wordSpacing;
   final bool centerLine;
   final bool scaleDownIfOverflow;
+  final bool useLongPressForAyah;
   final ValueChanged<QuranAyah> onAyahTap;
 
   @override
@@ -572,7 +695,7 @@ class _MadinahInteractiveTextLine extends StatefulWidget {
 
 class _MadinahInteractiveTextLineState
     extends State<_MadinahInteractiveTextLine> {
-  final Map<String, TapGestureRecognizer> _recognizers = {};
+  final Map<String, GestureRecognizer> _recognizers = {};
 
   @override
   void initState() {
@@ -584,7 +707,8 @@ class _MadinahInteractiveTextLineState
   void didUpdateWidget(covariant _MadinahInteractiveTextLine oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.runs != widget.runs ||
-        oldWidget.onAyahTap != widget.onAyahTap) {
+        oldWidget.onAyahTap != widget.onAyahTap ||
+        oldWidget.useLongPressForAyah != widget.useLongPressForAyah) {
       _syncRecognizers();
     }
   }
@@ -596,16 +720,20 @@ class _MadinahInteractiveTextLineState
     _recognizers.clear();
     for (final run in widget.runs) {
       _recognizers.putIfAbsent(run.ayahKey, () {
-        return TapGestureRecognizer()
-          ..onTap = () {
-            final ayah = widget.dataset.ayahByKey(
-              run.surahNumber,
-              run.ayahNumber,
-            );
-            if (ayah != null) {
-              widget.onAyahTap(ayah);
-            }
-          };
+        void trigger() {
+          final ayah = widget.dataset.ayahByKey(
+            run.surahNumber,
+            run.ayahNumber,
+          );
+          if (ayah != null) {
+            widget.onAyahTap(ayah);
+          }
+        }
+
+        if (widget.useLongPressForAyah) {
+          return LongPressGestureRecognizer()..onLongPress = trigger;
+        }
+        return TapGestureRecognizer()..onTap = trigger;
       });
     }
   }
@@ -621,6 +749,7 @@ class _MadinahInteractiveTextLineState
   @override
   Widget build(BuildContext context) {
     final preset = widget.themePreset;
+    final isDark = preset == MushafThemePreset.dark;
     final spans = <InlineSpan>[];
 
     for (int i = 0; i < widget.runs.length; i++) {
@@ -648,18 +777,39 @@ class _MadinahInteractiveTextLineState
         );
       }
 
-      spans.add(
-        TextSpan(
-          text: run.text,
-          recognizer: recognizer,
-          style: TextStyle(
-            color: run.isEndMarker
-                ? (isBookmarked ? AppColors.gold : preset.accentColor)
-                : preset.textColor,
-            backgroundColor: highlightBg,
+      final segs = widget.runTajweed != null && i < widget.runTajweed!.length
+          ? widget.runTajweed![i]
+          : null;
+
+      if (!run.isEndMarker && segs != null) {
+        for (final s in segs) {
+          spans.add(
+            TextSpan(
+              text: s.text,
+              recognizer: recognizer,
+              style: TextStyle(
+                color: s.category == null
+                    ? preset.textColor
+                    : s.category!.colorFor(isDark: isDark),
+                backgroundColor: highlightBg,
+              ),
+            ),
+          );
+        }
+      } else {
+        spans.add(
+          TextSpan(
+            text: run.text,
+            recognizer: recognizer,
+            style: TextStyle(
+              color: run.isEndMarker
+                  ? (isBookmarked ? AppColors.gold : preset.accentColor)
+                  : preset.textColor,
+              backgroundColor: highlightBg,
+            ),
           ),
-        ),
-      );
+        );
+      }
     }
 
     final richText = RichText(

@@ -18,6 +18,8 @@ class QuranStorageRepository {
   static const _kHifzMode = 'quran_reader_hifz_mode';
   static const _kKeepAwake = 'quran_reader_keep_awake';
   static const _kPaperMushafLayout = 'quran_reader_paper_mushaf';
+  static const _kTajweedColors = 'quran_reader_tajweed_colors';
+  static const _kTajweedLined = 'quran_reader_tajweed_lined';
 
   LastReadPosition? loadLastRead() {
     final raw = _prefs.getString(_kLastRead);
@@ -57,7 +59,7 @@ class QuranStorageRepository {
     final defaults = QuranReaderSettings.defaults();
     return QuranReaderSettings(
       fontSize:
-          (_prefs.getDouble(_kFontSize) ?? defaults.fontSize).clamp(18.0, 38.0),
+          (_prefs.getDouble(_kFontSize) ?? defaults.fontSize).clamp(18.0, 44.0),
       readingMode: MushafReadingMode.fromKey(_prefs.getString(_kReadingMode)),
       themePreset: MushafThemePreset.fromKey(_prefs.getString(_kThemePreset)),
       autoScrollSpeed:
@@ -67,6 +69,10 @@ class QuranStorageRepository {
       keepScreenAwake: _prefs.getBool(_kKeepAwake) ?? defaults.keepScreenAwake,
       usePaperMushafLayout:
           _prefs.getBool(_kPaperMushafLayout) ?? defaults.usePaperMushafLayout,
+      tajweedColorsEnabled:
+          _prefs.getBool(_kTajweedColors) ?? defaults.tajweedColorsEnabled,
+      tajweedLinedMode:
+          _prefs.getBool(_kTajweedLined) ?? defaults.tajweedLinedMode,
     );
   }
 
@@ -78,5 +84,7 @@ class QuranStorageRepository {
     await _prefs.setBool(_kHifzMode, settings.hifzPeekMode);
     await _prefs.setBool(_kKeepAwake, settings.keepScreenAwake);
     await _prefs.setBool(_kPaperMushafLayout, settings.usePaperMushafLayout);
+    await _prefs.setBool(_kTajweedColors, settings.tajweedColorsEnabled);
+    await _prefs.setBool(_kTajweedLined, settings.tajweedLinedMode);
   }
 }

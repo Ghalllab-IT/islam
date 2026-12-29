@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:islam/core/config/app_branding.dart';
+import 'package:islam/core/services/app_update_service.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_colors.dart';
 import 'package:islam/core/utils/arabic_formatters.dart';
+import 'package:islam/features/home/presentation/widgets/app_update_banner.dart';
 import 'package:islam/features/home/presentation/widgets/date_navigation_bar.dart';
 import 'package:islam/features/home/presentation/widgets/home_quran_resume_card.dart';
 import 'package:islam/features/home/presentation/widgets/mosque_hero_header.dart';
@@ -22,11 +24,25 @@ import 'package:islam/features/traveler/presentation/traveler_provider.dart';
 import 'package:islam/l10n/app_localizations.dart';
 import 'package:share_plus/share_plus.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(appUpdateProvider.notifier).checkSilentlyOnce();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     final calculator = ref.watch(prayerCalculatorProvider);
@@ -94,6 +110,9 @@ class HomeScreen extends ConsumerWidget {
         case 'adhan':
           showAllPrayersAlertSheet(context);
           return;
+        case 'reminders':
+          context.push('/smart-reminders');
+          return;
         case 'settings':
           context.go('/settings');
           return;
@@ -103,11 +122,20 @@ class HomeScreen extends ConsumerWidget {
         case 'khatmah':
           context.push('/khatmah');
           return;
+        case 'tajweed':
+          context.push('/tajweed-book');
+          return;
+        case 'hifz':
+          context.push('/hifz-recitation');
+          return;
         case 'tafsirs':
           showTafsirManagerSheet(context);
           return;
         case 'library':
           context.push('/library');
+          return;
+        case 'kunooz':
+          context.push('/adhkar/kunooz');
           return;
         case 'adhkar':
           context.go('/adhkar');
@@ -166,6 +194,9 @@ class HomeScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
             sliver: SliverList.list(
               children: [
+                // تبويب التحديث التلقائي الذكي (يظهر تلقائياً فقط عند وجود إصدار أحدث وإنترنت)
+                const AppUpdateBanner(),
+
                 if (traveler.isTravelerMode) ...[
                   Card(
                     color: AppColors.gold.withValues(alpha: 0.14),
@@ -256,6 +287,7 @@ class HomeScreen extends ConsumerWidget {
                             queryParameters: {
                               'page': lastRead.page.toString(),
                               'surah': lastRead.surahNumber.toString(),
+                              'ayah': lastRead.ayahNumber.toString(),
                             },
                           ).toString(),
                         );
@@ -265,7 +297,7 @@ class HomeScreen extends ConsumerWidget {
                 ],
                 const SizedBox(height: 12),
 
-                // 5. شبكة الخدمات الإسلامية السريعة
+                // 5. شبكة الخدمات الإسلامية السريعة بأيقوناتها المخصصة
                 QuickServicesGrid(onServiceTap: handleServiceTap),
               ],
             ),

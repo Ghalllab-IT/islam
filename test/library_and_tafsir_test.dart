@@ -138,10 +138,22 @@ void main() {
     await tester.tap(find.text('المكتبة'));
     await tester.pumpAndSettle();
     expect(find.text('المكتبة العلمية والمتون'), findsOneWidget);
+    expect(find.text('كتاب التجويد الشامل المصوّر'), findsOneWidget);
     expect(find.text('المقدمة الجزرية'), findsOneWidget);
     expect(find.text('تحفة الأطفال والغلمان'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('الأربعون النووية'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('الأربعون النووية'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('المقدمة الجزرية'),
+      -250,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('المقدمة الجزرية'));
     await tester.pumpAndSettle();
     expect(find.text('المقدمة'), findsOneWidget);

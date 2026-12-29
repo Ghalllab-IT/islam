@@ -79,6 +79,26 @@ void main() {
 
       expect(repo.search(bundle, 'ا'), isEmpty); // أقل من حرفين
     });
+
+    test('uses authentic Sahih Bukhari 6369 / Nasai 5503 wording for Al-Hamm wal-Hazan dhikr', () {
+      final morning = bundle.findCategoryById('morning')!;
+      final evening = bundle.findCategoryById('evening')!;
+
+      for (final cat in [morning, evening]) {
+        final weakMatches = cat.items.where(
+          (item) => item.text.contains('قهر الرجال') || item.text.contains('قَهْرِ الرِّجَالِ'),
+        );
+        expect(weakMatches, isEmpty, reason: '${cat.id} must not contain weak wording');
+
+        final authenticMatches = cat.items.where(
+          (item) =>
+              item.text.contains('وَضَلَعِ الدَّيْنِ') &&
+              item.text.contains('وَغَلَبَةِ الرِّجَالِ'),
+        );
+        expect(authenticMatches, isNotEmpty, reason: '${cat.id} must include authentic Sahih wording');
+        expect(authenticMatches.first.evidence, contains('٥٥٠٣'));
+      }
+    });
   });
 
   group('AdhkarStorageRepository persistence', () {

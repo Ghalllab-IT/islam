@@ -1,0 +1,215 @@
+enum ReciterAudioMode {
+  /// تلاوة آية بآية مع تظليل الآية وتقليب الصفحة تلقائياً وتكرار الآية للحفظ
+  ayahByAyah,
+
+  /// تلاوة سورة كاملة بجودة عالية مع التحميل للعمل بدون إنترنت
+  fullSurah,
+}
+
+/// بيانات قارئ من قراء القرآن الكريم الـ ٢١ المتاحين للبث والتحميل حسب الطلب
+class QuranReciter {
+  const QuranReciter({
+    required this.id,
+    required this.nameAr,
+    required this.styleAr,
+    required this.mode,
+    required this.baseUrl,
+    this.unavailableSurahs = const {},
+  });
+
+  final String id;
+  final String nameAr;
+  final String styleAr;
+  final ReciterAudioMode mode;
+  final String baseUrl;
+  final Set<int> unavailableSurahs;
+
+  bool supportsSurah(int surahNumber) =>
+      !unavailableSurahs.contains(surahNumber);
+
+  int get availableSurahCount => 114 - unavailableSurahs.length;
+
+  /// رابط ملف MP3 البعيد (آية بآية أو سورة كاملة)
+  String remoteUrlFor(int surahNumber, int ayahNumber) {
+    final s = surahNumber.toString().padLeft(3, '0');
+    if (mode == ReciterAudioMode.fullSurah) {
+      return '$baseUrl$s.mp3';
+    }
+    final a = ayahNumber.toString().padLeft(3, '0');
+    return '$baseUrl$s$a.mp3';
+  }
+
+  /// اسم الملف المحلي المحفوظ على الجهاز
+  String localFileNameFor(int surahNumber, int ayahNumber) {
+    final s = surahNumber.toString().padLeft(3, '0');
+    if (mode == ReciterAudioMode.fullSurah) {
+      return '$s.mp3';
+    }
+    final a = ayahNumber.toString().padLeft(3, '0');
+    return '$s$a.mp3';
+  }
+
+  static const String _ea = 'https://everyayah.com/data/';
+
+  static const List<QuranReciter> catalog = [
+    // ١٩ قارئاً بنظام آية بآية (تظليل الآية + تقليب تلقائي + تكرار للحفظ)
+    QuranReciter(
+      id: 'alafasy',
+      nameAr: 'مشاري راشد العفاسي',
+      styleAr: 'مرتّل • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Alafasy_128kbps/',
+    ),
+    QuranReciter(
+      id: 'husary',
+      nameAr: 'محمود خليل الحصري',
+      styleAr: 'مرتّل • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Husary_128kbps/',
+    ),
+    QuranReciter(
+      id: 'husary_muallim',
+      nameAr: 'محمود خليل الحصري (المعلّم)',
+      styleAr: 'المصحف المعلّم للحفظ • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Husary_Muallim_128kbps/',
+    ),
+    QuranReciter(
+      id: 'minshawy_murattal',
+      nameAr: 'محمد صديق المنشاوي',
+      styleAr: 'مرتّل • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Minshawy_Murattal_128kbps/',
+    ),
+    QuranReciter(
+      id: 'minshawy_mujawwad',
+      nameAr: 'محمد صديق المنشاوي (مجوّد)',
+      styleAr: 'مجوّد • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Minshawy_Mujawwad_64kbps/',
+    ),
+    QuranReciter(
+      id: 'abdulbasit_murattal',
+      nameAr: 'عبد الباسط عبد الصمد',
+      styleAr: 'مرتّل • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Abdul_Basit_Murattal_64kbps/',
+    ),
+    QuranReciter(
+      id: 'abdulbasit_mujawwad',
+      nameAr: 'عبد الباسط عبد الصمد (مجوّد)',
+      styleAr: 'مجوّد • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Abdul_Basit_Mujawwad_128kbps/',
+    ),
+    QuranReciter(
+      id: 'maher_muaiqly',
+      nameAr: 'ماهر المعيقلي',
+      styleAr: 'مرتّل • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}MaherAlMuaiqly128kbps/',
+    ),
+    QuranReciter(
+      id: 'yasser_dussary',
+      nameAr: 'ياسر الدوسري',
+      styleAr: 'مرتّل • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Yasser_Ad-Dussary_128kbps/',
+    ),
+    QuranReciter(
+      id: 'nasser_alqatami',
+      nameAr: 'ناصر القطامي',
+      styleAr: 'مرتّل • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Nasser_Alqatami_128kbps/',
+    ),
+    QuranReciter(
+      id: 'saad_ghamadi',
+      nameAr: 'سعد الغامدي',
+      styleAr: 'مرتّل • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Ghamadi_40kbps/',
+    ),
+    QuranReciter(
+      id: 'fares_abbad',
+      nameAr: 'فارس عباد',
+      styleAr: 'مرتّل • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Fares_Abbad_64kbps/',
+    ),
+    QuranReciter(
+      id: 'saood_shuraym',
+      nameAr: 'سعود الشريم',
+      styleAr: 'مرتّل • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Saood_ash-Shuraym_128kbps/',
+    ),
+    QuranReciter(
+      id: 'abdurrahman_sudais',
+      nameAr: 'عبد الرحمن السديس',
+      styleAr: 'مرتّل • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Abdurrahmaan_As-Sudais_64kbps/',
+    ),
+    QuranReciter(
+      id: 'ahmed_ajamy',
+      nameAr: 'أحمد بن علي العجمي',
+      styleAr: 'مرتّل • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}ahmed_ibn_ali_al_ajamy_128kbps/',
+    ),
+    QuranReciter(
+      id: 'abubakr_shatree',
+      nameAr: 'أبو بكر الشاطري',
+      styleAr: 'مرتّل • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Abu_Bakr_Ash-Shaatree_128kbps/',
+    ),
+    QuranReciter(
+      id: 'muhammad_ayyoub',
+      nameAr: 'محمد أيوب',
+      styleAr: 'مرتّل • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Muhammad_Ayyoub_64kbps/',
+    ),
+    QuranReciter(
+      id: 'ali_jaber',
+      nameAr: 'علي جابر',
+      styleAr: 'مرتّل • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Ali_Jaber_64kbps/',
+    ),
+    QuranReciter(
+      id: 'ayman_sowaid',
+      nameAr: 'أيمن رشدي سويد',
+      styleAr: 'تلاوة تعليمية للتجويد • آية بآية',
+      mode: ReciterAudioMode.ayahByAyah,
+      baseUrl: '${_ea}Ayman_Sowaid_64kbps/',
+    ),
+
+    // قارئان بنظام السور الكاملة (تحميل واستماع كامل بدون إنترنت)
+    QuranReciter(
+      id: 'muhammad_luhaidan',
+      nameAr: 'محمد اللحيدان',
+      styleAr: 'مرتّل • سورة كاملة (١١٤ سورة)',
+      mode: ReciterAudioMode.fullSurah,
+      baseUrl: 'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/',
+    ),
+    QuranReciter(
+      id: 'islam_sobhi',
+      nameAr: 'إسلام صبحي',
+      styleAr: 'مرتّل • سورة كاملة (١٠٩ سورة)',
+      mode: ReciterAudioMode.fullSurah,
+      baseUrl: 'https://cdn.mp3quran.net/audio/islam-sobhi/r1/',
+      unavailableSurahs: {37, 39, 40, 45, 65},
+    ),
+  ];
+
+  static QuranReciter byId(String? id) {
+    if (id == null) return catalog.first;
+    for (final r in catalog) {
+      if (r.id == id) return r;
+    }
+    return catalog.first;
+  }
+}

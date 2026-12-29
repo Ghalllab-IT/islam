@@ -3,9 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:islam/core/config/app_branding.dart';
+import 'package:islam/core/services/app_update_service.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_colors.dart';
 import 'package:islam/core/utils/arabic_formatters.dart';
+import 'package:islam/features/home/presentation/widgets/app_update_banner.dart';
 import 'package:islam/features/notifications/presentation/notification_provider.dart';
 import 'package:islam/features/notifications/presentation/widgets/prayer_alert_mode_sheet.dart';
 import 'package:islam/features/prayer_times/domain/prayer_models.dart';
@@ -850,6 +852,66 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   subtitle: Text(
                     '${l10n.appVersion} ${AppBranding.appVersion} • ${l10n.offlineNotice}',
                   ),
+                ),
+                const Divider(),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final update = ref.watch(appUpdateProvider);
+                    final subtitle = update.isChecking
+                        ? 'جارٍ التحقق من وجود إصدار أحدث...'
+                        : update.isDownloading
+                            ? 'جارٍ تنزيل التحديث (${(update.downloadProgress * 100).round()}%)...'
+                            : update.hasUpdate
+                                ? 'يتوفر تحديث جديد (${update.latestInfo!.version}) — اضغط للتحديث التلقائي'
+                                : (update.statusMessage ??
+                                    'التحقق من التحديثات التلقائية بدون إعادة تنزيل يدوي');
+                    return ListTile(
+                      leading: Icon(
+                        Icons.system_update_rounded,
+                        color: update.hasUpdate ? AppColors.gold : primary,
+                      ),
+                      title: const Text(
+                        'التحقق من التحديثات التلقائية',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(subtitle),
+                      trailing: update.isChecking
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : (update.hasUpdate
+                              ? Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.gold,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: const Text(
+                                    'جديد',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                )
+                              : const Icon(Icons.chevron_right_rounded)),
+                      onTap: () async {
+                        if (!update.hasUpdate) {
+                          await ref
+                              .read(appUpdateProvider.notifier)
+                              .checkForUpdates(manual: true);
+                        }
+                        if (!context.mounted) return;
+                        await showAppUpdateSheet(context);
+                      },
+                    );
+                  },
                 ),
                 const Divider(),
                 ListTile(

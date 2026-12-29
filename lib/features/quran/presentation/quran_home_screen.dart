@@ -38,10 +38,16 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
     super.dispose();
   }
 
-  void _openReader({required int page, int? surah, int? wirdEndPage}) {
+  void _openReader({
+    required int page,
+    int? surah,
+    int? ayah,
+    int? wirdEndPage,
+  }) {
     final params = <String, String>{
       'page': page.toString(),
       if (surah != null) 'surah': surah.toString(),
+      if (ayah != null) 'ayah': ayah.toString(),
       if (wirdEndPage != null) 'wirdEnd': wirdEndPage.toString(),
     };
     context.push(Uri(path: '/quran/read', queryParameters: params).toString());
@@ -62,6 +68,16 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
       appBar: AppBar(
         title: Text(l10n.quranTitle),
         actions: [
+          IconButton(
+            tooltip: 'التسميع الصوتي للتحفيظ',
+            onPressed: () => context.push('/hifz-recitation'),
+            icon: const Icon(Icons.mic_rounded),
+          ),
+          IconButton(
+            tooltip: 'كتاب التجويد الشامل',
+            onPressed: () => context.push('/tajweed-book'),
+            icon: const Icon(Icons.palette_outlined),
+          ),
           IconButton(
             tooltip: 'إدارة التفاسير (9)',
             onPressed: () => showTafsirManagerSheet(context),
@@ -96,6 +112,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                       _openReader(
                         page: lastRead.page,
                         surah: lastRead.surahNumber,
+                        ayah: lastRead.ayahNumber,
                       );
                     } else {
                       _openReader(page: 1, surah: 1);
@@ -159,6 +176,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                     onOpenAyah: (surah, ayah) => _openReader(
                       page: ayah.page,
                       surah: surah.number,
+                      ayah: ayah.ayahNumber,
                     ),
                   ),
                 )
@@ -326,6 +344,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                             onTap: () => _openReader(
                               page: juz.startPage,
                               surah: juz.startSurah,
+                              ayah: juz.startAyah,
                             ),
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 6,
@@ -418,6 +437,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                                   onTap: () => _openReader(
                                     page: bm.page,
                                     surah: bm.surahNumber,
+                                    ayah: bm.ayahNumber,
                                   ),
                                   leading: const Icon(
                                     Icons.bookmark_rounded,

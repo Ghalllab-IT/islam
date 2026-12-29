@@ -211,6 +211,27 @@ class QuranRepository {
     return _lookupTafsir(_saadiCache!, surahNumber, ayahNumber);
   }
 
+  List<List<String>>? _tajweedCache;
+
+  /// تحميل مصفوفة أحكام التجويد الملوّنة الكاملة (6236 آية) محلياً بدون إنترنت
+  Future<List<List<String>>> loadTajweedMatrix() async {
+    _tajweedCache ??= await _loadTafsirMatrix(
+      'assets/data/quran_tajweed.json.gz',
+    );
+    return _tajweedCache!;
+  }
+
+  String? lookupTajweedSync(int surahNumber, int ayahNumber) {
+    final matrix = _tajweedCache;
+    if (matrix == null) return null;
+    final sIdx = surahNumber - 1;
+    final aIdx = ayahNumber - 1;
+    if (sIdx < 0 || sIdx >= matrix.length) return null;
+    final row = matrix[sIdx];
+    if (aIdx < 0 || aIdx >= row.length) return null;
+    return row[aIdx];
+  }
+
   Future<List<List<String>>> _loadTafsirMatrix(String assetPath) async {
     final decoded = await _loadGzippedJson(assetPath) as List<dynamic>;
     return decoded

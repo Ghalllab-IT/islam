@@ -7,10 +7,15 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -20,6 +25,7 @@ class MainActivity : FlutterActivity() {
         private const val COMPASS_CHANNEL = "com.ghallab.muslimcompanion/compass"
         private const val WIDGET_CHANNEL = "com.ghallab.muslimcompanion/widgets"
         private const val LAUNCHER_CHANNEL = "com.ghallab.muslimcompanion/launcher"
+        private const val UPDATER_CHANNEL = "com.ghallab.muslimcompanion/updater"
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -66,6 +72,102 @@ class MainActivity : FlutterActivity() {
                     }
                 } else {
                     result.notImplemented()
+                }
+            }
+
+        // 4. قناة التحديث التلقائي داخل التطبيق (قراءة الإصدار المثبّت وتثبيت APK عبر FileProvider)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATER_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getAppInfo" -> {
+                        try {
+                            val pkgInfo = packageManager.getPackageInfo(packageName, 0)
+                            val versionCode = PackageInfoCompat.getLongVersionCode(pkgInfo).toInt()
+                            val versionName = pkgInfo.versionName ?: "1.0.0"
+                            val abis = Build.SUPPORTED_ABIS?.toList() ?: emptyList<String>()
+                            result.success(
+                                mapOf(
+                                    "versionName" to versionName,
+                                    "versionCode" to versionCode,
+                                    "abis" to abis,
+                                ),
+                            )
+                        } catch (_: Exception) {
+                            result.success(null)
+                        }
+                    }
+
+                    "canInstallPackages" -> {
+                        val canInstall = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            packageManager.canRequestPackageInstalls()
+                        } else {
+                            true
+                        }
+                        result.success(canInstall)
+                    }
+
+                    "openInstallPermissionSettings" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            try {
+                                val intent = Intent(
+                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:$packageName"),
+                                ).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                startActivity(intent)
+                                result.success(true)
+                            } catch (_: Exception) {
+                                result.success(false)
+                            }
+                        } else {
+                            result.success(true)
+                        }
+                    }
+
+                    "installApk" -> {
+                        val path = call.argument<String>("path")
+                        if (path.isNullOrBlank()) {
+                            result.success("invalid_path")
+                            return@setMethodCallHandler
+                        }
+                        val file = File(path)
+                        if (!file.exists()) {
+                            result.success("file_not_found")
+                            return@setMethodCallHandler
+                        }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                            !packageManager.canRequestPackageInstalls()
+                        ) {
+                            try {
+                                val permIntent = Intent(
+                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:$packageName"),
+                                ).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                startActivity(permIntent)
+                            } catch (_: Exception) {
+                            }
+                            result.success("needs_permission")
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            val authority = "$packageName.update_fileprovider"
+                            val apkUri = FileProvider.getUriForFile(this, authority, file)
+                            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(installIntent)
+                            result.success("started")
+                        } catch (_: Exception) {
+                            result.success("error")
+                        }
+                    }
+
+                    else -> result.notImplemented()
                 }
             }
     }

@@ -159,22 +159,38 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // الافتراضي: وضع المصحف الورقي (15 سطراً) مع ترويسة الجزء والحزب بالأرقام العربية
+      // 1. الافتراضي: وضع المصحف الورقي (15 سطراً) مع ترويسة الجزء والحزب بالأرقام العربية
       expect(find.byType(MadinahPaperPageView), findsOneWidget);
       expect(find.text('الجزء الأول، ثلاثة أرباع الحزب ٢'), findsOneWidget);
       expect(find.text('١٩'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // التبديل السريع بضغطة واحدة من شريط العنوان إلى وضع الخط المكبّر المريح
-      await tester.tap(find.byIcon(Icons.format_size_rounded));
+      // 2. لمسة واحدة على الشاشة تُظهر القائمة السفلية الذكية (القراء + التمرير + التجويد)
+      await tester.tap(find.byType(MadinahPaperPageView));
       await tester.pumpAndSettle();
-
-      expect(find.byType(MadinahPaperPageView), findsNothing);
-      expect(find.byIcon(Icons.auto_stories_rounded), findsOneWidget);
+      expect(find.text('تمرير تلقائي'), findsOneWidget);
+      expect(find.text('تجويد مكبّر'), findsOneWidget);
+      expect(find.text('التسميع الصوتي'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // العودة للوضع الورقي
-      await tester.tap(find.byIcon(Icons.auto_stories_rounded));
+      // 3. التبديل إلى وضع «تجويد مكبّر» من القائمة السفلية
+      await tester.ensureVisible(find.text('تجويد مكبّر'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('تجويد مكبّر'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MadinahPaperPageView), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      // 4. التبديل عبر شاشة الإعدادات إلى «خط مكبّر» ثم العودة إلى «ورقي ١٥ سطراً»
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('خط مكبّر'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MadinahPaperPageView), findsNothing);
+
+      await tester.tap(find.text('ورقي ١٥ سطراً'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       expect(find.byType(MadinahPaperPageView), findsOneWidget);
       expect(tester.takeException(), isNull);

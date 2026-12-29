@@ -142,8 +142,8 @@ void main() {
     await tester.tap(find.text('اقرأ ورد اليوم الآن'));
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('النزول التلقائي'), findsOneWidget);
-    expect(find.byTooltip('مراجعة الحفظ'), findsOneWidget);
+    expect(find.byTooltip('أدوات المصحف والقراء'), findsOneWidget);
+    expect(find.byTooltip('إعدادات القراءة'), findsOneWidget);
   });
 
   testWidgets('Adhkar Hub, interactive Reader, Tasbih, Kunooz, and Hisn al-Muslim render cleanly without overflow', (tester) async {
@@ -246,7 +246,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('الوضع العمودي'), findsOneWidget);
-    expect(find.byTooltip('النزول التلقائي'), findsOneWidget);
+    expect(find.byTooltip('أدوات المصحف والقراء'), findsOneWidget);
   });
 
   testWidgets('Phase 4 & 5 screens (Qibla, Calendar, Zakat, Taatak, Traveler) render cleanly without overflow', (tester) async {
