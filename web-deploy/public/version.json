@@ -1,19 +1,18 @@
 {
-  "version": "1.3.1",
-  "baseVersionCode": 13,
-  "arm64VersionCode": 2013,
-  "armv7VersionCode": 1013,
+  "version": "1.3.2",
+  "baseVersionCode": 14,
+  "arm64VersionCode": 2014,
+  "armv7VersionCode": 1014,
   "releaseDate": "2026-12-29",
-  "arm64Url": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.3.1-13",
-  "armv7Url": "https://islam-app.cloud.run/downloads/islam-android-armv7.apk?v=1.3.1-13",
-  "universalUrl": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.3.1-13",
+  "arm64Url": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.3.2-14",
+  "armv7Url": "https://islam-app.cloud.run/downloads/islam-android-armv7.apk?v=1.3.2-14",
+  "universalUrl": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.3.2-14",
   "arm64SizeMb": 29.8,
   "armv7SizeMb": 28.0,
   "changelogAr": [
-    "تمرير تلقائي فائق السلاسة (60/90/120Hz) حتى مع تفعيل تلوين التجويد",
-    "اختفاء شريط سرعة التمرير تلقائياً بعد 5 ثوانٍ لتوسيع القراءة",
-    "إزالة الفراغات العشوائية بين الآيات وإضافة فواصل صفحات هادئة",
-    "إعادة تصميم «كتاب التجويد الشامل» وإصلاح تقطّع الحروف في الأمثلة",
-    "تحسين بطاقة «عن التطبيق» ومنع التفاف النصوص في الإعدادات"
+    "تقويم فلكي يمني جديد (فجر 18° / عشاء 16°): العشاء بعد المغرب بنحو 68 دقيقة ويتغير تلقائياً مع الفصول",
+    "ترقية تلقائية لمستخدمي اليمن دون المساس بتعديلاتهم اليدوية",
+    "تحديث صامت فوري بالكيلوبايت للمواقيت والهلال والأذكار دون إعادة تحميل التطبيق",
+    "زر «تحديث المواقيت والبيانات الفوري» في الإعدادات"
   ]
 }
