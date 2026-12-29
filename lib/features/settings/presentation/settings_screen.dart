@@ -847,10 +847,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   ),
                   title: const Text(
                     '${AppBranding.appNameAr} — ${AppBranding.phaseLabel}',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
-                    '${l10n.appVersion} ${AppBranding.appVersion} • ${l10n.offlineNotice}',
+                    '${l10n.appVersion} ${AppBranding.appVersion} • 100% محلياً بلا إنترنت أو إعلانات',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11.5),
                   ),
                 ),
                 const Divider(),
@@ -862,9 +867,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         : update.isDownloading
                             ? 'جارٍ تنزيل التحديث (${(update.downloadProgress * 100).round()}%)...'
                             : update.hasUpdate
-                                ? 'يتوفر تحديث جديد (${update.latestInfo!.version}) — اضغط للتحديث التلقائي'
+                                ? 'يتوفر تحديث جديد (${update.latestInfo!.version}) — اضغط للتحديث'
                                 : (update.statusMessage ??
-                                    'التحقق من التحديثات التلقائية بدون إعادة تنزيل يدوي');
+                                    'تحقق من التحديثات التلقائية دون إعادة تنزيل');
                     return ListTile(
                       leading: Icon(
                         Icons.system_update_rounded,
@@ -872,9 +877,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                       ),
                       title: const Text(
                         'التحقق من التحديثات التلقائية',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.8,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      subtitle: Text(subtitle),
+                      subtitle: Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
                       trailing: update.isChecking
                           ? const SizedBox(
                               width: 18,
@@ -918,25 +933,38 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   leading: Icon(Icons.code_rounded, color: primary),
                   title: Text(
                     '${l10n.developerCreditLabel}: ${AppBranding.developerNameAr}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   subtitle: const Text(
-                    '${AppBranding.developerNameEn}\n${AppBranding.copyrightAr}',
-                    style: TextStyle(fontSize: 12, height: 1.5),
+                    '${AppBranding.developerNameEn} • © 2027',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.8),
                   ),
-                  isThreeLine: true,
                 ),
                 const Divider(),
                 ListTile(
                   leading: Icon(Icons.email_outlined, color: primary),
                   title: const Text(
                     'التواصل والدعم الفني',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  subtitle: const Text(AppBranding.supportEmail),
+                  subtitle: const Text(
+                    AppBranding.supportEmail,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.8),
+                  ),
                   trailing: const Icon(Icons.copy_rounded, size: 18),
                   onTap: () async {
                     await Clipboard.setData(
@@ -958,10 +986,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   ),
                   title: const Text(
                     'التواصل المباشر عبر واتساب',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   subtitle: const Text(
-                    '${AppBranding.supportWhatsappDisplay} • اضغط لبدء محادثة واتساب تلقائياً',
+                    '${AppBranding.supportWhatsappDisplay} • اضغط لبدء محادثة واتساب',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.2),
                   ),
                   trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                   onTap: () => _openWhatsappSupport(context),
@@ -971,10 +1007,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   leading: Icon(Icons.privacy_tip_outlined, color: primary),
                   title: const Text(
                     'سياسة الخصوصية',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   subtitle: const Text(
-                    'بياناتك تبقى 100% على جهازك بلا إعلانات ولا تتبّع',
+                    'بياناتك 100% على جهازك بلا إعلانات أو تتبّع',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.2),
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () {
@@ -1019,11 +1063,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 ListTile(
                   leading: Icon(Icons.share_rounded, color: primary),
                   title: const Text(
-                    'مشاركة تطبيق إسلام مع الأصدقاء والعائلة',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    'مشاركة تطبيق إسلام مع الأصدقاء',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   subtitle: const Text(
-                    'الدالّ على الخير كفاعله — شارك رابط التحميل المباشر',
+                    'الدالّ على الخير كفاعله — شارك رابط التحميل',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.2),
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () {

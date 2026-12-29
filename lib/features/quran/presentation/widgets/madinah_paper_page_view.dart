@@ -114,17 +114,19 @@ class _MadinahPaperPageViewState extends State<MadinahPaperPageView> {
             child: Center(
               child: SizedBox(
                 width: maxPageWidth,
-                child: _MadinahPageCanvas(
-                  dataset: widget.dataset,
-                  layout: widget.layout,
-                  themePreset: preset,
-                  bookmarkedKeys: bookmarkedKeys,
-                  highlightedKey: widget.highlightedKey,
-                  tajweedMatrix: widget.tajweedMatrix,
-                  useLongPressForAyah: widget.useLongPressForAyah,
-                  onAyahTap: widget.onAyahTap,
-                  availableWidth: maxPageWidth,
-                  availableHeight: null,
+                child: RepaintBoundary(
+                  child: _MadinahPageCanvas(
+                    dataset: widget.dataset,
+                    layout: widget.layout,
+                    themePreset: preset,
+                    bookmarkedKeys: bookmarkedKeys,
+                    highlightedKey: widget.highlightedKey,
+                    tajweedMatrix: widget.tajweedMatrix,
+                    useLongPressForAyah: widget.useLongPressForAyah,
+                    onAyahTap: widget.onAyahTap,
+                    availableWidth: maxPageWidth,
+                    availableHeight: null,
+                  ),
                 ),
               ),
             ),
@@ -167,21 +169,23 @@ class _MadinahPaperPageViewState extends State<MadinahPaperPageView> {
                   child: SizedBox(
                     width: innerWidth,
                     height: innerHeight,
-                    child: _MadinahPageCanvas(
-                    dataset: widget.dataset,
-                    layout: widget.layout,
-                    themePreset: preset,
-                    bookmarkedKeys: bookmarkedKeys,
-                    highlightedKey: widget.highlightedKey,
-                    tajweedMatrix: widget.tajweedMatrix,
-                    useLongPressForAyah: widget.useLongPressForAyah,
-                    onAyahTap: widget.onAyahTap,
-                    availableWidth: innerWidth,
-                    availableHeight: innerHeight,
+                    child: RepaintBoundary(
+                      child: _MadinahPageCanvas(
+                        dataset: widget.dataset,
+                        layout: widget.layout,
+                        themePreset: preset,
+                        bookmarkedKeys: bookmarkedKeys,
+                        highlightedKey: widget.highlightedKey,
+                        tajweedMatrix: widget.tajweedMatrix,
+                        useLongPressForAyah: widget.useLongPressForAyah,
+                        onAyahTap: widget.onAyahTap,
+                        availableWidth: innerWidth,
+                        availableHeight: innerHeight,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
             ),
 
             if (_isZoomed)

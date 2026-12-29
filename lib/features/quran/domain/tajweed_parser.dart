@@ -58,9 +58,17 @@ class TajweedParser {
     };
   }
 
+  static const int _maxCacheEntries = 2500;
+  static final Map<String, List<TajweedSegment>> _parseCache = {};
+  static final Map<String, List<List<TajweedSegment>>> _wordsCache = {};
+
   /// تحليل نص آية موسوم بـ `<tajweed ...>` إلى قائمة مقاطع مسطّحة خالية من الدوائر المنقطة
+  /// مع تخزين مؤقت في الذاكرة لتجنب إعادة التحليل أثناء التمرير السريع (120Hz)
   static List<TajweedSegment> parse(String markup) {
     if (markup.isEmpty) return const [];
+    final cached = _parseCache[markup];
+    if (cached != null) return cached;
+
     final rawSegments = <TajweedSegment>[];
     final stack = <TajweedColorCategory?>[];
     int pos = 0;
@@ -96,7 +104,14 @@ class TajweedParser {
       emit(markup.substring(pos));
     }
 
-    return _attachLeadingCombiningMarks(rawSegments);
+    final result = List<TajweedSegment>.unmodifiable(
+      _attachLeadingCombiningMarks(rawSegments),
+    );
+    if (_parseCache.length >= _maxCacheEntries) {
+      _parseCache.clear();
+    }
+    _parseCache[markup] = result;
+    return result;
   }
 
   /// ربط أي مقطع يبدأ بحركة مركّبة (مثل الألف الخنجرية `ٰ` بعد حرف غير متصل مثل `رَ`)
@@ -162,6 +177,10 @@ class TajweedParser {
   /// تقسيم مقاطع الآية إلى كلمات ملوّنة لمطابقتها بدقة 1:1 مع أسطر مصحف المدينة (15 سطراً)
   /// مع استبعاد رمز بداية الحزب المستقل `۞` لأن `MadinahPaperPageView` يعرضه من بيانات الأسطر مباشرة
   static List<List<TajweedSegment>> parseWords(String markup) {
+    if (markup.isEmpty) return const [];
+    final cached = _wordsCache[markup];
+    if (cached != null) return cached;
+
     final flat = parse(markup);
     final words = <List<TajweedSegment>>[];
     var current = <TajweedSegment>[];
@@ -170,7 +189,7 @@ class TajweedParser {
       if (current.isEmpty) return;
       final joined = current.map((s) => s.text).join().trim();
       if (joined.isNotEmpty && joined != '۞') {
-        words.add(current);
+        words.add(List<TajweedSegment>.unmodifiable(current));
       }
       current = <TajweedSegment>[];
     }
@@ -187,7 +206,12 @@ class TajweedParser {
       }
     }
     flushWord();
-    return words;
+    final result = List<List<TajweedSegment>>.unmodifiable(words);
+    if (_wordsCache.length >= _maxCacheEntries) {
+      _wordsCache.clear();
+    }
+    _wordsCache[markup] = result;
+    return result;
   }
 
   /// بناء `InlineSpan` ملوّن بأحكام التجويد مع الحفاظ الكامل على اتصال الحروف العربية

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -28,8 +29,8 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 /// - نمط صفحات مصحف المدينة الورقي (604 صفحة × 15 سطراً) مع تكبير باللمس حتى 3× وألوان التجويد
 /// - وضع «مصحف التجويد المخطّط المكبّر» بخط واضح وفواصل أفقية ومفتاح ألوان تفاعلي
 /// - وضع الخط المكبّر المريح + نمط القراءة المتصلة بالسورة
-/// - قائمة سفلية تظهر بلمسة واحدة: التمرير التلقائي + القراء الـ 21 (بث وتحميل) + التجويد + البحث + التسميع الصوتي
-/// - إمكانية تحريك الصفحة يدوياً أثناء التمرير التلقائي، وإيقاف التمرير/استئنافه بلمسة واحدة على الشاشة
+/// - قائمة سفلية تظهر بلمسة واحدة: التمرير التلقائي (VSync 120Hz) + القراء الـ 21 (بث وتحميل) + التجويد + البحث + التسميع الصوتي
+/// - اختفاء تلقائي لشريط سرعة التمرير بعد 5 ثوانٍ مع إمكانية التحريك اليدوي والإيقاف/الاستئناف بلمسة واحدة
 /// - ضغط مطوّل على أي آية للتفسير (9 تفاسير) والتلاوة من هنا والحفظ والمشاركة
 class MushafReaderScreen extends ConsumerStatefulWidget {
   const MushafReaderScreen({
@@ -49,7 +50,8 @@ class MushafReaderScreen extends ConsumerStatefulWidget {
   ConsumerState<MushafReaderScreen> createState() => _MushafReaderScreenState();
 }
 
-class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
+class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
+    with SingleTickerProviderStateMixin {
   late PageController _pageController;
   final ScrollController _continuousScrollController = ScrollController();
   final Map<int, ScrollController> _pagedScrollControllers = {};
@@ -60,13 +62,16 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
   bool _showBottomDock = false;
   bool _isPageZoomed = false;
 
-  // حالة التمرير التلقائي التفاعلي (يدعم التوقف المؤقت بلمسة + التحريك اليدوي أثناء التمرير)
+  // محرك التمرير التلقائي المتزامن مع VSync الشاشة (60 / 90 / 120 هرتز) + اختفاء شريط السرعة بعد 5 ثوانٍ
   bool _autoScrolling = false;
   bool _autoScrollPaused = false;
+  bool _autoScrollBarVisible = true;
   bool _userDraggingScroll = false;
-  int _paperAutoScrollTicks = 0;
-  Timer? _autoScrollTimer;
+  double _paperAutoScrollElapsedSec = 0.0;
+  Ticker? _autoScrollTicker;
+  Duration? _lastAutoScrollElapsed;
   Timer? _resumeAfterDragTimer;
+  Timer? _autoHideSpeedBarTimer;
 
   final Set<String> _revealedHifzAyahs = <String>{};
   String? _highlightedAyahKey;
@@ -81,6 +86,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
       _highlightedAyahKey = '${widget.initialSurah}:${widget.initialAyah}';
     }
     _pageController = PageController(initialPage: _currentPage - 1);
+    _autoScrollTicker = createTicker(_onAutoScrollTick);
     unawaited(
       SystemChrome.setPreferredOrientations(const [
         DeviceOrientation.portraitUp,
@@ -145,7 +151,9 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
   @override
   void dispose() {
     _stopAutoScroll();
+    _autoScrollTicker?.dispose();
     _resumeAfterDragTimer?.cancel();
+    _autoHideSpeedBarTimer?.cancel();
     _pageController.dispose();
     _continuousScrollController.dispose();
     for (final c in _pagedScrollControllers.values) {
@@ -173,90 +181,148 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
     }
   }
 
-  void _startAutoScroll() {
-    _autoScrollTimer?.cancel();
-    _resumeAfterDragTimer?.cancel();
-    _paperAutoScrollTicks = 0;
-    setState(() {
-      _autoScrolling = true;
-      _autoScrollPaused = false;
-      _userDraggingScroll = false;
-      _showBottomDock = false;
-    });
-
-    _autoScrollTimer = Timer.periodic(const Duration(milliseconds: 35), (_) {
-      if (!mounted) {
-        _stopAutoScroll();
-        return;
-      }
-      if (_autoScrollPaused || _userDraggingScroll) {
-        return;
-      }
-
-      final readerSettings = ref.read(quranReaderSettingsProvider);
-      final stepPx = readerSettings.autoScrollSpeed * 0.95;
-
-      final controller =
-          readerSettings.readingMode == MushafReadingMode.continuousSurah
-              ? _continuousScrollController
-              : _controllerForPage(_currentPage);
-
-      if (!controller.hasClients ||
-          controller.position.maxScrollExtent <= 0.5) {
-        // في وضع المصحف الورقي العمودي (15 سطراً بدون تمرير داخلي): تقليب الصفحات تلقائياً ببطء مريح
-        if (readerSettings.readingMode == MushafReadingMode.paged604 &&
-            readerSettings.usePaperMushafLayout &&
-            !readerSettings.tajweedLinedMode &&
-            !_isPageZoomed) {
-          _paperAutoScrollTicks++;
-          final ticksPerPage = (18000 / (35 * readerSettings.autoScrollSpeed))
-              .round()
-              .clamp(120, 1200);
-          if (_paperAutoScrollTicks >= ticksPerPage) {
-            _paperAutoScrollTicks = 0;
-            if (_currentPage < QuranDataset.totalPages &&
-                _pageController.hasClients) {
-              _pageController.nextPage(
-                duration: const Duration(milliseconds: 420),
-                curve: Curves.easeOutCubic,
-              );
-            } else {
-              _stopAutoScroll();
-            }
-          }
-        }
-        return;
-      }
-      final maxExtent = controller.position.maxScrollExtent;
-      final nextOffset = controller.offset + stepPx;
-
-      if (nextOffset >= maxExtent) {
-        if (readerSettings.readingMode == MushafReadingMode.paged604 &&
-            _currentPage < QuranDataset.totalPages) {
-          _pageController.nextPage(
-            duration: const Duration(milliseconds: 380),
-            curve: Curves.easeOutCubic,
-          );
-        } else {
-          _stopAutoScroll();
-        }
-      } else {
-        controller.jumpTo(nextOffset);
+  void _scheduleAutoHideSpeedBar() {
+    _autoHideSpeedBarTimer?.cancel();
+    if (!_autoScrolling || _autoScrollPaused) return;
+    _autoHideSpeedBarTimer = Timer(const Duration(seconds: 5), () {
+      if (!mounted || !_autoScrolling || _autoScrollPaused) return;
+      if (_autoScrollBarVisible) {
+        setState(() => _autoScrollBarVisible = false);
       }
     });
   }
 
+  void _revealSpeedBarTemporarily() {
+    if (!_autoScrolling) return;
+    setState(() => _autoScrollBarVisible = true);
+    _scheduleAutoHideSpeedBar();
+  }
+
+  void _toggleAutoScrollPause() {
+    if (!_autoScrolling) return;
+    final nextPaused = !_autoScrollPaused;
+    _lastAutoScrollElapsed = null;
+    if (nextPaused) {
+      _autoHideSpeedBarTimer?.cancel();
+      setState(() {
+        _autoScrollPaused = true;
+        _autoScrollBarVisible = true;
+      });
+    } else {
+      setState(() {
+        _autoScrollPaused = false;
+        _autoScrollBarVisible = true;
+      });
+      _scheduleAutoHideSpeedBar();
+    }
+  }
+
+  void _startAutoScroll() {
+    _resumeAfterDragTimer?.cancel();
+    _autoHideSpeedBarTimer?.cancel();
+    _paperAutoScrollElapsedSec = 0.0;
+    _lastAutoScrollElapsed = null;
+    setState(() {
+      _autoScrolling = true;
+      _autoScrollPaused = false;
+      _autoScrollBarVisible = true;
+      _userDraggingScroll = false;
+      _showBottomDock = false;
+    });
+    if (_autoScrollTicker != null && !_autoScrollTicker!.isActive) {
+      _autoScrollTicker!.start();
+    }
+    _scheduleAutoHideSpeedBar();
+  }
+
+  void _onAutoScrollTick(Duration elapsed) {
+    if (!mounted || !_autoScrolling) {
+      _stopAutoScroll();
+      return;
+    }
+
+    final prev = _lastAutoScrollElapsed;
+    _lastAutoScrollElapsed = elapsed;
+    if (prev == null) return;
+
+    if (_autoScrollPaused || _userDraggingScroll) {
+      return;
+    }
+
+    // حساب فرق الزمن بدقة الميكروثانية (مقيّد بـ 50ms لمنع أي قفزة بعد التوقف)
+    final dt = ((elapsed - prev).inMicroseconds / 1000000.0).clamp(0.0, 0.05);
+    if (dt <= 0) return;
+
+    final readerSettings = ref.read(quranReaderSettingsProvider);
+    // سرعة ناعمة متزامنة 1:1 مع تردد الشاشة (60 / 90 / 120Hz)
+    final stepPx = readerSettings.autoScrollSpeed * 36.0 * dt;
+
+    final controller =
+        readerSettings.readingMode == MushafReadingMode.continuousSurah
+            ? _continuousScrollController
+            : _controllerForPage(_currentPage);
+
+    if (!controller.hasClients ||
+        controller.position.maxScrollExtent <= 0.5) {
+      // في وضع المصحف الورقي العمودي (15 سطراً بدون تمرير داخلي): تقليب الصفحات تلقائياً ببطء مريح
+      if (readerSettings.readingMode == MushafReadingMode.paged604 &&
+          readerSettings.usePaperMushafLayout &&
+          !readerSettings.tajweedLinedMode &&
+          !_isPageZoomed) {
+        _paperAutoScrollElapsedSec += dt;
+        final secondsPerPage =
+            (18.0 / readerSettings.autoScrollSpeed).clamp(4.0, 42.0);
+        if (_paperAutoScrollElapsedSec >= secondsPerPage) {
+          _paperAutoScrollElapsedSec = 0.0;
+          if (_currentPage < QuranDataset.totalPages &&
+              _pageController.hasClients) {
+            _pageController.nextPage(
+              duration: const Duration(milliseconds: 420),
+              curve: Curves.easeOutCubic,
+            );
+          } else {
+            _stopAutoScroll();
+          }
+        }
+      }
+      return;
+    }
+
+    final position = controller.position;
+    final maxExtent = position.maxScrollExtent;
+    final nextOffset = position.pixels + stepPx;
+
+    if (nextOffset >= maxExtent) {
+      if (readerSettings.readingMode == MushafReadingMode.paged604 &&
+          _currentPage < QuranDataset.totalPages) {
+        _pageController.nextPage(
+          duration: const Duration(milliseconds: 380),
+          curve: Curves.easeOutCubic,
+        );
+      } else {
+        _stopAutoScroll();
+      }
+    } else {
+      controller.jumpTo(nextOffset);
+    }
+  }
+
   void _stopAutoScroll() {
-    _autoScrollTimer?.cancel();
-    _autoScrollTimer = null;
+    if (_autoScrollTicker != null && _autoScrollTicker!.isActive) {
+      _autoScrollTicker!.stop();
+    }
+    _lastAutoScrollElapsed = null;
     _resumeAfterDragTimer?.cancel();
     _resumeAfterDragTimer = null;
-    _paperAutoScrollTicks = 0;
+    _autoHideSpeedBarTimer?.cancel();
+    _autoHideSpeedBarTimer = null;
+    _paperAutoScrollElapsedSec = 0.0;
     _userDraggingScroll = false;
     if (mounted && (_autoScrolling || _autoScrollPaused)) {
       setState(() {
         _autoScrolling = false;
         _autoScrollPaused = false;
+        _autoScrollBarVisible = true;
       });
     }
   }
@@ -264,18 +330,20 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
   /// التعامل مع تحريك الصفحة باليد أثناء التمرير التلقائي دون إيقافه:
   /// يتوقف المحرك لحظياً أثناء لمس المستخدم ثم يواصل بسلاسة من الموضع الجديد
   bool _handleScrollNotification(ScrollNotification notification) {
-    if (!_autoScrolling) return false;
+    if (!_autoScrolling || notification is ScrollUpdateNotification) {
+      return false;
+    }
 
     if (notification is ScrollStartNotification &&
         notification.dragDetails != null) {
       _resumeAfterDragTimer?.cancel();
       _userDraggingScroll = true;
-      _paperAutoScrollTicks = 0;
+      _paperAutoScrollElapsedSec = 0.0;
     } else if (notification is UserScrollNotification) {
       if (notification.direction != ScrollDirection.idle) {
         _resumeAfterDragTimer?.cancel();
         _userDraggingScroll = true;
-        _paperAutoScrollTicks = 0;
+        _paperAutoScrollElapsedSec = 0.0;
       } else {
         _scheduleResumeAfterDrag();
       }
@@ -289,16 +357,17 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
     _resumeAfterDragTimer?.cancel();
     _resumeAfterDragTimer = Timer(const Duration(milliseconds: 550), () {
       if (!mounted) return;
+      _lastAutoScrollElapsed = null;
       _userDraggingScroll = false;
     });
   }
 
   /// اللمسة الواحدة على جسم المصحف:
-  /// - أثناء التمرير التلقائي: إيقاف مؤقت بلمسة واستئناف باللمسة التالية
+  /// - أثناء التمرير التلقائي: إيقاف مؤقت وإظهار شريط التحكم بلمسة، واستئناف وإخفاء تلقائي بعد 5 ثوانٍ باللمسة التالية
   /// - في القراءة العادية: إظهار/إخفاء القائمة السفلية السريعة
   void _handleCanvasSingleTap() {
     if (_autoScrolling) {
-      setState(() => _autoScrollPaused = !_autoScrollPaused);
+      _toggleAutoScrollPause();
       return;
     }
     setState(() => _showBottomDock = !_showBottomDock);
@@ -917,7 +986,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
                             Text(
                               rs.readingMode == MushafReadingMode.paged604
                                   ? '$juzLabel • $pageLabel'
-                                  : '$juzLabel • ${l10n.readingModeContinuous}',
+                                  : '$juzLabel • متصلة',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -1121,7 +1190,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
                                     final nextPage = index + 1;
                                     setState(() {
                                       _isPageZoomed = false;
-                                      _paperAutoScrollTicks = 0;
+                                      _paperAutoScrollElapsedSec = 0.0;
                                       _currentPage = nextPage;
                                       final list = dataset.ayahsOnPage(nextPage);
                                       if (list.isNotEmpty) {
@@ -1264,96 +1333,157 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
                   ),
                 ),
 
-              // شريط التمرير التلقائي الذكي (يُوقف/يُستأنف بلمسة واحدة على الشاشة + تحريك حر للصفحة)
+              // شريط التمرير التلقائي الذكي — يختفي تلقائياً بعد 5 ثوانٍ لتوسيع القراءة ويعود عند اللمس
               if (_autoScrolling)
                 Positioned(
                   left: 14,
                   right: 14,
                   bottom: MediaQuery.paddingOf(context).bottom + 12,
-                  child: Material(
-                    elevation: 6,
-                    color: preset.surfaceColor.withValues(alpha: 0.96),
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: preset.borderColor),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              IconButton(
-                                tooltip: _autoScrollPaused
-                                    ? 'استئناف التمرير'
-                                    : 'إيقاف مؤقت',
-                                onPressed: () => setState(
-                                  () => _autoScrollPaused = !_autoScrollPaused,
+                  child: IgnorePointer(
+                    ignoring: !_autoScrollBarVisible,
+                    child: AnimatedSlide(
+                      offset: _autoScrollBarVisible
+                          ? Offset.zero
+                          : const Offset(0, 1.35),
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
+                      child: AnimatedOpacity(
+                        opacity: _autoScrollBarVisible ? 1.0 : 0.0,
+                        duration: const Duration(milliseconds: 220),
+                        child: Material(
+                          elevation: 6,
+                          color: preset.surfaceColor.withValues(alpha: 0.96),
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: preset.borderColor),
+                            ),
+                            child: Row(
+                              children: [
+                                IconButton(
+                                  tooltip: _autoScrollPaused
+                                      ? 'استئناف التمرير'
+                                      : 'إيقاف مؤقت',
+                                  onPressed: _toggleAutoScrollPause,
+                                  icon: Icon(
+                                    _autoScrollPaused
+                                        ? Icons.play_circle_filled_rounded
+                                        : Icons.pause_circle_filled_rounded,
+                                    color: preset.accentColor,
+                                    size: 30,
+                                  ),
                                 ),
-                                icon: Icon(
-                                  _autoScrollPaused
-                                      ? Icons.play_circle_filled_rounded
-                                      : Icons.pause_circle_filled_rounded,
-                                  color: preset.accentColor,
-                                  size: 30,
-                                ),
-                              ),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _autoScrollPaused
-                                          ? 'متوقف مؤقتاً — المس الشاشة للاستئناف'
-                                          : '${l10n.autoScrollSpeed} ${rs.autoScrollSpeed.toStringAsFixed(1)}× • حرّك الصفحة بحرية',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: preset.textColor,
-                                      ),
-                                    ),
-                                    SliderTheme(
-                                      data: SliderTheme.of(context).copyWith(
-                                        trackHeight: 3,
-                                        thumbShape: const RoundSliderThumbShape(
-                                          enabledThumbRadius: 7,
+                                Expanded(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _autoScrollPaused
+                                            ? 'متوقف مؤقتاً — المس الشاشة للاستئناف'
+                                            : '${l10n.autoScrollSpeed} ${rs.autoScrollSpeed.toStringAsFixed(1)}× • يختفي خلال ٥ ثوانٍ',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: preset.textColor,
                                         ),
-                                        overlayShape:
-                                            SliderComponentShape.noOverlay,
                                       ),
-                                      child: Slider(
-                                        value: rs.autoScrollSpeed,
-                                        min: 0.5,
-                                        max: 3.0,
-                                        divisions: 10,
-                                        activeColor: preset.accentColor,
-                                        onChanged: (val) => ref
-                                            .read(
-                                              quranReaderSettingsProvider
-                                                  .notifier,
-                                            )
-                                            .setAutoScrollSpeed(val),
+                                      SliderTheme(
+                                        data: SliderTheme.of(context).copyWith(
+                                          trackHeight: 3,
+                                          thumbShape:
+                                              const RoundSliderThumbShape(
+                                            enabledThumbRadius: 7,
+                                          ),
+                                          overlayShape:
+                                              SliderComponentShape.noOverlay,
+                                        ),
+                                        child: Slider(
+                                          value: rs.autoScrollSpeed,
+                                          min: 0.5,
+                                          max: 3.0,
+                                          divisions: 10,
+                                          activeColor: preset.accentColor,
+                                          onChangeStart: (_) =>
+                                              _autoHideSpeedBarTimer?.cancel(),
+                                          onChanged: (val) {
+                                            ref
+                                                .read(
+                                                  quranReaderSettingsProvider
+                                                      .notifier,
+                                                )
+                                                .setAutoScrollSpeed(val);
+                                          },
+                                          onChangeEnd: (_) =>
+                                              _scheduleAutoHideSpeedBar(),
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              IconButton(
-                                tooltip: 'إنهاء التمرير التلقائي',
-                                onPressed: _stopAutoScroll,
-                                icon: Icon(
-                                  Icons.close_rounded,
-                                  color: preset.mutedTextColor,
-                                  size: 20,
+                                IconButton(
+                                  tooltip: 'إنهاء التمرير التلقائي',
+                                  onPressed: _stopAutoScroll,
+                                  icon: Icon(
+                                    Icons.close_rounded,
+                                    color: preset.mutedTextColor,
+                                    size: 20,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+              // شارة سرعة مصغّرة شفافة في الزاوية عند اختفاء الشريط لإظهاره فوراً دون إيقاف القراءة
+              if (_autoScrolling && !_autoScrollBarVisible)
+                PositionedDirectional(
+                  end: 14,
+                  bottom: MediaQuery.paddingOf(context).bottom + 12,
+                  child: Material(
+                    elevation: 3,
+                    color: preset.surfaceColor.withValues(alpha: 0.78),
+                    shape: StadiumBorder(
+                      side: BorderSide(
+                        color: preset.accentColor.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: InkWell(
+                      onTap: _revealSpeedBarTemporarily,
+                      customBorder: const StadiumBorder(),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.speed_rounded,
+                              size: 15,
+                              color: preset.accentColor,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${rs.autoScrollSpeed.toStringAsFixed(1)}×',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: preset.textColor,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -1690,7 +1820,7 @@ class _MushafSinglePageView extends StatefulWidget {
 }
 
 class _MushafSinglePageViewState extends State<_MushafSinglePageView> {
-  final GlobalKey _highlightedChunkKey = GlobalKey();
+  final GlobalKey _highlightedAnchorKey = GlobalKey();
   String? _lastScrolledKey;
 
   @override
@@ -1713,7 +1843,7 @@ class _MushafSinglePageViewState extends State<_MushafSinglePageView> {
     if (target == null || target == _lastScrolledKey) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final ctx = _highlightedChunkKey.currentContext;
+      final ctx = _highlightedAnchorKey.currentContext;
       if (ctx != null) {
         _lastScrolledKey = target;
         Scrollable.ensureVisible(
@@ -1799,21 +1929,21 @@ class _MushafSinglePageViewState extends State<_MushafSinglePageView> {
                       onLongPress: widget.onAyahLongPress,
                     )
                   else
-                    for (final chunk in _chunkAyahs(section.ayahs, 5))
-                      SizedBox(
-                        key: chunk.any((a) => a.key == widget.highlightedKey)
-                            ? _highlightedChunkKey
+                    SizedBox(
+                      width: double.infinity,
+                      child: _FlowingAyahParagraph(
+                        ayahs: section.ayahs,
+                        readerSettings: widget.readerSettings,
+                        tajweedMatrix: widget.tajweedMatrix,
+                        bookmarks: widget.bookmarks,
+                        highlightedKey: widget.highlightedKey,
+                        highlightedAnchorKey: section.ayahs
+                                .any((a) => a.key == widget.highlightedKey)
+                            ? _highlightedAnchorKey
                             : null,
-                        width: double.infinity,
-                        child: _FlowingAyahParagraph(
-                          ayahs: chunk,
-                          readerSettings: widget.readerSettings,
-                          tajweedMatrix: widget.tajweedMatrix,
-                          bookmarks: widget.bookmarks,
-                          highlightedKey: widget.highlightedKey,
-                          onAyahLongPress: widget.onAyahLongPress,
-                        ),
+                        onAyahLongPress: widget.onAyahLongPress,
                       ),
+                    ),
                 ],
                 const SizedBox(height: 16),
                 Container(
@@ -1844,7 +1974,8 @@ class _MushafSinglePageViewState extends State<_MushafSinglePageView> {
   }
 }
 
-/// عرض السورة كاملة بشكل متصل مع التمرير التلقائي الدقيق لموضع الآية المبحوث عنها
+/// عرض السورة كاملة بشكل متصل عالي الأداء (ListView.builder مجمّع بصفحات مصحف المدينة + RepaintBoundary)
+/// يمنع الفراغات العشوائية بين الآيات ويحافظ على سلاسة 120Hz حتى مع تفعيل تلوين أحكام التجويد في السور الطويلة
 class _ContinuousSurahView extends StatefulWidget {
   const _ContinuousSurahView({
     required this.dataset,
@@ -1879,38 +2010,62 @@ class _ContinuousSurahView extends StatefulWidget {
 }
 
 class _ContinuousSurahViewState extends State<_ContinuousSurahView> {
-  final GlobalKey _highlightedChunkKey = GlobalKey();
+  final GlobalKey _highlightedAnchorKey = GlobalKey();
+  late List<({int page, List<QuranAyah> ayahs})> _pageGroups;
   String? _lastScrolledKey;
 
   @override
   void initState() {
     super.initState();
+    _pageGroups = _groupAyahsByPage(widget.surah.ayahs);
     _scheduleScrollToHighlighted();
   }
 
   @override
   void didUpdateWidget(covariant _ContinuousSurahView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.surah.number != widget.surah.number) {
+      _pageGroups = _groupAyahsByPage(widget.surah.ayahs);
+      _lastScrolledKey = null;
+    }
     if (oldWidget.highlightedKey != widget.highlightedKey ||
         oldWidget.surah.number != widget.surah.number) {
       _scheduleScrollToHighlighted();
     }
   }
 
-  void _scheduleScrollToHighlighted() {
+  void _scheduleScrollToHighlighted({int attempt = 0}) {
     final target = widget.highlightedKey;
     if (target == null || target == _lastScrolledKey) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final ctx = _highlightedChunkKey.currentContext;
+      final ctx = _highlightedAnchorKey.currentContext;
       if (ctx != null) {
         _lastScrolledKey = target;
         Scrollable.ensureVisible(
           ctx,
           alignment: 0.22,
-          duration: const Duration(milliseconds: 340),
+          duration: const Duration(milliseconds: 320),
           curve: Curves.easeOutCubic,
         );
+        return;
+      }
+
+      // إذا كانت الآية في صفحة بعيدة داخل سورة طويلة (مثل آية الكرسي في البقرة):
+      // نقفز أولاً إلى تقدير موضع الصفحة لتُبنى في ListView.builder ثم نضبط الموضع بدقة على سطر الآية
+      if (attempt < 3 &&
+          _pageGroups.length > 1 &&
+          widget.scrollController.hasClients) {
+        final targetGroupIdx = _pageGroups.indexWhere(
+          (g) => g.ayahs.any((a) => a.key == target),
+        );
+        if (targetGroupIdx > 0) {
+          final maxExtent = widget.scrollController.position.maxScrollExtent;
+          final fraction = targetGroupIdx / _pageGroups.length;
+          final estimatedOffset = (fraction * maxExtent).clamp(0.0, maxExtent);
+          widget.scrollController.jumpTo(estimatedOffset);
+          _scheduleScrollToHighlighted(attempt: attempt + 1);
+        }
       }
     });
   }
@@ -1920,108 +2075,166 @@ class _ContinuousSurahViewState extends State<_ContinuousSurahView> {
     final preset = widget.readerSettings.themePreset;
     final isLandscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
-    final chunks = _chunkAyahs(widget.surah.ayahs, 5);
+    final horizontalPad = isLandscape ? 28.0 : 16.0;
 
-    return SingleChildScrollView(
+    // عدد العناصر: ترويسة السورة (0) + صفحات السورة (أو قائمة الحفظ) + أزرار التنقل بين السور
+    final bodyCount =
+        widget.readerSettings.hifzPeekMode ? 1 : _pageGroups.length;
+    final totalItems = bodyCount + 2;
+
+    return ListView.builder(
       controller: widget.scrollController,
-      padding: EdgeInsets.fromLTRB(
-        isLandscape ? 28 : 16,
-        12,
-        isLandscape ? 28 : 16,
-        112,
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 780),
-          child: Column(
-            children: [
-              SurahHeaderOrnament(
-                surah: widget.surah,
-                themePreset: preset,
-                useArabicDigits: widget.useArabicDigits,
-                fontSize: widget.readerSettings.fontSize,
-              ),
-              if (widget.readerSettings.hifzPeekMode)
-                _HifzAyahList(
-                  ayahs: widget.surah.ayahs,
-                  readerSettings: widget.readerSettings,
-                  revealedKeys: widget.revealedHifzKeys,
-                  onReveal: widget.onRevealHifz,
-                  onLongPress: widget.onAyahLongPress,
-                )
-              else
-                for (final chunk in chunks)
-                  SizedBox(
-                    key: chunk.any((a) => a.key == widget.highlightedKey)
-                        ? _highlightedChunkKey
-                        : null,
-                    width: double.infinity,
-                    child: _FlowingAyahParagraph(
-                      ayahs: chunk,
-                      readerSettings: widget.readerSettings,
-                      tajweedMatrix: widget.tajweedMatrix,
-                      bookmarks: widget.bookmarks,
-                      highlightedKey: widget.highlightedKey,
-                      onAyahLongPress: widget.onAyahLongPress,
+      cacheExtent: 1400,
+      padding: EdgeInsets.fromLTRB(horizontalPad, 12, horizontalPad, 112),
+      itemCount: totalItems,
+      itemBuilder: (context, index) {
+        Widget child;
+
+        if (index == 0) {
+          child = SurahHeaderOrnament(
+            surah: widget.surah,
+            themePreset: preset,
+            useArabicDigits: widget.useArabicDigits,
+            fontSize: widget.readerSettings.fontSize,
+          );
+        } else if (index == totalItems - 1) {
+          child = Padding(
+            padding: const EdgeInsets.only(top: 22),
+            child: Row(
+              children: [
+                if (widget.surah.number > 1)
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () =>
+                          widget.onNavigateSurah(widget.surah.number - 1),
+                      icon: const Icon(Icons.chevron_left_rounded),
+                      label: Text(
+                        widget.dataset
+                            .surahByNumber(widget.surah.number - 1)
+                            .nameAr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
-              const SizedBox(height: 22),
-              Row(
-                children: [
-                  if (widget.surah.number > 1)
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () =>
-                            widget.onNavigateSurah(widget.surah.number - 1),
-                        icon: const Icon(Icons.chevron_left_rounded),
-                        label: Text(
-                          widget.dataset
-                              .surahByNumber(widget.surah.number - 1)
-                              .nameAr,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                if (widget.surah.number > 1 &&
+                    widget.surah.number < QuranDataset.totalSurahs)
+                  const SizedBox(width: 10),
+                if (widget.surah.number < QuranDataset.totalSurahs)
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () =>
+                          widget.onNavigateSurah(widget.surah.number + 1),
+                      icon: const Icon(Icons.chevron_right_rounded),
+                      label: Text(
+                        widget.dataset
+                            .surahByNumber(widget.surah.number + 1)
+                            .nameAr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  if (widget.surah.number > 1 &&
-                      widget.surah.number < QuranDataset.totalSurahs)
-                    const SizedBox(width: 10),
-                  if (widget.surah.number < QuranDataset.totalSurahs)
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: () =>
-                            widget.onNavigateSurah(widget.surah.number + 1),
-                        icon: const Icon(Icons.chevron_right_rounded),
-                        label: Text(
-                          widget.dataset
-                              .surahByNumber(widget.surah.number + 1)
-                              .nameAr,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                  ),
+              ],
+            ),
+          );
+        } else if (widget.readerSettings.hifzPeekMode) {
+          child = _HifzAyahList(
+            ayahs: widget.surah.ayahs,
+            readerSettings: widget.readerSettings,
+            revealedKeys: widget.revealedHifzKeys,
+            onReveal: widget.onRevealHifz,
+            onLongPress: widget.onAyahLongPress,
+          );
+        } else {
+          final groupIdx = index - 1;
+          final group = _pageGroups[groupIdx];
+          final hasHighlighted = widget.highlightedKey != null &&
+              group.ayahs.any((a) => a.key == widget.highlightedKey);
+          final pageLabel = ArabicFormatters.formatInt(
+            group.page,
+            useArabicDigits: widget.useArabicDigits,
+          );
+
+          child = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // فاصل صفحه هادئ وأنيق فقط عند بداية صفحة جديدة داخل السور متعددة الصفحات
+              if (groupIdx > 0)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Divider(
+                          height: 1,
+                          thickness: 0.8,
+                          color: preset.borderColor.withValues(alpha: 0.65),
                         ),
                       ),
-                    ),
-                ],
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Text(
+                          'صفحة $pageLabel',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: preset.mutedTextColor,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Divider(
+                          height: 1,
+                          thickness: 0.8,
+                          color: preset.borderColor.withValues(alpha: 0.65),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              _FlowingAyahParagraph(
+                ayahs: group.ayahs,
+                readerSettings: widget.readerSettings,
+                tajweedMatrix: widget.tajweedMatrix,
+                bookmarks: widget.bookmarks,
+                highlightedKey: widget.highlightedKey,
+                highlightedAnchorKey:
+                    hasHighlighted ? _highlightedAnchorKey : null,
+                onAyahLongPress: widget.onAyahLongPress,
               ),
             ],
+          );
+        }
+
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 780),
+            child: child,
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
 
-List<List<QuranAyah>> _chunkAyahs(List<QuranAyah> source, int size) {
-  final result = <List<QuranAyah>>[];
-  for (int i = 0; i < source.length; i += size) {
-    final end = (i + size) > source.length ? source.length : i + size;
-    result.add(source.sublist(i, end));
+/// تجميع آيات السورة حسب صفحات مصحف المدينة الطبيعية (فصل نظيف عند نهاية كل صفحة بلا أي فراغات عشوائية)
+List<({int page, List<QuranAyah> ayahs})> _groupAyahsByPage(
+  List<QuranAyah> source,
+) {
+  final groups = <({int page, List<QuranAyah> ayahs})>[];
+  for (final ayah in source) {
+    if (groups.isEmpty || groups.last.page != ayah.page) {
+      groups.add((page: ayah.page, ayahs: [ayah]));
+    } else {
+      groups.last.ayahs.add(ayah);
+    }
   }
-  return result;
+  return groups;
 }
 
 /// فقرة آيات عثمانية متصلة تدعم ألوان التجويد والضغط المطوّل لفتح التفسير والتلاوة
-/// مع ترك اللمسة الواحدة حرة لإظهار القائمة السفلية أو إيقاف/استئناف التمرير التلقائي
+/// مع تخزين مؤقت (Memoization) لشجرة الـ TextSpan + RepaintBoundary لمنع إعادة التشكيل وضمان 120Hz سلس
 class _FlowingAyahParagraph extends StatefulWidget {
   const _FlowingAyahParagraph({
     required this.ayahs,
@@ -2030,6 +2243,7 @@ class _FlowingAyahParagraph extends StatefulWidget {
     required this.bookmarks,
     required this.highlightedKey,
     required this.onAyahLongPress,
+    this.highlightedAnchorKey,
   });
 
   final List<QuranAyah> ayahs;
@@ -2037,6 +2251,7 @@ class _FlowingAyahParagraph extends StatefulWidget {
   final List<List<String>>? tajweedMatrix;
   final List<QuranBookmark> bookmarks;
   final String? highlightedKey;
+  final GlobalKey? highlightedAnchorKey;
   final ValueChanged<QuranAyah> onAyahLongPress;
 
   @override
@@ -2045,6 +2260,16 @@ class _FlowingAyahParagraph extends StatefulWidget {
 
 class _FlowingAyahParagraphState extends State<_FlowingAyahParagraph> {
   final List<LongPressGestureRecognizer> _recognizers = [];
+
+  // تخزين مؤقت لشجرة الـ TextSpan حتى لا يُعيد Skia/HarfBuzz تشكيل الآيات عند إخفاء شريط السرعة أو تحديثات الواجهة
+  TextSpan? _cachedRootSpan;
+  List<QuranAyah>? _cachedAyahs;
+  double? _cachedFontSize;
+  MushafThemePreset? _cachedPreset;
+  bool? _cachedHasTajweed;
+  String? _cachedRelevantHighlight;
+  String? _cachedRelevantBookmarks;
+  GlobalKey? _cachedAnchorKey;
 
   @override
   void initState() {
@@ -2055,8 +2280,9 @@ class _FlowingAyahParagraphState extends State<_FlowingAyahParagraph> {
   @override
   void didUpdateWidget(covariant _FlowingAyahParagraph oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.ayahs != widget.ayahs) {
+    if (!identical(oldWidget.ayahs, widget.ayahs)) {
       _rebuildRecognizers();
+      _cachedRootSpan = null;
     }
   }
 
@@ -2081,20 +2307,62 @@ class _FlowingAyahParagraphState extends State<_FlowingAyahParagraph> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
+  TextSpan _resolveRootSpan() {
     final preset = widget.readerSettings.themePreset;
-    final isDark = preset == MushafThemePreset.dark;
-    final bookmarkedKeys = widget.bookmarks.map((b) => b.key).toSet();
+    final fontSize = widget.readerSettings.fontSize;
+    final hasTajweed = widget.tajweedMatrix != null;
 
+    // حساب توقيع العلامات والتظليل الخاص بهذه الفقرة فقط لتفادي إعادة البناء عند تغيّر آيات في صفحات أخرى
+    final localKeys = {for (final a in widget.ayahs) a.key};
+    final relevantHighlight =
+        (widget.highlightedKey != null && localKeys.contains(widget.highlightedKey))
+            ? widget.highlightedKey
+            : null;
+    final relevantBookmarked = <String>{};
+    for (final b in widget.bookmarks) {
+      if (localKeys.contains(b.key)) {
+        relevantBookmarked.add(b.key);
+      }
+    }
+    final bookmarkSig =
+        relevantBookmarked.isEmpty ? '' : (relevantBookmarked.toList()..sort()).join(',');
+
+    if (_cachedRootSpan != null &&
+        identical(_cachedAyahs, widget.ayahs) &&
+        _cachedFontSize == fontSize &&
+        _cachedPreset == preset &&
+        _cachedHasTajweed == hasTajweed &&
+        _cachedRelevantHighlight == relevantHighlight &&
+        _cachedRelevantBookmarks == bookmarkSig &&
+        identical(_cachedAnchorKey, widget.highlightedAnchorKey)) {
+      return _cachedRootSpan!;
+    }
+
+    final isDark = preset == MushafThemePreset.dark;
     final spans = <InlineSpan>[];
+
     for (int i = 0; i < widget.ayahs.length; i++) {
       final ayah = widget.ayahs[i];
-      final bg = widget.highlightedKey == ayah.key
+      final isHighlighted = relevantHighlight == ayah.key;
+      final isBookmarked = relevantBookmarked.contains(ayah.key);
+      final bg = isHighlighted
           ? preset.accentColor.withValues(alpha: 0.24)
-          : (bookmarkedKeys.contains(ayah.key)
-              ? AppColors.gold.withValues(alpha: 0.16)
-              : null);
+          : (isBookmarked ? AppColors.gold.withValues(alpha: 0.16) : null);
+
+      // مرساة غير مرئية بعرض 0 لانتقال البحث بدقة إلى سطر الآية بلا أي فراغ أو فاصل فقرات
+      if (isHighlighted && widget.highlightedAnchorKey != null) {
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: SizedBox(
+              key: widget.highlightedAnchorKey,
+              width: 0,
+              height: 0,
+            ),
+          ),
+        );
+      }
 
       String? tajweedMarkup;
       final matrix = widget.tajweedMatrix;
@@ -2122,41 +2390,57 @@ class _FlowingAyahParagraphState extends State<_FlowingAyahParagraph> {
           TextSpan(
             text: ayah.uthmaniText,
             recognizer: _recognizers[i],
-            style: TextStyle(backgroundColor: bg),
+            style: bg != null ? TextStyle(backgroundColor: bg) : null,
           ),
         );
       }
 
+      final trailingSpace = i < widget.ayahs.length - 1 ? ' ' : '';
       spans.add(
         TextSpan(
           text:
-              '${ayah.hasSajdah ? ' ۩' : ''} ${ArabicFormatters.formatInt(ayah.ayahNumber, useArabicDigits: true)} ',
+              '${ayah.hasSajdah ? ' ۩' : ''} ${ArabicFormatters.formatInt(ayah.ayahNumber, useArabicDigits: true)}$trailingSpace',
           recognizer: _recognizers[i],
           style: TextStyle(
             fontFamily: 'KfgqpcHafs',
             fontFamilyFallback: const ['AmiriQuran'],
-            fontSize: widget.readerSettings.fontSize,
-            color: bookmarkedKeys.contains(ayah.key)
-                ? AppColors.gold
-                : preset.accentColor,
+            fontSize: fontSize,
+            color: isBookmarked ? AppColors.gold : preset.accentColor,
             backgroundColor: bg,
           ),
         ),
       );
     }
 
-    return RichText(
-      textAlign: TextAlign.justify,
-      textDirection: TextDirection.rtl,
-      text: TextSpan(
-        style: TextStyle(
-          fontFamily: 'KfgqpcHafs',
-          fontFamilyFallback: const ['AmiriQuran'],
-          fontSize: widget.readerSettings.fontSize,
-          height: 2.15,
-          color: preset.textColor,
-        ),
-        children: spans,
+    final root = TextSpan(
+      style: TextStyle(
+        fontFamily: 'KfgqpcHafs',
+        fontFamilyFallback: const ['AmiriQuran'],
+        fontSize: fontSize,
+        height: 2.15,
+        color: preset.textColor,
+      ),
+      children: spans,
+    );
+
+    _cachedRootSpan = root;
+    _cachedAyahs = widget.ayahs;
+    _cachedFontSize = fontSize;
+    _cachedPreset = preset;
+    _cachedHasTajweed = hasTajweed;
+    _cachedRelevantHighlight = relevantHighlight;
+    _cachedRelevantBookmarks = bookmarkSig;
+    _cachedAnchorKey = widget.highlightedAnchorKey;
+    return root;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: RichText(
+        textAlign: TextAlign.justify,
+        textDirection: TextDirection.rtl,
+        text: _resolveRootSpan(),
       ),
     );
   }

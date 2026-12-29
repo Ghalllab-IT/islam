@@ -62,9 +62,25 @@ void main() {
       // التحقق من استبعاد رمز الحزب المنفصل ۞ في parseWords لضمان تطابق 1:1 مع الأسطر الـ 15
       final baqarah124Words = TajweedParser.parseWords(matrix[1][123]);
       expect(baqarah124Words.first.map((s) => s.text).join().trim(), isNot('۞'));
+
+      // التحقق من التخزين المؤقت في TajweedParser لضمان سلاسة 120Hz أثناء التمرير مع التجويد
+      expect(
+        identical(
+          TajweedParser.parse(matrix[1][189]),
+          TajweedParser.parse(matrix[1][189]),
+        ),
+        isTrue,
+      );
+      expect(
+        identical(
+          TajweedParser.parseWords(matrix[1][123]),
+          TajweedParser.parseWords(matrix[1][123]),
+        ),
+        isTrue,
+      );
     });
 
-    test('TajweedBookData covers 8 chapters and detailed Makharij tables offline', () {
+    test('TajweedBookData covers 8 chapters and uses Cairo/KFGQPC-safe diacritics', () {
       expect(TajweedBookData.chapters.length, 8);
       final makharijChapter = TajweedBookData.chapters.firstWhere(
         (c) => c.id == 'makharij',
@@ -73,6 +89,22 @@ void main() {
           .expand((l) => l.tables)
           .fold<int>(0, (sum, t) => sum + t.rows.length);
       expect(totalRows, greaterThanOrEqualTo(15));
+
+      // منع علامة U+06E1 / U+065E / U+0657 التي تقطع الحروف العربية عند التبديل لخط بديل
+      for (final ch in TajweedBookData.chapters) {
+        for (final ls in ch.lessons) {
+          for (final p in ls.paragraphs) {
+            expect(p.contains('\u06E1'), isFalse);
+            expect(p.contains('\u065E'), isFalse);
+            expect(p.contains('\u0657'), isFalse);
+          }
+          for (final ex in ls.examples) {
+            final full = '${ex.before}${ex.highlighted}${ex.after}';
+            expect(full.contains('\u06E1'), isFalse);
+            expect(full.contains('\u065E'), isFalse);
+          }
+        }
+      }
     });
   });
 

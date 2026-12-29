@@ -46,6 +46,13 @@ class _TajweedLinedPageViewState extends State<TajweedLinedPageView> {
   final Map<String, GlobalKey> _ayahKeys = {};
   String? _lastScrolledKey;
 
+  // تخزين مؤقت للأسطر المحسوبة لتفادي إعادة قياس TextPainter أثناء التمرير والتحديثات
+  int? _cachedPageNumber;
+  double? _cachedLineWidth;
+  double? _cachedFontSize;
+  bool? _cachedHasTajweed;
+  List<_LinedBlock>? _cachedBlocks;
+
   @override
   void initState() {
     super.initState();
@@ -78,6 +85,91 @@ class _TajweedLinedPageViewState extends State<TajweedLinedPageView> {
         );
       }
     });
+  }
+
+  List<_LinedBlock> _resolveBlocks({
+    required List<QuranAyah> ayahs,
+    required double lineWidth,
+    required double bigFontSize,
+  }) {
+    final hasTajweed = widget.tajweedMatrix != null;
+    if (_cachedBlocks != null &&
+        _cachedPageNumber == widget.pageNumber &&
+        _cachedLineWidth == lineWidth &&
+        _cachedFontSize == bigFontSize &&
+        _cachedHasTajweed == hasTajweed) {
+      return _cachedBlocks!;
+    }
+
+    final blocks = <_LinedBlock>[];
+    final wordTokens = <_TajweedToken>[];
+
+    void flushTokens() {
+      if (wordTokens.isEmpty) return;
+      final packed = _packIntoVisualLines(
+        wordTokens,
+        maxWidth: lineWidth,
+        fontSize: bigFontSize,
+      );
+      for (final line in packed) {
+        blocks.add(_LinedBlock.textLine(line));
+      }
+      wordTokens.clear();
+    }
+
+    int? lastSurah;
+    for (final ayah in ayahs) {
+      if (ayah.ayahNumber == 1 && lastSurah != ayah.surahNumber) {
+        flushTokens();
+        final surah = widget.dataset.surahByNumber(ayah.surahNumber);
+        blocks.add(_LinedBlock.surahHeader(surah));
+        if (surah.showsOpeningBismillah) {
+          blocks.add(const _LinedBlock.basmalah());
+        }
+      }
+      lastSurah = ayah.surahNumber;
+
+      final markup = _lookupMarkup(ayah.surahNumber, ayah.ayahNumber);
+      final words = markup != null
+          ? TajweedParser.parseWords(markup)
+          : ayah.uthmaniText
+              .split(RegExp(r'\s+'))
+              .where((w) => w.isNotEmpty)
+              .map((w) => [TajweedSegment(text: w)])
+              .toList(growable: false);
+
+      for (final wSegs in words) {
+        wordTokens.add(
+          _TajweedToken(
+            ayah: ayah,
+            segments: wSegs,
+            isEndMarker: false,
+          ),
+        );
+      }
+      wordTokens.add(
+        _TajweedToken(
+          ayah: ayah,
+          segments: [
+            TajweedSegment(
+              text: ArabicFormatters.formatInt(
+                ayah.ayahNumber,
+                useArabicDigits: true,
+              ),
+            ),
+          ],
+          isEndMarker: true,
+        ),
+      );
+    }
+    flushTokens();
+
+    _cachedPageNumber = widget.pageNumber;
+    _cachedLineWidth = lineWidth;
+    _cachedFontSize = bigFontSize;
+    _cachedHasTajweed = hasTajweed;
+    _cachedBlocks = blocks;
+    return blocks;
   }
 
   @override
@@ -120,71 +212,11 @@ class _TajweedLinedPageViewState extends State<TajweedLinedPageView> {
         builder: (context, constraints) {
           final maxWidth = math.min(constraints.maxWidth, 680.0);
           final lineWidth = math.max(220.0, maxWidth - 24.0);
-
-          // بناء الأسطر المخطّطة لكل مجموعة سور في الصفحة
-          final blocks = <_LinedBlock>[];
-          final wordTokens = <_TajweedToken>[];
-
-          void flushTokens() {
-            if (wordTokens.isEmpty) return;
-            final packed = _packIntoVisualLines(
-              wordTokens,
-              maxWidth: lineWidth,
-              fontSize: bigFontSize,
-            );
-            for (final line in packed) {
-              blocks.add(_LinedBlock.textLine(line));
-            }
-            wordTokens.clear();
-          }
-
-          int? lastSurah;
-          for (final ayah in ayahs) {
-            if (ayah.ayahNumber == 1 && lastSurah != ayah.surahNumber) {
-              flushTokens();
-              final surah = widget.dataset.surahByNumber(ayah.surahNumber);
-              blocks.add(_LinedBlock.surahHeader(surah));
-              if (surah.showsOpeningBismillah) {
-                blocks.add(const _LinedBlock.basmalah());
-              }
-            }
-            lastSurah = ayah.surahNumber;
-
-            // استخراج كلمات التجويد الملوّنة لهذه الآية
-            final markup = _lookupMarkup(ayah.surahNumber, ayah.ayahNumber);
-            final words = markup != null
-                ? TajweedParser.parseWords(markup)
-                : ayah.uthmaniText
-                    .split(RegExp(r'\s+'))
-                    .where((w) => w.isNotEmpty)
-                    .map((w) => [TajweedSegment(text: w)])
-                    .toList(growable: false);
-
-            for (final wSegs in words) {
-              wordTokens.add(
-                _TajweedToken(
-                  ayah: ayah,
-                  segments: wSegs,
-                  isEndMarker: false,
-                ),
-              );
-            }
-            wordTokens.add(
-              _TajweedToken(
-                ayah: ayah,
-                segments: [
-                  TajweedSegment(
-                    text: ArabicFormatters.formatInt(
-                      ayah.ayahNumber,
-                      useArabicDigits: true,
-                    ),
-                  ),
-                ],
-                isEndMarker: true,
-              ),
-            );
-          }
-          flushTokens();
+          final blocks = _resolveBlocks(
+            ayahs: ayahs,
+            lineWidth: lineWidth,
+            bigFontSize: bigFontSize,
+          );
 
           return SingleChildScrollView(
             controller: widget.scrollController,
@@ -289,28 +321,30 @@ class _TajweedLinedPageViewState extends State<TajweedLinedPageView> {
                                 anchorKey ??= k;
                               }
                             }
-                            return Container(
-                              key: anchorKey,
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 10,
-                                horizontal: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  bottom: BorderSide(
-                                    color: ruleLineColor,
-                                    width: 1.15,
+                            return RepaintBoundary(
+                              child: Container(
+                                key: anchorKey,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                  horizontal: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  border: Border(
+                                    bottom: BorderSide(
+                                      color: ruleLineColor,
+                                      width: 1.15,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              child: _LinedTajweedTextRow(
-                                tokens: lineTokens,
-                                fontSize: bigFontSize,
-                                isDark: isDark,
-                                preset: preset,
-                                bookmarkedKeys: bookmarkedKeys,
-                                highlightedKey: widget.highlightedKey,
-                                onAyahLongPress: widget.onAyahLongPress,
+                                child: _LinedTajweedTextRow(
+                                  tokens: lineTokens,
+                                  fontSize: bigFontSize,
+                                  isDark: isDark,
+                                  preset: preset,
+                                  bookmarkedKeys: bookmarkedKeys,
+                                  highlightedKey: widget.highlightedKey,
+                                  onAyahLongPress: widget.onAyahLongPress,
+                                ),
                               ),
                             );
                           },
