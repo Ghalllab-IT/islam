@@ -241,7 +241,7 @@ class _UnifiedSearchScreenState extends ConsumerState<UnifiedSearchScreen> {
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontFamily: 'AmiriQuran',
+                                      fontFamily: 'KfgqpcHafs',
                                       fontSize: 17,
                                       height: 1.7,
                                     ),

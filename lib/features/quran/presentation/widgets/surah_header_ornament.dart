@@ -55,7 +55,8 @@ class SurahHeaderOrnament extends StatelessWidget {
                   surah.nameAr,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: 'AmiriQuran',
+                    fontFamily: 'KfgqpcHafs',
+                    fontFamilyFallback: const ['AmiriQuran'],
                     fontSize: 22,
                     height: 1.5,
                     color: themePreset.textColor,
@@ -76,7 +77,8 @@ class SurahHeaderOrnament extends StatelessWidget {
               QuranDataset.bismillahUthmani,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'AmiriQuran',
+                fontFamily: 'KfgqpcHafs',
+                fontFamilyFallback: const ['AmiriQuran'],
                 fontSize: (fontSize * 0.92).clamp(18.0, 30.0),
                 height: 1.85,
                 color: themePreset.textColor,

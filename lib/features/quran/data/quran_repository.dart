@@ -19,8 +19,12 @@ class QuranRepository {
   Future<QuranDataset> loadQuran() async {
     if (_quranCache != null) return _quranCache!;
 
-    final data = await _loadGzippedJson('assets/data/quran_uthmani.json.gz')
-        as List<dynamic>;
+    final loaded = await Future.wait<dynamic>([
+      _loadGzippedJson('assets/data/quran_uthmani.json.gz'),
+      _loadGzippedJson('assets/data/quran_mushaf_lines.json.gz'),
+    ]);
+    final data = loaded[0] as List<dynamic>;
+    final rawPages = loaded[1] as List<dynamic>;
 
     final surahs = <QuranSurah>[];
     final ayahsByPage = <int, List<QuranAyah>>{};
@@ -89,6 +93,62 @@ class QuranRepository {
       }
     }
 
+    final pageLayouts = <int, MushafPageLayout>{};
+    for (final rawPage in rawPages) {
+      final map = rawPage as Map<String, dynamic>;
+      final pageNum = (map['p'] as num).toInt();
+      final juzNum = (map['j'] as num).toInt();
+      final rubNum = (map['r'] as num).toInt();
+      final primarySurah = (map['s'] as num).toInt();
+      final rawLines = map['l'] as List<dynamic>;
+
+      final lines = <MushafPageLine>[];
+      for (final rawLine in rawLines) {
+        final entry = rawLine as List<dynamic>;
+        final tag = entry[0] as String;
+        if (tag == 'H') {
+          lines.add(
+            MushafPageLine(
+              type: MushafLineType.surahHeader,
+              surahNumber: (entry[1] as num).toInt(),
+            ),
+          );
+        } else if (tag == 'B') {
+          lines.add(
+            MushafPageLine(
+              type: MushafLineType.basmalah,
+              surahNumber: (entry[1] as num).toInt(),
+            ),
+          );
+        } else {
+          final rawRuns = entry[1] as List<dynamic>;
+          final runs = <MushafLineRun>[
+            for (final r in rawRuns)
+              MushafLineRun(
+                surahNumber: ((r as List<dynamic>)[0] as num).toInt(),
+                ayahNumber: (r[1] as num).toInt(),
+                text: r[2] as String,
+                isEndMarker: (r[3] as num).toInt() == 1,
+              ),
+          ];
+          lines.add(
+            MushafPageLine(
+              type: MushafLineType.text,
+              runs: List<MushafLineRun>.unmodifiable(runs),
+            ),
+          );
+        }
+      }
+
+      pageLayouts[pageNum] = MushafPageLayout(
+        pageNumber: pageNum,
+        juzNumber: juzNum,
+        rubElHizb: rubNum,
+        primarySurahNumber: primarySurah,
+        lines: List<MushafPageLine>.unmodifiable(lines),
+      );
+    }
+
     _quranCache = QuranDataset(
       surahs: List<QuranSurah>.unmodifiable(surahs),
       ayahsByPage: Map<int, List<QuranAyah>>.unmodifiable({
@@ -96,6 +156,7 @@ class QuranRepository {
           e.key: List<QuranAyah>.unmodifiable(e.value),
       }),
       juzList: List<JuzMeta>.unmodifiable(juzList),
+      pageLayouts: Map<int, MushafPageLayout>.unmodifiable(pageLayouts),
     );
     return _quranCache!;
   }

@@ -17,6 +17,7 @@ class QuranStorageRepository {
   static const _kAutoScrollSpeed = 'quran_reader_autoscroll_speed';
   static const _kHifzMode = 'quran_reader_hifz_mode';
   static const _kKeepAwake = 'quran_reader_keep_awake';
+  static const _kPaperMushafLayout = 'quran_reader_paper_mushaf';
 
   LastReadPosition? loadLastRead() {
     final raw = _prefs.getString(_kLastRead);
@@ -64,6 +65,8 @@ class QuranStorageRepository {
               .clamp(0.5, 3.0),
       hifzPeekMode: _prefs.getBool(_kHifzMode) ?? defaults.hifzPeekMode,
       keepScreenAwake: _prefs.getBool(_kKeepAwake) ?? defaults.keepScreenAwake,
+      usePaperMushafLayout:
+          _prefs.getBool(_kPaperMushafLayout) ?? defaults.usePaperMushafLayout,
     );
   }
 
@@ -74,5 +77,6 @@ class QuranStorageRepository {
     await _prefs.setDouble(_kAutoScrollSpeed, settings.autoScrollSpeed);
     await _prefs.setBool(_kHifzMode, settings.hifzPeekMode);
     await _prefs.setBool(_kKeepAwake, settings.keepScreenAwake);
+    await _prefs.setBool(_kPaperMushafLayout, settings.usePaperMushafLayout);
   }
 }

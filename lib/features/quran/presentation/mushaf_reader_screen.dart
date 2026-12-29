@@ -11,13 +11,14 @@ import 'package:islam/features/khatmah/presentation/khatmah_provider.dart';
 import 'package:islam/features/quran/domain/quran_models.dart';
 import 'package:islam/features/quran/presentation/quran_providers.dart';
 import 'package:islam/features/quran/presentation/widgets/ayah_detail_sheet.dart';
+import 'package:islam/features/quran/presentation/widgets/madinah_paper_page_view.dart';
 import 'package:islam/features/quran/presentation/widgets/surah_header_ornament.dart';
 import 'package:islam/l10n/app_localizations.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 /// قارئ المصحف الشريف المتكامل:
-/// - نمط صفحات مصحف المدينة (604 صفحة)
-/// - نمط القراءة المتصلة بالسورة
+/// - نمط صفحات مصحف المدينة الورقي (604 صفحة × 15 سطراً) مع تكبير باللمس حتى 3×
+/// - وضع الخط المكبّر المريح + نمط القراءة المتصلة بالسورة
 /// - دعم كامل للقراءة بالوضع الأفقي والعمودي (تلقائياً وبزر تدوير فوري)
 /// - النزول التلقائي (Auto-Scroll) مع التحكم السلس بالسرعة
 /// - 3 أوضاع قراءة (ورقي دافئ / نهاري / ليلي) + التحكم بحجم الخط
@@ -47,7 +48,9 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
   late int _currentPage;
   late int _currentSurah;
   bool _immersive = false;
+  bool _isPageZoomed = false;
   bool _autoScrolling = false;
+  int _paperAutoScrollTicks = 0;
   Timer? _autoScrollTimer;
   final Set<String> _revealedHifzAyahs = <String>{};
   String? _highlightedAyahKey;
@@ -129,6 +132,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
 
   void _startAutoScroll() {
     _autoScrollTimer?.cancel();
+    _paperAutoScrollTicks = 0;
     setState(() => _autoScrolling = true);
 
     _autoScrollTimer = Timer.periodic(const Duration(milliseconds: 35), (_) {
@@ -144,7 +148,29 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
               ? _continuousScrollController
               : _controllerForPage(_currentPage);
 
-      if (!controller.hasClients) return;
+      if (!controller.hasClients) {
+        // في وضع المصحف الورقي العمودي (15 سطراً كاملة في الشاشة): تقليب الصفحات تلقائياً ببطء مريح
+        if (readerSettings.readingMode == MushafReadingMode.paged604 &&
+            readerSettings.usePaperMushafLayout &&
+            !_isPageZoomed) {
+          _paperAutoScrollTicks++;
+          final ticksPerPage =
+              (18000 / (35 * readerSettings.autoScrollSpeed)).round().clamp(120, 1200);
+          if (_paperAutoScrollTicks >= ticksPerPage) {
+            _paperAutoScrollTicks = 0;
+            if (_currentPage < QuranDataset.totalPages &&
+                _pageController.hasClients) {
+              _pageController.nextPage(
+                duration: const Duration(milliseconds: 420),
+                curve: Curves.easeOutCubic,
+              );
+            } else {
+              _stopAutoScroll();
+            }
+          }
+        }
+        return;
+      }
       final maxExtent = controller.position.maxScrollExtent;
       final nextOffset = controller.offset + stepPx;
 
@@ -167,6 +193,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
   void _stopAutoScroll() {
     _autoScrollTimer?.cancel();
     _autoScrollTimer = null;
+    _paperAutoScrollTicks = 0;
     if (mounted && _autoScrolling) {
       setState(() => _autoScrolling = false);
     }
@@ -213,6 +240,10 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
         builder: (context, ref, _) {
           final rs = ref.watch(quranReaderSettingsProvider);
           final notifier = ref.read(quranReaderSettingsProvider.notifier);
+          final isPaperActive =
+              rs.readingMode == MushafReadingMode.paged604 &&
+              rs.usePaperMushafLayout &&
+              !rs.hifzPeekMode;
 
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 26),
@@ -246,6 +277,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
                       selected: {rs.readingMode},
                       onSelectionChanged: (v) {
                         _stopAutoScroll();
+                        setState(() => _isPageZoomed = false);
                         notifier.setReadingMode(v.first);
                         if (v.first == MushafReadingMode.continuousSurah) {
                           final ayahs = dataset.ayahsOnPage(_currentPage);
@@ -265,6 +297,34 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
                       },
                     ),
                   ),
+
+                  // اختيار شكل الصفحة داخل وضع الـ 604 صفحة (ورقي 15 سطراً مقابل خط مكبّر مريح)
+                  if (rs.readingMode == MushafReadingMode.paged604) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<bool>(
+                        segments: const [
+                          ButtonSegment(
+                            value: true,
+                            label: Text('ورقي (١٥ سطراً)'),
+                            icon: Icon(Icons.auto_stories_rounded, size: 17),
+                          ),
+                          ButtonSegment(
+                            value: false,
+                            label: Text('خط مكبّر مريح'),
+                            icon: Icon(Icons.format_size_rounded, size: 17),
+                          ),
+                        ],
+                        selected: {rs.usePaperMushafLayout},
+                        onSelectionChanged: (v) {
+                          _stopAutoScroll();
+                          setState(() => _isPageZoomed = false);
+                          notifier.setUsePaperMushafLayout(v.first);
+                        },
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
 
                   // وضع الألوان القرائية (ورقي دافئ / نهاري / ليلي)
@@ -292,27 +352,54 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // التحكم بحجم الخط
-                  Row(
-                    children: [
-                      Text(
-                        l10n.fontSizeLabel,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                  // تلميح التكبير باللمس في الوضع الورقي، أو شريط حجم الخط في الوضع المكبّر/المتصل
+                  if (isPaperActive)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: rs.themePreset.accentColor.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      const Spacer(),
-                      Text(
-                        '${rs.fontSize.round()}',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.pinch_rounded,
+                            size: 20,
+                            color: rs.themePreset.accentColor,
+                          ),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Text(
+                              'يمكنك التكبير بإصبعين على الصفحة الورقية حتى ٣× مع الحفاظ على الأسطر الـ ١٥، أو التبديل إلى «خط مكبّر مريح» للتحكم بحجم الخط.',
+                              style: TextStyle(fontSize: 12.5, height: 1.5),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  Slider(
-                    value: rs.fontSize,
-                    min: 18,
-                    max: 38,
-                    divisions: 20,
-                    onChanged: notifier.setFontSize,
-                  ),
+                    )
+                  else ...[
+                    Row(
+                      children: [
+                        Text(
+                          l10n.fontSizeLabel,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const Spacer(),
+                        Text(
+                          '${rs.fontSize.round()}',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                    Slider(
+                      value: rs.fontSize,
+                      min: 18,
+                      max: 38,
+                      divisions: 20,
+                      onChanged: notifier.setFontSize,
+                    ),
+                  ],
 
                   const Divider(),
 
@@ -327,6 +414,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
                     value: rs.hifzPeekMode,
                     onChanged: (_) {
                       _revealedHifzAyahs.clear();
+                      setState(() => _isPageZoomed = false);
                       notifier.toggleHifzPeekMode();
                     },
                   ),
@@ -398,15 +486,19 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
 
         final reachedWirdEnd = widget.khatmahWirdEndPage != null &&
             _currentPage >= widget.khatmahWirdEndPage!;
-        final orientation = MediaQuery.orientationOf(context);
-        final isLandscape = orientation == Orientation.landscape;
+        final screenSize = MediaQuery.sizeOf(context);
+        final isLandscape = screenSize.width > screenSize.height;
+        final orientation =
+            isLandscape ? Orientation.landscape : Orientation.portrait;
 
         return Scaffold(
           backgroundColor: preset.backgroundColor,
           appBar: _immersive
               ? null
               : AppBar(
-                  toolbarHeight: isLandscape ? 52 : 68,
+                  toolbarHeight: isLandscape ? 48 : 58,
+                  titleSpacing: 12,
+                  centerTitle: false,
                   backgroundColor: preset.surfaceColor,
                   foregroundColor: preset.textColor,
                   title: isLandscape
@@ -419,46 +511,52 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontFamily: 'AmiriQuran',
-                                  fontSize: 18,
+                                  fontFamily: 'KfgqpcHafs',
+                                  fontSize: 17.5,
                                   color: preset.textColor,
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            Text(
-                              rs.readingMode == MushafReadingMode.paged604
-                                  ? '$juzLabel • $pageLabel'
-                                  : '$juzLabel • ${l10n.readingModeContinuous}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: preset.accentColor,
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                rs.readingMode == MushafReadingMode.paged604
+                                    ? '$juzLabel • $pageLabel'
+                                    : '$juzLabel • ${l10n.readingModeContinuous}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: preset.accentColor,
+                                ),
                               ),
                             ),
                           ],
                         )
                       : Column(
                           mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               activeSurah.nameAr,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontFamily: 'AmiriQuran',
-                                fontSize: 18,
+                                fontFamily: 'KfgqpcHafs',
+                                fontSize: 17,
                                 height: 1.3,
                                 color: preset.textColor,
                               ),
                             ),
-                            const SizedBox(height: 2),
                             Text(
                               rs.readingMode == MushafReadingMode.paged604
                                   ? '$juzLabel • $pageLabel'
                                   : '$juzLabel • ${l10n.readingModeContinuous}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: preset.accentColor,
                               ),
@@ -466,7 +564,42 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
                           ],
                         ),
                   actions: [
+                    if (rs.readingMode == MushafReadingMode.paged604 &&
+                        !rs.hifzPeekMode)
+                      IconButton(
+                        constraints: const BoxConstraints.tightFor(
+                          width: 38,
+                          height: 40,
+                        ),
+                        padding: EdgeInsets.zero,
+                        tooltip: rs.usePaperMushafLayout
+                            ? 'التبديل إلى الخط المكبّر المريح'
+                            : 'العودة إلى المصحف الورقي (١٥ سطراً)',
+                        onPressed: () {
+                          _stopAutoScroll();
+                          setState(() => _isPageZoomed = false);
+                          ref
+                              .read(quranReaderSettingsProvider.notifier)
+                              .setUsePaperMushafLayout(
+                                !rs.usePaperMushafLayout,
+                              );
+                        },
+                        icon: Icon(
+                          rs.usePaperMushafLayout
+                              ? Icons.format_size_rounded
+                              : Icons.auto_stories_rounded,
+                          size: 20,
+                          color: rs.usePaperMushafLayout
+                              ? null
+                              : preset.accentColor,
+                        ),
+                      ),
                     IconButton(
+                      constraints: const BoxConstraints.tightFor(
+                        width: 38,
+                        height: 40,
+                      ),
+                      padding: EdgeInsets.zero,
                       tooltip: isLandscape
                           ? 'الوضع العمودي'
                           : 'القراءة بالوضع الأفقي',
@@ -475,12 +608,19 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
                         isLandscape
                             ? Icons.stay_current_portrait_rounded
                             : Icons.stay_current_landscape_rounded,
+                        size: 20,
                       ),
                     ),
                     IconButton(
+                      constraints: const BoxConstraints.tightFor(
+                        width: 38,
+                        height: 40,
+                      ),
+                      padding: EdgeInsets.zero,
                       tooltip: l10n.hifzModeLabel,
                       onPressed: () {
                         _revealedHifzAyahs.clear();
+                        setState(() => _isPageZoomed = false);
                         ref
                             .read(quranReaderSettingsProvider.notifier)
                             .toggleHifzPeekMode();
@@ -489,24 +629,37 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
                         rs.hifzPeekMode
                             ? Icons.visibility_off_rounded
                             : Icons.visibility_outlined,
+                        size: 20,
                         color: rs.hifzPeekMode ? AppColors.gold : null,
                       ),
                     ),
                     IconButton(
+                      constraints: const BoxConstraints.tightFor(
+                        width: 38,
+                        height: 40,
+                      ),
+                      padding: EdgeInsets.zero,
                       tooltip: l10n.autoScrollLabel,
                       onPressed: _toggleAutoScroll,
                       icon: Icon(
                         _autoScrolling
                             ? Icons.pause_circle_filled_rounded
                             : Icons.play_circle_outline_rounded,
+                        size: 20,
                         color: _autoScrolling ? preset.accentColor : null,
                       ),
                     ),
                     IconButton(
+                      constraints: const BoxConstraints.tightFor(
+                        width: 38,
+                        height: 40,
+                      ),
+                      padding: EdgeInsets.zero,
                       tooltip: 'إعدادات القراءة',
                       onPressed: () => _showReaderSettingsSheet(dataset),
-                      icon: const Icon(Icons.tune_rounded),
+                      icon: const Icon(Icons.tune_rounded, size: 20),
                     ),
+                    const SizedBox(width: 4),
                   ],
                 ),
           body: Stack(
@@ -608,10 +761,15 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
                         child: rs.readingMode == MushafReadingMode.paged604
                             ? PageView.builder(
                                 controller: _pageController,
+                                physics: _isPageZoomed
+                                    ? const NeverScrollableScrollPhysics()
+                                    : null,
                                 itemCount: QuranDataset.totalPages,
                                 onPageChanged: (index) {
                                   final nextPage = index + 1;
                                   setState(() {
+                                    _isPageZoomed = false;
+                                    _paperAutoScrollTicks = 0;
                                     _currentPage = nextPage;
                                     final list = dataset.ayahsOnPage(nextPage);
                                     if (list.isNotEmpty) {
@@ -622,6 +780,31 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen> {
                                 },
                                 itemBuilder: (context, index) {
                                   final page = index + 1;
+                                  final pageLayout = dataset.layoutForPage(page);
+                                  if (rs.usePaperMushafLayout &&
+                                      !rs.hifzPeekMode &&
+                                      pageLayout != null) {
+                                    return MadinahPaperPageView(
+                                      dataset: dataset,
+                                      layout: pageLayout,
+                                      scrollController:
+                                          _controllerForPage(page),
+                                      themePreset: preset,
+                                      useArabicDigits: useArabicDigits,
+                                      bookmarks: bookmarks,
+                                      highlightedKey: _highlightedAyahKey,
+                                      onAyahTap: (ayah) =>
+                                          _openAyahSheet(dataset, ayah),
+                                      onZoomChanged: (zoomed) {
+                                        if (mounted &&
+                                            _isPageZoomed != zoomed) {
+                                          setState(
+                                            () => _isPageZoomed = zoomed,
+                                          );
+                                        }
+                                      },
+                                    );
+                                  }
                                   return _MushafSinglePageView(
                                     dataset: dataset,
                                     pageNumber: page,
@@ -1062,7 +1245,8 @@ class _FlowingAyahParagraphState extends State<_FlowingAyahParagraph> {
       textDirection: TextDirection.rtl,
       text: TextSpan(
         style: TextStyle(
-          fontFamily: 'AmiriQuran',
+          fontFamily: 'KfgqpcHafs',
+          fontFamilyFallback: const ['AmiriQuran'],
           fontSize: widget.readerSettings.fontSize,
           height: 2.15,
           color: preset.textColor,
@@ -1082,11 +1266,12 @@ class _FlowingAyahParagraphState extends State<_FlowingAyahParagraph> {
             ),
             TextSpan(
               text:
-                  '${widget.ayahs[i].hasSajdah ? ' ۩' : ''}${formatAyahOrnament(widget.ayahs[i].ayahNumber)}',
+                  '${widget.ayahs[i].hasSajdah ? ' ۩' : ''} ${ArabicFormatters.formatInt(widget.ayahs[i].ayahNumber, useArabicDigits: true)} ',
               recognizer: _recognizers[i],
               style: TextStyle(
-                fontFamily: 'AmiriQuran',
-                fontSize: widget.readerSettings.fontSize * 0.85,
+                fontFamily: 'KfgqpcHafs',
+                fontFamilyFallback: const ['AmiriQuran'],
+                fontSize: widget.readerSettings.fontSize,
                 color: bookmarkedKeys.contains(widget.ayahs[i].key)
                     ? AppColors.gold
                     : preset.accentColor,
@@ -1143,10 +1328,11 @@ class _HifzAyahList extends StatelessWidget {
                 ),
                 child: revealedKeys.contains(ayah.key)
                     ? Text(
-                        '${ayah.uthmaniText}${formatAyahOrnament(ayah.ayahNumber)}',
+                        '${ayah.uthmaniText} ${ArabicFormatters.formatInt(ayah.ayahNumber, useArabicDigits: true)}',
                         textAlign: TextAlign.justify,
                         style: TextStyle(
-                          fontFamily: 'AmiriQuran',
+                          fontFamily: 'KfgqpcHafs',
+                          fontFamilyFallback: const ['AmiriQuran'],
                           fontSize: readerSettings.fontSize,
                           height: 2.0,
                           color: preset.textColor,

@@ -264,7 +264,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                             title: Text(
                               surah.nameAr,
                               style: const TextStyle(
-                                fontFamily: 'AmiriQuran',
+                                fontFamily: 'KfgqpcHafs',
                                 fontSize: 18.5,
                                 height: 1.55,
                               ),
@@ -352,7 +352,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontFamily: 'AmiriQuran',
+                                fontFamily: 'KfgqpcHafs',
                                 fontSize: 14,
                               ),
                             ),
@@ -623,7 +623,7 @@ class _QuranSearchResults extends ConsumerWidget {
               leading: Icon(Icons.menu_book_rounded, color: primary),
               title: Text(
                 surah.nameAr,
-                style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 18),
+                style: const TextStyle(fontFamily: 'KfgqpcHafs', fontSize: 18),
               ),
               trailing: Text(
                 l10n.pageNumber(
@@ -659,7 +659,7 @@ class _QuranSearchResults extends ConsumerWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontFamily: 'AmiriQuran',
+                    fontFamily: 'KfgqpcHafs',
                     fontSize: 17,
                     height: 1.7,
                   ),

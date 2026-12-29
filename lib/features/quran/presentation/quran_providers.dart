@@ -128,6 +128,9 @@ class QuranReaderSettingsNotifier extends Notifier<QuranReaderSettings> {
 
   Future<void> setKeepScreenAwake(bool value) =>
       _update(state.copyWith(keepScreenAwake: value));
+
+  Future<void> setUsePaperMushafLayout(bool value) =>
+      _update(state.copyWith(usePaperMushafLayout: value));
 }
 
 final quranReaderSettingsProvider =

@@ -215,7 +215,8 @@ class _AyahDetailSheetState extends ConsumerState<_AyahDetailSheet> {
                 '﴿ ${widget.ayah.uthmaniText} ﴾',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontFamily: 'AmiriQuran',
+                  fontFamily: 'KfgqpcHafs',
+                  fontFamilyFallback: ['AmiriQuran'],
                   fontSize: 22,
                   height: 2.0,
                 ),

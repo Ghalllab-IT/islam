@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:islam/core/utils/arabic_formatters.dart';
 
 class QuranAyah {
   const QuranAyah({
@@ -53,8 +54,128 @@ class QuranSurah {
   int get firstPage => ayahs.isEmpty ? 1 : ayahs.first.page;
   int get firstJuz => ayahs.isEmpty ? 1 : ayahs.first.juz;
 
+  /// الاسم المختصر للسورة بدون كلمة «سُورَةُ» لعرضه في ترويسة صفحة المصحف الورقي
+  String get shortNameAr => nameAr.replaceFirst(RegExp(r'^سُورَةُ\s+'), '');
+
   /// هل تبدأ السورة ببسملة مستقلة (جميع السور ما عدا الفاتحة والتوبة)
   bool get showsOpeningBismillah => number != 1 && number != 9;
+}
+
+/// نوع السطر داخل صفحة مصحف المدينة الورقي (15 سطراً)
+enum MushafLineType {
+  surahHeader,
+  basmalah,
+  text,
+}
+
+/// مقطع نصي داخل سطر واحد من المصحف الورقي مرتبط برقم السورة والآية
+class MushafLineRun {
+  const MushafLineRun({
+    required this.surahNumber,
+    required this.ayahNumber,
+    required this.text,
+    required this.isEndMarker,
+  });
+
+  final int surahNumber;
+  final int ayahNumber;
+  final String text;
+  final bool isEndMarker;
+
+  String get ayahKey => '$surahNumber:$ayahNumber';
+}
+
+/// سطر واحد من أسطر صفحة مصحف المدينة (عنوان سورة أو بسملة أو سطر آيات)
+class MushafPageLine {
+  const MushafPageLine({
+    required this.type,
+    this.surahNumber,
+    this.runs = const [],
+  });
+
+  final MushafLineType type;
+  final int? surahNumber;
+  final List<MushafLineRun> runs;
+}
+
+/// التخطيط الدقيق لصفحة واحدة من مصحف المدينة النبوية (15 سطراً، و8 أسطر للصفحتين 1 و2)
+class MushafPageLayout {
+  const MushafPageLayout({
+    required this.pageNumber,
+    required this.juzNumber,
+    required this.rubElHizb,
+    required this.primarySurahNumber,
+    required this.lines,
+  });
+
+  final int pageNumber;
+  final int juzNumber;
+  final int rubElHizb;
+  final int primarySurahNumber;
+  final List<MushafPageLine> lines;
+
+  /// الصفحتان الأولى والثانية (الفاتحة وأول البقرة) لهما إطار زخرفي خاص من 8 أسطر
+  bool get isOrnamentalOpening => pageNumber <= 2;
+}
+
+const List<String> _kArabicJuzOrdinals = [
+  'الأول',
+  'الثاني',
+  'الثالث',
+  'الرابع',
+  'الخامس',
+  'السادس',
+  'السابع',
+  'الثامن',
+  'التاسع',
+  'العاشر',
+  'الحادي عشر',
+  'الثاني عشر',
+  'الثالث عشر',
+  'الرابع عشر',
+  'الخامس عشر',
+  'السادس عشر',
+  'السابع عشر',
+  'الثامن عشر',
+  'التاسع عشر',
+  'العشرون',
+  'الحادي والعشرون',
+  'الثاني والعشرون',
+  'الثالث والعشرون',
+  'الرابع والعشرون',
+  'الخامس والعشرون',
+  'السادس والعشرون',
+  'السابع والعشرون',
+  'الثامن والعشرون',
+  'التاسع والعشرون',
+  'الثلاثون',
+];
+
+/// تنسيق ترويسة الجزء والحزب والربع على طريقة مصحف المدينة
+/// مثال: «الجزء الأول، ثلاثة أرباع الحزب ٢»
+String formatMadinahJuzHizb(
+  int juzNumber,
+  int rubElHizb, {
+  required bool useArabicDigits,
+}) {
+  final safeJuz = juzNumber.clamp(1, 30);
+  final juzLabel = 'الجزء ${_kArabicJuzOrdinals[safeJuz - 1]}';
+
+  final safeRub = rubElHizb.clamp(1, 240);
+  final hizb = ((safeRub - 1) ~/ 4) + 1;
+  final quarter = (safeRub - 1) % 4;
+  final hizbNum = ArabicFormatters.formatInt(
+    hizb,
+    useArabicDigits: useArabicDigits,
+  );
+
+  final hizbLabel = switch (quarter) {
+    0 => 'الحزب $hizbNum',
+    1 => 'ربع الحزب $hizbNum',
+    2 => 'نصف الحزب $hizbNum',
+    _ => 'ثلاثة أرباع الحزب $hizbNum',
+  };
+  return '$juzLabel، $hizbLabel';
 }
 
 class JuzMeta {
@@ -181,31 +302,37 @@ enum MushafThemePreset {
   Color get backgroundColor => switch (this) {
         MushafThemePreset.sepia => const Color(0xFFFBF5E6),
         MushafThemePreset.light => const Color(0xFFFFFFFF),
-        MushafThemePreset.dark => const Color(0xFF0D1824),
+        MushafThemePreset.dark => const Color(0xFF05080C),
       };
 
   Color get surfaceColor => switch (this) {
         MushafThemePreset.sepia => const Color(0xFFF4EAD2),
         MushafThemePreset.light => const Color(0xFFF2F6F5),
-        MushafThemePreset.dark => const Color(0xFF152536),
+        MushafThemePreset.dark => const Color(0xFF101821),
       };
 
   Color get textColor => switch (this) {
-        MushafThemePreset.sepia => const Color(0xFF231D14),
-        MushafThemePreset.light => const Color(0xFF121C24),
-        MushafThemePreset.dark => const Color(0xFFECEAE2),
+        MushafThemePreset.sepia => const Color(0xFF201A12),
+        MushafThemePreset.light => const Color(0xFF111920),
+        MushafThemePreset.dark => const Color(0xFFF3EFE6),
+      };
+
+  Color get mutedTextColor => switch (this) {
+        MushafThemePreset.sepia => const Color(0xFF6B5D47),
+        MushafThemePreset.light => const Color(0xFF53636D),
+        MushafThemePreset.dark => const Color(0xFFA9B2BC),
       };
 
   Color get accentColor => switch (this) {
         MushafThemePreset.sepia => const Color(0xFF0D6E5B),
         MushafThemePreset.light => const Color(0xFF0D6E5B),
-        MushafThemePreset.dark => const Color(0xFFE5BE67),
+        MushafThemePreset.dark => const Color(0xFFD9B462),
       };
 
   Color get borderColor => switch (this) {
         MushafThemePreset.sepia => const Color(0xFFDCC9A3),
         MushafThemePreset.light => const Color(0xFFD9E4E0),
-        MushafThemePreset.dark => const Color(0xFF243B53),
+        MushafThemePreset.dark => const Color(0xFF1F2F3F),
       };
 
   static MushafThemePreset fromKey(String? key) =>
@@ -223,6 +350,7 @@ class QuranReaderSettings {
     required this.autoScrollSpeed,
     required this.hifzPeekMode,
     required this.keepScreenAwake,
+    this.usePaperMushafLayout = true,
   });
 
   final double fontSize;
@@ -232,6 +360,10 @@ class QuranReaderSettings {
   final bool hifzPeekMode;
   final bool keepScreenAwake;
 
+  /// تفعيل تخطيط المصحف الورقي المطابق لمصحف المدينة (15 سطراً) مع التكبير باللمس
+  /// أو التبديل إلى «الخط المكبّر المريح» القابل للتكبير بالتمرير
+  final bool usePaperMushafLayout;
+
   factory QuranReaderSettings.defaults() => const QuranReaderSettings(
         fontSize: 25.0,
         readingMode: MushafReadingMode.paged604,
@@ -239,6 +371,7 @@ class QuranReaderSettings {
         autoScrollSpeed: 1.0,
         hifzPeekMode: false,
         keepScreenAwake: true,
+        usePaperMushafLayout: true,
       );
 
   QuranReaderSettings copyWith({
@@ -248,6 +381,7 @@ class QuranReaderSettings {
     double? autoScrollSpeed,
     bool? hifzPeekMode,
     bool? keepScreenAwake,
+    bool? usePaperMushafLayout,
   }) {
     return QuranReaderSettings(
       fontSize: (fontSize ?? this.fontSize).clamp(18.0, 38.0),
@@ -256,6 +390,7 @@ class QuranReaderSettings {
       autoScrollSpeed: (autoScrollSpeed ?? this.autoScrollSpeed).clamp(0.5, 3.0),
       hifzPeekMode: hifzPeekMode ?? this.hifzPeekMode,
       keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
+      usePaperMushafLayout: usePaperMushafLayout ?? this.usePaperMushafLayout,
     );
   }
 }
@@ -266,20 +401,32 @@ class QuranDataset {
     required this.surahs,
     required this.ayahsByPage,
     required this.juzList,
+    this.pageLayouts = const {},
   });
 
   static const int totalPages = 604;
   static const int totalSurahs = 114;
   static const int totalJuz = 30;
   static const String bismillahUthmani =
-      'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+      'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
 
   final List<QuranSurah> surahs;
   final Map<int, List<QuranAyah>> ayahsByPage;
   final List<JuzMeta> juzList;
+  final Map<int, MushafPageLayout> pageLayouts;
 
   QuranSurah surahByNumber(int number) => surahs[(number - 1).clamp(0, 113)];
 
   List<QuranAyah> ayahsOnPage(int page) =>
       ayahsByPage[page.clamp(1, totalPages)] ?? const [];
+
+  MushafPageLayout? layoutForPage(int page) =>
+      pageLayouts[page.clamp(1, totalPages)];
+
+  QuranAyah? ayahByKey(int surahNumber, int ayahNumber) {
+    if (surahNumber < 1 || surahNumber > surahs.length) return null;
+    final ayahs = surahs[surahNumber - 1].ayahs;
+    if (ayahNumber < 1 || ayahNumber > ayahs.length) return null;
+    return ayahs[ayahNumber - 1];
+  }
 }

@@ -175,7 +175,8 @@ class _AyahImageCardSheetState extends State<_AyahImageCardSheet> {
                     '﴿ ${widget.ayah.uthmaniText} ﴾',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: 'AmiriQuran',
+                      fontFamily: 'KfgqpcHafs',
+                      fontFamilyFallback: const ['AmiriQuran'],
                       fontSize: widget.ayah.uthmaniText.length > 180 ? 20 : 24,
                       height: 2.05,
                       color: textColor,
