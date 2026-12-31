@@ -78,7 +78,7 @@ jobs:
 
           t0 = time.time()
           sizes = {}
-          with concurrent.futures.ProcessPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
+          with concurrent.futures.ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
               for p, sz in ex.map(render_page, range(1, 605)):
                   sizes[p] = sz
                   if p % 150 == 0 or p == 604:
@@ -102,28 +102,45 @@ jobs:
       - name: Upload 604 WebP pages + manifest.json to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           python3 - <<'PY'
           import concurrent.futures, glob, json, os, subprocess, time
 
           TAG = "mushaf-madinah-1405-v1"
+          REPO = os.environ["GH_REPO"]
           OUT_DIR = "/tmp/mushaf/webp"
 
-          chk = subprocess.run(["gh", "release", "view", TAG, "--json", "assets"], capture_output=True, text=True)
+          def get_release_id():
+              res = subprocess.run(
+                  ["gh", "api", f"repos/{REPO}/releases/tags/{TAG}", "--jq", ".id"],
+                  capture_output=True, text=True,
+              )
+              return res.stdout.strip() if res.returncode == 0 else None
+
+          def list_all_asset_names(release_id):
+              out = subprocess.check_output(
+                  ["gh", "api", "--paginate", f"repos/{REPO}/releases/{release_id}/assets?per_page=100", "--jq", ".[].name"],
+                  text=True,
+              )
+              return {line.strip() for line in out.splitlines() if line.strip()}
+
+          rel_id = get_release_id()
           existing = set()
-          if chk.returncode != 0:
+          if not rel_id:
               subprocess.run([
                   "gh", "release", "create", TAG,
                   "--title", "Madinah Mushaf 1405H Assets (v1)",
                   "--notes", "604 transparent lossless WebP pages (KFGQPC 1405H, Uthman Taha via quran-ws/quran-svg v3.0.0).",
                   "--latest=false",
               ], check=True)
+              rel_id = get_release_id()
           else:
-              existing = {a["name"] for a in json.loads(chk.stdout).get("assets", [])}
+              existing = list_all_asset_names(rel_id)
 
           files = sorted(glob.glob(f"{OUT_DIR}/*.webp")) + [f"{OUT_DIR}/manifest.json"]
           todo = [f for f in files if os.path.basename(f) not in existing]
-          print(f"Uploading {len(todo)} assets...")
+          print(f"Existing={len(existing)}, Uploading={len(todo)} assets...", flush=True)
 
           chunks = [todo[i:i+15] for i in range(0, len(todo), 15)]
           def upload_chunk(chunk):
@@ -139,15 +156,16 @@ jobs:
 
           done = 0
           t0 = time.time()
-          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
-              for cnt, err in ex.map(upload_chunk, chunks):
-                  if err:
-                      raise SystemExit(f"Upload failed: {err}")
-                  done += cnt
-                  print(f"Uploaded {done}/{len(todo)} ({time.time()-t0:.1f}s)", flush=True)
+          if chunks:
+              with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+                  for cnt, err in ex.map(upload_chunk, chunks):
+                      if err:
+                          raise SystemExit(f"Upload failed: {err}")
+                      done += cnt
+                      print(f"Uploaded {done}/{len(todo)} ({time.time()-t0:.1f}s)", flush=True)
 
-          verify = json.loads(subprocess.check_output(["gh", "release", "view", TAG, "--json", "assets"], text=True))
-          count = len(verify["assets"])
+          final_names = list_all_asset_names(rel_id)
+          count = len(final_names)
           print(f"VERIFIED ASSETS COUNT: {count}")
           assert count == 605, f"Expected 605 assets, got {count}"
           PY
