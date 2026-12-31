@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="color-scheme" content="light dark" />
+  <title>لوحة إحصائيات تطبيق إسلام — خاصة بالمشرف</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --emerald-deep: #0A4D40;
+      --emerald: light-dark(#0D6E5B, #2BB696);
+      --emerald-soft: light-dark(rgba(13, 110, 91, 0.10), rgba(43, 182, 150, 0.16));
+      --gold: #D4A94E;
+      --bg: light-dark(#F4F7F6, #0B1519);
+      --surface: light-dark(#FFFFFF, #122127);
+      --surface-alt: light-dark(#EEF4F2, #182C33);
+      --text: light-dark(#102420, #ECF4F2);
+      --muted: light-dark(#4D6560, #9DB6B0);
+      --border: light-dark(#DDE7E4, #223840);
+      --danger: light-dark(#B42318, #F97066);
+      --shadow: light-dark(0 10px 30px rgba(10, 77, 64, 0.07), 0 12px 32px rgba(0, 0, 0, 0.35));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14.5px;
+      line-height: 1.55;
+      min-height: 100dvh;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, #073B31, #0C5F4E 65%, #102A3F);
+      color: #fff;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .topbar-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 16px;
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(212, 169, 78, 0.75);
+      object-fit: cover;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button, .btn {
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 11px;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:focus-visible, input:focus-visible, a:focus-visible, .table-wrapper:focus-visible {
+      outline: 2.5px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .btn-primary {
+      background: var(--emerald-deep);
+      color: #fff;
+      border-color: transparent;
+      width: 100%;
+      padding: 11px 16px;
+      font-size: 15px;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px 14px 48px;
+    }
+
+    /* شاشة الدخول المحمية */
+    .login-wrap {
+      max-width: 420px;
+      margin: 40px auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .login-card h1 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .login-card p {
+      color: var(--muted);
+      font-size: 13.5px;
+      margin-bottom: 18px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-weight: 700;
+      font-size: 13.5px;
+      margin-bottom: 6px;
+    }
+
+    .password-box {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .password-box input {
+      flex: 1;
+      font-family: inherit;
+      font-size: 15px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      direction: ltr;
+      text-align: left;
+    }
+
+    .toggle-pw {
+      white-space: nowrap;
+      padding: 0 12px;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      min-height: 20px;
+    }
+
+    /* لوحة الإحصائيات */
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      color: var(--muted);
+      font-size: 12.8px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--emerald);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .kpi-sub {
+      color: var(--muted);
+      font-size: 11.5px;
+      margin-top: 4px;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 720px) {
+      .split-grid {
+        grid-template-columns: 1.25fr 1fr;
+      }
+    }
+
+    .card h2 {
+      font-size: 16px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .bar-row {
+      margin-bottom: 10px;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .bar-track {
+      height: 10px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--emerald-deep), var(--emerald));
+      border-radius: 999px;
+    }
+
+    .bar-fill-gold {
+      background: linear-gradient(90deg, #B88A2E, var(--gold));
+    }
+
+    .empty-note {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 8px 0;
+    }
+
+    /* رسم بياني مبسّط لآخر 14 يوماً */
+    .spark-chart {
+      display: grid;
+      grid-template-columns: repeat(14, 1fr);
+      gap: 4px;
+      align-items: end;
+      height: 110px;
+      padding-top: 12px;
+      margin-bottom: 8px;
+    }
+
+    .spark-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      gap: 4px;
+    }
+
+    .spark-bar {
+      width: 100%;
+      max-width: 24px;
+      min-height: 4px;
+      background: var(--emerald);
+      border-radius: 6px 6px 2px 2px;
+    }
+
+    .spark-lbl {
+      font-size: 9.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* جدول متجاوب حسب دليل Modern Web Guidance */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(460px, 72vh);
+      container-type: inline-size;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      --label-2: "الأجهزة النشطة";
+      --label-3: "أجهزة جديدة";
+      --label-4: "تحميلات APK";
+      --label-5: "فحوصات قديمة";
+    }
+
+    caption {
+      caption-side: top;
+      text-align: right;
+      padding: 10px 12px;
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--muted);
+      background: var(--surface-alt);
+    }
+
+    thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--surface-alt);
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--surface);
+      font-weight: 700;
+    }
+
+    @container (width < 560px) {
+      table, thead, tbody, tr, th, td {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tr {
+        margin: 10px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--surface);
+      }
+
+      tbody th {
+        position: static;
+        background: var(--surface-alt);
+      }
+
+      td {
+        display: flex;
+        justify-content: space-between;
+        white-space: normal;
+      }
+
+      td:nth-child(2)::before { content: var(--label-2) ": "; font-weight: 700; color: var(--muted); }
+      td:nth-child(3)::before { content: var(--label-3) ": "; font-weight: 700; color: var(--muted); }
+      td:nth-child(4)::before { content: var(--label-4) ": "; font-weight: 700; color: var(--muted); }
+      td:nth-child(5)::before { content: var(--label-5) ": "; font-weight: 700; color: var(--muted); }
+    }
+
+    .privacy-box {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--emerald-soft);
+      border: 1px solid var(--border);
+      font-size: 12.8px;
+      color: var(--text);
+    }
+
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <img src="/assets/app-icon.jpg" alt="شعار تطبيق إسلام" width="34" height="34" />
+        <span>إحصائيات تطبيق إسلام</span>
+      </a>
+      <div class="top-actions">
+        <button type="button" id="refreshBtn" class="btn-ghost" hidden>↻ تحديث</button>
+        <button type="button" id="logoutBtn" class="btn-ghost" hidden>تسجيل الخروج</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- واجهة الدخول المحمية برمز المشرف -->
+    <section id="loginSection" class="login-wrap">
+      <div class="card login-card">
+        <h1>لوحة الإحصائيات الخاصة</h1>
+        <p>هذه الصفحة مخصّصة لصاحب التطبيق فقط لمتابعة عدد المستخدمين النشطين وتحميلات الـ APK دون جمع أي بيانات شخصية.</p>
+        <form id="loginForm">
+          <div class="field">
+            <label for="adminKey">رمز الدخول السري</label>
+            <div class="password-box">
+              <input
+                type="password"
+                id="adminKey"
+                name="adminKey"
+                autocomplete="current-password"
+                spellcheck="false"
+                enterkeyhint="done"
+                required
+              />
+              <button type="button" id="togglePwBtn" class="toggle-pw" aria-label="إظهار أو إخفاء الرمز">إظهار</button>
+            </div>
+          </div>
+          <div id="loginError" class="error-msg" role="alert"></div>
+          <button type="submit" id="loginSubmitBtn" class="btn-primary">دخول إلى لوحة الإحصائيات</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- محتوى لوحة الإحصائيات -->
+    <section id="dashboardSection" hidden>
+      <div class="status-row">
+        <span id="lastUpdatedText">جاري جلب الإحصائيات...</span>
+        <span id="yemenTodayText"></span>
+      </div>
+
+      <div class="kpi-grid">
+        <article class="kpi">
+          <div class="kpi-label">إجمالي الأجهزة الفريدة</div>
+          <div class="kpi-value" id="kpiUnique">0</div>
+          <div class="kpi-sub">من الإصدار 1.4.3 فأحدث</div>
+        </article>
+        <article class="kpi">
+          <div class="kpi-label">نشط اليوم</div>
+          <div class="kpi-value" id="kpiToday">0</div>
+          <div class="kpi-sub">بتوقيت اليمن</div>
+        </article>
+        <article class="kpi">
+          <div class="kpi-label">نشط آخر 7 أيام</div>
+          <div class="kpi-value" id="kpi7d">0</div>
+          <div class="kpi-sub">مستخدمون أسبوعيون</div>
+        </article>
+        <article class="kpi">
+          <div class="kpi-label">نشط آخر 30 يوماً</div>
+          <div class="kpi-value" id="kpi30d">0</div>
+          <div class="kpi-sub">مستخدمون شهريون</div>
+        </article>
+        <article class="kpi">
+          <div class="kpi-label">تحميلات APK المباشرة</div>
+          <div class="kpi-value" id="kpiDownloads">0</div>
+          <div class="kpi-sub" id="kpiDownloadsSub">من الخادم + GitHub</div>
+        </article>
+      </div>
+
+      <div class="split-grid">
+        <article class="card">
+          <h2>
+            <span>توزيع الإصدارات</span>
+            <span style="font-size:12px;color:var(--muted);font-weight:600" id="versionsTotalLabel"></span>
+          </h2>
+          <div id="versionsContainer"></div>
+        </article>
+
+        <article class="card">
+          <h2>توزيع النسخ والمعالجات</h2>
+          <div id="abisContainer"></div>
+        </article>
+      </div>
+
+      <article class="card" style="margin-bottom:16px">
+        <h2>نشاط آخر 14 يوماً (الأجهزة النشطة يومياً)</h2>
+        <div class="spark-chart" id="sparkChart" aria-hidden="true"></div>
+      </article>
+
+      <div tabindex="0" role="region" aria-labelledby="daily-caption" class="table-wrapper">
+        <table>
+          <caption id="daily-caption">السجل اليومي (آخر 14 يوماً بتوقيت اليمن)</caption>
+          <thead>
+            <tr>
+              <th>التاريخ</th>
+              <th>الأجهزة النشطة</th>
+              <th>أجهزة جديدة</th>
+              <th>تحميلات APK</th>
+              <th>فحوصات قديمة (قبل 1.4.3)</th>
+            </tr>
+          </thead>
+          <tbody id="dailyTableBody"></tbody>
+        </table>
+      </div>
+
+      <aside class="privacy-box">
+        <strong>التزام الخصوصية:</strong> لا يتم حفظ أي أسماء أو أرقام هواتف أو مواقع جغرافية أو عناوين IP في قاعدة البيانات. يُستخدم فقط معرّف عشوائي مجهول لكل تثبيت (من الإصدار 1.4.3 فأحدث) لمعرفة عدد الأجهزة الفريدة والإصدارات المستخدمة.
+      </aside>
+    </section>
+  </main>
+
+  <script type="module">
+    const loginSection = document.getElementById("loginSection");
+    const dashboardSection = document.getElementById("dashboardSection");
+    const loginForm = document.getElementById("loginForm");
+    const adminKeyInput = document.getElementById("adminKey");
+    const togglePwBtn = document.getElementById("togglePwBtn");
+    const loginError = document.getElementById("loginError");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    togglePwBtn.addEventListener("click", () => {
+      const hidden = adminKeyInput.type === "password";
+      adminKeyInput.type = hidden ? "text" : "password";
+      togglePwBtn.textContent = hidden ? "إخفاء" : "إظهار";
+    });
+
+    function showLogin(msg = "") {
+      loginSection.hidden = false;
+      dashboardSection.hidden = true;
+      refreshBtn.hidden = true;
+      logoutBtn.hidden = true;
+      loginError.textContent = msg;
+    }
+
+    function showDashboard() {
+      loginSection.hidden = true;
+      dashboardSection.hidden = false;
+      refreshBtn.hidden = false;
+      logoutBtn.hidden = false;
+      loginError.textContent = "";
+    }
+
+    function fmtNum(n) {
+      return Number(n || 0).toLocaleString("en-US");
+    }
+
+    function renderBars(container, items, total, gold = false) {
+      container.replaceChildren();
+      if (!items.length || total <= 0) {
+        const p = document.createElement("p");
+        p.className = "empty-note";
+        p.textContent = "لا توجد بيانات بعد — ستظهر تلقائياً مع تحديث المستخدمين وبدء التحميلات.";
+        container.appendChild(p);
+        return;
+      }
+      for (const item of items) {
+        const pct = Math.max(0, Math.min(100, (item.count / total) * 100));
+        const row = document.createElement("div");
+        row.className = "bar-row";
+
+        const meta = document.createElement("div");
+        meta.className = "bar-meta";
+        const name = document.createElement("span");
+        name.textContent = item.label;
+        const val = document.createElement("span");
+        val.textContent = `${fmtNum(item.count)} (${pct.toFixed(0)}%)`;
+        meta.append(name, val);
+
+        const track = document.createElement("div");
+        track.className = "bar-track";
+        const fill = document.createElement("div");
+        fill.className = gold ? "bar-fill bar-fill-gold" : "bar-fill";
+        fill.style.width = `${pct}%`;
+        track.appendChild(fill);
+
+        row.append(meta, track);
+        container.appendChild(row);
+      }
+    }
+
+    function renderStats(data) {
+      const t = data.totals || {};
+      const ghTotal = Number(data.github?.total || 0);
+      document.getElementById("kpiUnique").textContent = fmtNum(t.uniqueDevices);
+      document.getElementById("kpiToday").textContent = fmtNum(t.activeToday);
+      document.getElementById("kpi7d").textContent = fmtNum(t.active7d);
+      document.getElementById("kpi30d").textContent = fmtNum(t.active30d);
+      document.getElementById("kpiDownloads").textContent = fmtNum(t.apkDownloads + ghTotal);
+      document.getElementById("kpiDownloadsSub").textContent =
+        `الخادم: ${fmtNum(t.apkDownloads)} • GitHub: ${fmtNum(ghTotal)}`;
+
+      const dt = new Date(data.generatedAt);
+      const localTime = new Intl.DateTimeFormat("ar-YE", {
+        timeZone: "Asia/Aden",
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(dt);
+      document.getElementById("lastUpdatedText").textContent = `آخر تحديث: ${localTime}`;
+      document.getElementById("yemenTodayText").textContent =
+        `إجمالي فحوصات الإصدارات الأقدم: ${fmtNum(t.legacyChecksTotal)}`;
+
+      const versionItems = (data.versions || []).map((v) => ({
+        label: `الإصدار ${v.version}`,
+        count: v.count,
+      }));
+      const verTotal = versionItems.reduce((s, x) => s + x.count, 0);
+      document.getElementById("versionsTotalLabel").textContent =
+        verTotal > 0 ? `${fmtNum(verTotal)} جهاز` : "";
+      renderBars(document.getElementById("versionsContainer"), versionItems, verTotal, false);
+
+      const abiItems = [
+        { label: "تحميلات arm64 (الخفيفة)", count: t.arm64Downloads || 0 },
+        { label: "تحميلات armv7 (هواتف أقدم)", count: t.armv7Downloads || 0 },
+      ].filter((x) => x.count > 0);
+      const abiTotal = (t.arm64Downloads || 0) + (t.armv7Downloads || 0);
+      renderBars(document.getElementById("abisContainer"), abiItems, abiTotal, true);
+
+      // الرسم البياني لآخر 14 يوماً (من الأقدم إلى الأحدث)
+      const ordered = [...(data.daily || [])].reverse();
+      const maxActive = Math.max(1, ...ordered.map((d) => d.activeDevices));
+      const spark = document.getElementById("sparkChart");
+      spark.replaceChildren();
+      for (const d of ordered) {
+        const col = document.createElement("div");
+        col.className = "spark-col";
+        col.title = `${d.day}: ${d.activeDevices} جهاز نشط، ${d.apkDownloads} تحميل`;
+        const bar = document.createElement("div");
+        bar.className = "spark-bar";
+        bar.style.height = `${Math.max(4, Math.round((d.activeDevices / maxActive) * 86))}px`;
+        if (d.activeDevices === 0) bar.style.opacity = "0.25";
+        const lbl = document.createElement("span");
+        lbl.className = "spark-lbl";
+        lbl.textContent = d.day.slice(8);
+        col.append(bar, lbl);
+        spark.appendChild(col);
+      }
+
+      // جدول السجل اليومي
+      const tbody = document.getElementById("dailyTableBody");
+      tbody.replaceChildren();
+      for (const d of data.daily || []) {
+        const tr = document.createElement("tr");
+        const th = document.createElement("th");
+        th.scope = "row";
+        th.textContent = d.day;
+        tr.appendChild(th);
+        for (const val of [d.activeDevices, d.newDevices, d.apkDownloads, d.legacyChecks]) {
+          const td = document.createElement("td");
+          td.textContent = fmtNum(val);
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function loadStats() {
+      refreshBtn.disabled = true;
+      try {
+        const res = await fetch("/api/stats", { cache: "no-store" });
+        if (res.status === 401) {
+          showLogin();
+          return;
+        }
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          document.getElementById("lastUpdatedText").textContent =
+            err.error || "تعذّر جلب الإحصائيات حالياً";
+          return;
+        }
+        const data = await res.json();
+        showDashboard();
+        renderStats(data);
+      } catch {
+        document.getElementById("lastUpdatedText").textContent =
+          "تعذّر الاتصال بالخادم — تحقق من الإنترنت.";
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.textContent = "";
+      const btn = document.getElementById("loginSubmitBtn");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/stats/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key: adminKeyInput.value.trim() }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          loginError.textContent = err.error || "رمز الدخول غير صحيح";
+          return;
+        }
+        adminKeyInput.value = "";
+        await loadStats();
+      } catch {
+        loginError.textContent = "تعذّر الاتصال بالخادم. حاول مجدداً.";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    refreshBtn.addEventListener("click", loadStats);
+
+    logoutBtn.addEventListener("click", async () => {
+      await fetch("/api/stats/logout", { method: "POST" }).catch(() => {});
+      showLogin();
+    });
+
+    // فحص الجلسة الحالية تلقائياً عند فتح الصفحة
+    loadStats();
+  </script>
+</body>
+</html>

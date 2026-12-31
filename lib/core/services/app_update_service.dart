@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -179,8 +180,32 @@ class AppUpdateService {
   static const MethodChannel _channel =
       MethodChannel('com.ghallab.muslimcompanion/updater');
 
-  /// رقم البناء الأساسي المطابق لـ `pubspec.yaml` (`1.4.2+17`)
-  static const int fallbackBaseVersionCode = 17;
+  /// رقم البناء الأساسي المطابق لـ `pubspec.yaml` (`1.4.3+18`)
+  static const int fallbackBaseVersionCode = 18;
+
+  static final RegExp _anonIdRe = RegExp(r'^[a-f0-9]{32}$');
+
+  /// توليد معرّف تثبيت عشوائي مجهول (32 محرف hex) غير مرتبط بهوية المستخدم أو الجهاز
+  static String generateAnonInstallId([Random? random]) {
+    final rng = random ?? Random.secure();
+    final buf = StringBuffer();
+    for (var i = 0; i < 16; i++) {
+      buf.write(rng.nextInt(256).toRadixString(16).padLeft(2, '0'));
+    }
+    return buf.toString();
+  }
+
+  static bool isValidAnonInstallId(String? value) =>
+      value != null && _anonIdRe.hasMatch(value);
+
+  static String primaryAbiShort(List<String> abis) {
+    final lower = abis.map((e) => e.toLowerCase()).toList(growable: false);
+    if (lower.any((a) => a.contains('arm64'))) return 'arm64';
+    if (lower.any((a) => a.contains('armeabi-v7a') || a.contains('armv7'))) {
+      return 'armv7';
+    }
+    return 'other';
+  }
 
   final HttpClient? httpClient;
 
@@ -257,6 +282,9 @@ class AppUpdateService {
 
   Future<AppUpdateInfo?> fetchLatestVersionManifest({
     String url = AppBranding.versionManifestUrl,
+    String? installId,
+    String? appVersion,
+    String? appAbi,
   }) async {
     final client = httpClient ?? HttpClient();
     client.connectionTimeout = const Duration(seconds: 6);
@@ -265,6 +293,15 @@ class AppUpdateService {
           .getUrl(Uri.parse(url))
           .timeout(const Duration(seconds: 6));
       request.headers.set('Cache-Control', 'no-cache');
+      if (isValidAnonInstallId(installId)) {
+        request.headers.set('X-Islam-Install-Id', installId!);
+      }
+      if (appVersion != null && appVersion.isNotEmpty) {
+        request.headers.set('X-Islam-App-Version', appVersion);
+      }
+      if (appAbi != null && appAbi.isNotEmpty) {
+        request.headers.set('X-Islam-App-Abi', appAbi);
+      }
       final response = await request.close().timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) return null;
       final body = await response
@@ -369,6 +406,7 @@ final appUpdateServiceProvider = Provider<AppUpdateService>(
 
 class AppUpdateNotifier extends Notifier<AppUpdateState> {
   static const _kDismissedKey = 'app_update_dismissed_version';
+  static const _kAnonInstallIdKey = 'app_anon_install_id_v1';
   bool _autoCheckTriggered = false;
 
   @override
@@ -386,6 +424,17 @@ class AppUpdateNotifier extends Notifier<AppUpdateState> {
     unawaited(checkForUpdates(manual: false));
   }
 
+  Future<String> _getOrCreateAnonInstallId() async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    final existing = prefs.getString(_kAnonInstallIdKey);
+    if (AppUpdateService.isValidAnonInstallId(existing)) {
+      return existing!;
+    }
+    final fresh = AppUpdateService.generateAnonInstallId();
+    await prefs.setString(_kAnonInstallIdKey, fresh);
+    return fresh;
+  }
+
   Future<void> checkForUpdates({bool manual = true}) async {
     if (state.isChecking || state.isDownloading) return;
     state = state.copyWith(
@@ -396,7 +445,12 @@ class AppUpdateNotifier extends Notifier<AppUpdateState> {
 
     final service = ref.read(appUpdateServiceProvider);
     final installed = await service.getInstalledAppInfo();
-    final latest = await service.fetchLatestVersionManifest();
+    final installId = await _getOrCreateAnonInstallId();
+    final latest = await service.fetchLatestVersionManifest(
+      installId: installId,
+      appVersion: installed.versionName,
+      appAbi: AppUpdateService.primaryAbiShort(installed.abis),
+    );
 
     if (latest == null) {
       state = state.copyWith(

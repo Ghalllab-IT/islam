@@ -1,0 +1,50 @@
+rules_version = '2';
+
+// =============================================================================
+// Firestore Security Rules — islam-stats-db (Server-Only / للخادم فقط)
+// =============================================================================
+// EN: All mobile and web client SDK reads and writes are denied by default.
+//     This Firestore Enterprise database is accessed exclusively by the
+//     Cloud Run server using Google Cloud IAM credentials (roles/datastore.user),
+//     which bypass Security Rules. Any future client-side access must introduce
+//     explicit auth, ownership/RBAC checks, and strict schema validators.
+//
+// AR: يتم رفض جميع عمليات القراءة والكتابة القادمة من تطبيقات الجوال أو الويب
+//     (Client SDKs) بشكل كامل. الوصول إلى قاعدة بيانات Firestore Enterprise هذه
+//     محصور بالخادم على Cloud Run فقط عبر صلاحيات IAM (roles/datastore.user)،
+//     والتي لا تخضع لقواعد الأمان الخاصة بالعملاء.
+//
+// Assumed Data Model (Server-Only Collections):
+//   - analytics/{doc}         : server-only analytics collection (no client access)
+//   - analytics_daily/{doc}   : server-only daily analytics collection (no client access)
+//   - analytics_devices/{doc} : server-only device analytics collection (no client access)
+//   - /{document=**}          : catch-all deny for all other paths and subcollections
+//
+// Note: No Firestore client SDK dependencies or queries exist in this repo.
+//
+// Release target:
+//   gcloud alpha firebase security-rules release \
+//     "cloud.firestore/islam-stats-db" --source=firestore.rules
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Deny all client access to server-only analytics collections.
+    match /analytics/{doc} {
+      allow read, write: if false;
+    }
+
+    match /analytics_daily/{doc} {
+      allow read, write: if false;
+    }
+
+    match /analytics_devices/{doc} {
+      allow read, write: if false;
+    }
+
+    // Default deny fallback for all other collections and nested subcollections.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

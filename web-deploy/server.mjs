@@ -2,6 +2,17 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  checkRateLimit,
+  clearAuthFailures,
+  createSessionCookieValue,
+  getDashboardStats,
+  isValidAdminKey,
+  recordApkDownload,
+  recordAppCheckIn,
+  recordAuthFailure,
+  verifySessionCookieValue,
+} from "./lib/analytics.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -9,6 +20,12 @@ const INDEX_HTML_TEMPLATE = fs.readFileSync(
   path.join(PUBLIC_DIR, "index.html"),
   "utf8"
 );
+const STATS_HTML = fs.existsSync(path.join(PUBLIC_DIR, "stats.html"))
+  ? fs.readFileSync(path.join(PUBLIC_DIR, "stats.html"), "utf8")
+  : null;
+
+const STATS_ADMIN_KEY = process.env.STATS_ADMIN_KEY || "";
+const SESSION_COOKIE_NAME = "islam_stats_session";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -29,7 +46,76 @@ const SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Frame-Options": "SAMEORIGIN",
+  "Permissions-Policy": "geolocation=(), camera=(), microphone=(), accelerometer=()",
 };
+
+function parseCookies(cookieHeader) {
+  const out = {};
+  if (!cookieHeader) return out;
+  for (const part of String(cookieHeader).split(";")) {
+    const idx = part.indexOf("=");
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    out[key] = decodeURIComponent(val);
+  }
+  return out;
+}
+
+function getClientIpKey(req) {
+  const fwd = String(req.headers["x-forwarded-for"] || "")
+    .split(",")[0]
+    .trim();
+  return fwd || req.socket.remoteAddress || "unknown";
+}
+
+function readJsonBody(req, maxBytes = 4096) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    req.on("data", (chunk) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        reject(new Error("Payload too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      try {
+        const raw = Buffer.concat(chunks).toString("utf8").trim();
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch {
+        reject(new Error("Invalid JSON"));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function sendJson(res, statusCode, payload, extraHeaders = {}) {
+  const body = Buffer.from(JSON.stringify(payload), "utf8");
+  res.writeHead(statusCode, {
+    ...SECURITY_HEADERS,
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Length": body.length,
+    "Cache-Control": "no-store, no-cache, must-revalidate",
+    ...extraHeaders,
+  });
+  res.end(body);
+}
+
+function isAuthenticatedAdmin(req) {
+  if (!STATS_ADMIN_KEY) return false;
+  const authHeader = String(req.headers.authorization || "");
+  if (authHeader.startsWith("Bearer ")) {
+    const token = authHeader.slice(7).trim();
+    if (isValidAdminKey(token, STATS_ADMIN_KEY)) return true;
+  }
+  const cookies = parseCookies(req.headers.cookie);
+  return verifySessionCookieValue(cookies[SESSION_COOKIE_NAME], STATS_ADMIN_KEY);
+}
 
 function getSafeOrigin(req) {
   const rawHost = String(req.headers["x-forwarded-host"] || req.headers.host || "localhost:8080")
@@ -69,7 +155,7 @@ function sendHtmlIndex(req, res, isHead) {
   }
 }
 
-function serveStaticFile(req, res, filePath, isHead) {
+async function serveStaticFile(req, res, filePath, isHead, pathname) {
   let stat;
   try {
     stat = fs.statSync(filePath);
@@ -90,6 +176,29 @@ function serveStaticFile(req, res, filePath, isHead) {
   const fileName = path.basename(filePath);
   const isLiveJson = fileName === "version.json" || fileName === "app-config.json";
   const totalSize = stat.size;
+  const rangeHeader = req.headers.range;
+
+  // تسجيل إحصائيات مجهولة تماماً دون تعطيل الاستجابة للمستخدم
+  if (!isHead) {
+    if (isApk && (fileName === "islam-android-arm64.apk" || fileName === "islam-android-armv7.apk")) {
+      const isInitialChunk = !rangeHeader || /^bytes=0-/.test(rangeHeader);
+      if (isInitialChunk) {
+        const variant = fileName.includes("armv7") ? "armv7" : "arm64";
+        await recordApkDownload(variant).catch((err) => {
+          console.error("Analytics APK download error:", err.message);
+        });
+      }
+    } else if (pathname === "/version.json") {
+      await recordAppCheckIn({
+        installId: req.headers["x-islam-install-id"],
+        version: req.headers["x-islam-app-version"],
+        abi: req.headers["x-islam-app-abi"],
+        userAgent: req.headers["user-agent"],
+      }).catch((err) => {
+        console.error("Analytics check-in error:", err.message);
+      });
+    }
+  }
 
   const baseHeaders = {
     ...SECURITY_HEADERS,
@@ -108,7 +217,6 @@ function serveStaticFile(req, res, filePath, isHead) {
     baseHeaders["Content-Disposition"] = `attachment; filename="${fileName}"`;
   }
 
-  const rangeHeader = req.headers.range;
   if (rangeHeader && /^bytes=\d*-\d*$/.test(rangeHeader)) {
     const [rawStart, rawEnd] = rangeHeader.replace("bytes=", "").split("-");
     let start = rawStart ? Number.parseInt(rawStart, 10) : 0;
@@ -170,13 +278,8 @@ function serveStaticFile(req, res, filePath, isHead) {
   stream.pipe(res);
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   const method = req.method || "GET";
-  if (method !== "GET" && method !== "HEAD") {
-    res.writeHead(405, { ...SECURITY_HEADERS, Allow: "GET, HEAD" });
-    res.end("Method Not Allowed");
-    return;
-  }
   const isHead = method === "HEAD";
 
   let pathname;
@@ -188,6 +291,84 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // نقاط API الخاصة بلوحة الإحصائيات المحمية برمز المشرف
+  if (pathname === "/api/stats/login" && method === "POST") {
+    if (!STATS_ADMIN_KEY) {
+      sendJson(res, 503, { error: "لوحة الإحصائيات غير مهيأة بعد" });
+      return;
+    }
+    const ipKey = getClientIpKey(req);
+    const limit = checkRateLimit(ipKey);
+    if (!limit.allowed) {
+      sendJson(
+        res,
+        429,
+        { error: `محاولات كثيرة. انتظر ${limit.retryAfterSec} ثانية.` },
+        { "Retry-After": String(limit.retryAfterSec) }
+      );
+      return;
+    }
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch {
+      sendJson(res, 400, { error: "طلب غير صالح" });
+      return;
+    }
+    if (!isValidAdminKey(String(body?.key || ""), STATS_ADMIN_KEY)) {
+      recordAuthFailure(ipKey);
+      sendJson(res, 401, { error: "رمز الدخول غير صحيح" });
+      return;
+    }
+    clearAuthFailures(ipKey);
+    const cookieVal = createSessionCookieValue(STATS_ADMIN_KEY);
+    const isSecure = Boolean(process.env.K_SERVICE);
+    const cookieFlags = `Path=/; HttpOnly; SameSite=Strict; Max-Age=86400${isSecure ? "; Secure" : ""}`;
+    sendJson(
+      res,
+      200,
+      { ok: true },
+      { "Set-Cookie": `${SESSION_COOKIE_NAME}=${encodeURIComponent(cookieVal)}; ${cookieFlags}` }
+    );
+    return;
+  }
+
+  if (pathname === "/api/stats/logout" && method === "POST") {
+    const isSecure = Boolean(process.env.K_SERVICE);
+    const cookieFlags = `Path=/; HttpOnly; SameSite=Strict; Max-Age=0${isSecure ? "; Secure" : ""}`;
+    sendJson(
+      res,
+      200,
+      { ok: true },
+      {
+        "Set-Cookie": `${SESSION_COOKIE_NAME}=; ${cookieFlags}`,
+        "Clear-Site-Data": '"cookies"',
+      }
+    );
+    return;
+  }
+
+  if (pathname === "/api/stats" && method === "GET") {
+    if (!isAuthenticatedAdmin(req)) {
+      sendJson(res, 401, { error: "غير مصرّح" });
+      return;
+    }
+    try {
+      const stats = await getDashboardStats();
+      sendJson(res, 200, stats);
+    } catch (err) {
+      console.error("Failed to fetch dashboard stats:", err.message);
+      sendJson(res, 502, { error: "تعذّر قراءة الإحصائيات من قاعدة البيانات حالياً" });
+    }
+    return;
+  }
+
+  if (method !== "GET" && method !== "HEAD") {
+    res.writeHead(405, { ...SECURITY_HEADERS, Allow: "GET, HEAD" });
+    res.end("Method Not Allowed");
+    return;
+  }
+
   if (pathname === "/healthz") {
     const payload = Buffer.from('{"status":"ok"}', "utf8");
     res.writeHead(200, {
@@ -196,6 +377,23 @@ const server = http.createServer((req, res) => {
       "Content-Length": payload.length,
     });
     res.end(isHead ? undefined : payload);
+    return;
+  }
+
+  if (pathname === "/stats" || pathname === "/stats.html") {
+    if (!STATS_HTML) {
+      res.writeHead(404, { ...SECURITY_HEADERS, "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Not Found");
+      return;
+    }
+    const body = Buffer.from(STATS_HTML, "utf8");
+    res.writeHead(200, {
+      ...SECURITY_HEADERS,
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Length": body.length,
+      "Cache-Control": "no-store, no-cache, must-revalidate",
+    });
+    res.end(isHead ? undefined : body);
     return;
   }
 
@@ -212,7 +410,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  serveStaticFile(req, res, resolved, isHead);
+  await serveStaticFile(req, res, resolved, isHead, pathname);
 });
 
 const port = Number(process.env.PORT) || 8080;
