@@ -1,18 +1,17 @@
 {
-  "version": "1.4.2",
-  "baseVersionCode": 17,
-  "arm64VersionCode": 2017,
-  "armv7VersionCode": 1017,
+  "version": "1.4.3",
+  "baseVersionCode": 18,
+  "arm64VersionCode": 2018,
+  "armv7VersionCode": 1018,
   "releaseDate": "2026-12-31",
-  "arm64Url": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.4.2-17",
-  "armv7Url": "https://islam-app.cloud.run/downloads/islam-android-armv7.apk?v=1.4.2-17",
-  "universalUrl": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.4.2-17",
+  "arm64Url": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.4.3-18",
+  "armv7Url": "https://islam-app.cloud.run/downloads/islam-android-armv7.apk?v=1.4.3-18",
+  "universalUrl": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.4.3-18",
   "arm64SizeMb": 30.1,
-  "armv7SizeMb": 28.3,
+  "armv7SizeMb": 28.4,
   "changelogAr": [
-    "تحسين الشريط العلوي لقارئ المصحف وإزالة الأيقونة الزائدة لإظهار اسم السورة والجزء والصفحة بالكامل دون قصّ",
-    "إعادة تصميم «اختيار المصحف» ببطاقات واضحة وكاملة (مصحف المدينة ١٤٠٥هـ • التجويد الملوّن • النصّي المرن)",
-    "اعتماد إعدادات القراءة الافتراضية المريحة: نصّي مرن، قراءة متصلة، ورقي دافئ، وحجم الخط 22",
-    "رفع هامش رقم الصفحة السفلي في مصحف المدينة ١٤٠٥هـ فوق شريط التنقل السفلي"
+    "عدّاد مستخدمين نشطين مجهول تمامًا (معرّف عشوائي + رقم الإصدار + نوع المعالج فقط) لمساعدتنا على تحسين التطبيق، دون أي بيانات شخصية",
+    "لا زيادة تُذكر في حجم التحديث",
+    "يتضمن كل تحسينات 1.4.2: شريط المصحف الكامل، بطاقات اختيار المصحف، والإعدادات الافتراضية المريحة"
   ]
 }
