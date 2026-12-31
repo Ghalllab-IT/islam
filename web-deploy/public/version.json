@@ -1,18 +1,18 @@
 {
-  "version": "1.3.2",
-  "baseVersionCode": 14,
-  "arm64VersionCode": 2014,
-  "armv7VersionCode": 1014,
-  "releaseDate": "2026-12-29",
-  "arm64Url": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.3.2-14",
-  "armv7Url": "https://islam-app.cloud.run/downloads/islam-android-armv7.apk?v=1.3.2-14",
-  "universalUrl": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.3.2-14",
-  "arm64SizeMb": 29.8,
-  "armv7SizeMb": 28.0,
+  "version": "1.4.0",
+  "baseVersionCode": 15,
+  "arm64VersionCode": 2015,
+  "armv7VersionCode": 1015,
+  "releaseDate": "2026-12-31",
+  "arm64Url": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.4.0-15",
+  "armv7Url": "https://islam-app.cloud.run/downloads/islam-android-armv7.apk?v=1.4.0-15",
+  "universalUrl": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.4.0-15",
+  "arm64SizeMb": 30.1,
+  "armv7SizeMb": 28.3,
   "changelogAr": [
-    "تقويم فلكي يمني جديد (فجر 18° / عشاء 16°): العشاء بعد المغرب بنحو 68 دقيقة ويتغير تلقائياً مع الفصول",
-    "ترقية تلقائية لمستخدمي اليمن دون المساس بتعديلاتهم اليدوية",
-    "تحديث صامت فوري بالكيلوبايت للمواقيت والهلال والأذكار دون إعادة تحميل التطبيق",
-    "زر «تحديث المواقيت والبيانات الفوري» في الإعدادات"
+    "مصحف المدينة النبوية الأصلي (طبعة ١٤٠٥هـ) مطابق ١٠٠٪ للورقي مع التكبير حتى ٣× والوضع الليلي ومدير تحميل المصحف",
+    "إضافة تقويم الجعيدي للصلوات واعتماده افتراضياً لمدن اليمن مع زر سريع لتبديل التقويم من الشاشة الرئيسية",
+    "تفعيل إشعار أذكار المساء تلقائياً قبل أذان صلاة المغرب بربع ساعة (١٥ دقيقة)",
+    "مبدّل ثلاثي سلس للمصحف: مصحف المدينة ١٤٠٥هـ، مصحف التجويد الملوّن، والمصحف النصّي المرن"
   ]
 }
