@@ -164,7 +164,7 @@ class _AyahDetailSheetState extends ConsumerState<_AyahDetailSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${widget.surah.nameAr} • ${l10n.ayahNumberLabel(ayahNumStr)}',
+                        '${widget.surah.uiNameAr} • ${l10n.ayahNumberLabel(ayahNumStr)}',
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
@@ -480,7 +480,9 @@ class _AyahDetailSheetState extends ConsumerState<_AyahDetailSheet> {
                   );
                 }
 
-                final text = result.text.trim();
+                final text = ArabicFormatters.sanitizeForCairoFont(
+                  result.text.trim(),
+                );
                 final emptyMsg = _selectedBook == TafsirBook.adwaAlBayan
                     ? 'لم يذكر الشيخ الشنقيطي رحمه الله تعليقاً مستقلاً على هذه الآية في «أضواء البيان»، إذ يقتصر كتابه على الآيات التي يُبيّن بعضها بعضاً.'
                     : 'لا يتوفر تفسير منفصل لهذه الآية في هذا الكتاب.';

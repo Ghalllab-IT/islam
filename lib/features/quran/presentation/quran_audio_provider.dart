@@ -374,7 +374,7 @@ class QuranAudioNotifier extends Notifier<QuranAudioState> {
     state = state.copyWith(
       downloadingReciterId: reciter.id,
       downloadProgress: 0.01,
-      downloadLabel: 'جاري تحميل ${surah.nameAr} (${reciter.nameAr})...',
+      downloadLabel: 'جاري تحميل ${surah.uiNameAr} (${reciter.nameAr})...',
       clearError: true,
     );
 

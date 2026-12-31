@@ -249,7 +249,7 @@ class _UnifiedSearchScreenState extends ConsumerState<UnifiedSearchScreen> {
                                   subtitle: Padding(
                                     padding: const EdgeInsets.only(top: 4),
                                     child: Text(
-                                      '${hit.surah.nameAr} • آية ${ArabicFormatters.formatInt(hit.ayah.ayahNumber, useArabicDigits: useArabicDigits)} • ص ${ArabicFormatters.formatInt(hit.ayah.page, useArabicDigits: useArabicDigits)}',
+                                      '${hit.surah.uiNameAr} • آية ${ArabicFormatters.formatInt(hit.ayah.ayahNumber, useArabicDigits: useArabicDigits)} • ص ${ArabicFormatters.formatInt(hit.ayah.page, useArabicDigits: useArabicDigits)}',
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,

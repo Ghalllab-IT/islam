@@ -368,7 +368,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                               ),
                             ),
                             title: Text(
-                              '${l10n.juzNumber(jStr)} — ${juz.surahNameAr}',
+                              '${l10n.juzNumber(jStr)} — ${juz.uiSurahNameAr}',
                               style:
                                   const TextStyle(fontWeight: FontWeight.w700),
                             ),
@@ -450,15 +450,35 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                                     color: AppColors.gold,
                                   ),
                                   title: Text(
-                                    '${bm.surahNameAr} • ${l10n.ayahNumberLabel(ayahStr)}',
+                                    '${bm.uiSurahNameAr} • ${l10n.ayahNumberLabel(ayahStr)}',
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
-                                  subtitle: Text(
-                                    '${bm.snippet}\n$pageStr',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
+                                  subtitle: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        bm.snippet,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontFamily: 'KfgqpcHafs',
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      Text(
+                                        pageStr,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: isDark
+                                              ? AppColors.darkTextSecondary
+                                              : AppColors.lightTextSecondary,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                   isThreeLine: true,
                                   trailing: IconButton(
@@ -504,7 +524,7 @@ class _ContinueReadingBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final subtitle = lastRead != null
-        ? '${lastRead!.surahNameAr} • ${l10n.pageNumber(ArabicFormatters.formatInt(lastRead!.page, useArabicDigits: useArabicDigits))}'
+        ? '${lastRead!.uiSurahNameAr} • ${l10n.pageNumber(ArabicFormatters.formatInt(lastRead!.page, useArabicDigits: useArabicDigits))}'
         : 'سورة الفاتحة • ${l10n.pageNumber(ArabicFormatters.formatInt(1, useArabicDigits: useArabicDigits))}';
 
     return Container(
@@ -691,7 +711,7 @@ class _QuranSearchResults extends ConsumerWidget {
                   ),
                 ),
                 subtitle: Text(
-                  '${hit.surah.nameAr} • ${l10n.ayahNumberLabel(ArabicFormatters.formatInt(hit.ayah.ayahNumber, useArabicDigits: useArabicDigits))} • ${l10n.pageNumber(ArabicFormatters.formatInt(hit.ayah.page, useArabicDigits: useArabicDigits))}',
+                  '${hit.surah.uiNameAr} • ${l10n.ayahNumberLabel(ArabicFormatters.formatInt(hit.ayah.ayahNumber, useArabicDigits: useArabicDigits))} • ${l10n.pageNumber(ArabicFormatters.formatInt(hit.ayah.page, useArabicDigits: useArabicDigits))}',
                   style: TextStyle(fontSize: 11.5, color: primary),
                 ),
               ),

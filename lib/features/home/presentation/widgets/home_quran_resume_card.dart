@@ -56,7 +56,7 @@ class HomeQuranResumeCard extends StatelessWidget {
         lastRead!.page,
         useArabicDigits: useArabicDigits,
       );
-      title = '${l10n.continueReading} • ${lastRead!.surahNameAr}';
+      title = '${l10n.continueReading} • ${lastRead!.uiSurahNameAr}';
       subtitle = l10n.pageNumber(pStr);
       buttonText = 'متابعة';
     }

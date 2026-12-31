@@ -196,7 +196,7 @@ class _AyahImageCardSheetState extends State<_AyahImageCardSheet> {
                       ),
                     ),
                     child: Text(
-                      '${widget.surah.nameAr} • الآية $ayahArNum',
+                      '${widget.surah.uiNameAr} • الآية $ayahArNum',
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,

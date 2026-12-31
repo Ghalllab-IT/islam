@@ -1912,7 +1912,7 @@ class _InMushafQuickSearchSheetState
                       subtitle: Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
-                          '${hit.surah.nameAr} • آية ${ArabicFormatters.formatInt(hit.ayah.ayahNumber, useArabicDigits: widget.useArabicDigits)} • صفحة ${ArabicFormatters.formatInt(hit.ayah.page, useArabicDigits: widget.useArabicDigits)}',
+                          '${hit.surah.uiNameAr} • آية ${ArabicFormatters.formatInt(hit.ayah.ayahNumber, useArabicDigits: widget.useArabicDigits)} • صفحة ${ArabicFormatters.formatInt(hit.ayah.page, useArabicDigits: widget.useArabicDigits)}',
                           style: TextStyle(
                             fontSize: 12,
                             color: primary,

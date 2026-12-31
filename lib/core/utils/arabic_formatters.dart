@@ -133,4 +133,42 @@ class ArabicFormatters {
     final prefix = value > 0 ? '+' : '';
     return formatDigits('$prefix$value', useArabicDigits: useArabicDigits);
   }
+
+  static final RegExp _arabicDiacriticsAndQuranicMarks = RegExp(
+    r'[\u0610-\u061A\u064B-\u065F\u06D6-\u06ED]',
+  );
+
+  static final RegExp _quranicMarksUnsupportedByCairo = RegExp(
+    r'[\u06D6-\u06E0\u06E2-\u06ED]',
+  );
+
+  /// تنظيف اسم السورة من علامات الرسم العثماني غير المدعومة في خط الواجهة (Cairo)
+  /// مثل السكون العثماني (U+06E1) الذي يقطع اتصال الحروف، وإظهاره بعربية حديثة صافية
+  /// مثل «سورة النجم» و«سورة الرحمن» و«سورة آل عمران».
+  static String cleanSurahNameForUi(String raw) {
+    if (raw.isEmpty) return raw;
+    var s = raw
+        .replaceAll('\u0671', 'ا') // Alef Wasla ٱ -> ا
+        .replaceAll('\u0627\u0653', 'آ') // Alef + Maddah Above -> آ
+        .replaceAll('ى\u0670', 'ى') // Alif Maqsura + Dagger Alef -> ى
+        .replaceAll('\u0670', '') // Remaining Dagger Alef (الرحمن)
+        .replaceAll('\u0640', '') // Tatweel (المائدة)
+        .replaceAll(_arabicDiacriticsAndQuranicMarks, '')
+        .trim();
+    if (s.endsWith('سبإ') || s.endsWith('النبإ')) {
+      s = '${s.substring(0, s.length - 1)}أ';
+    }
+    return s;
+  }
+
+  /// تهيئة النصوص المشكّلة (مثل تفسير السعدي) للعرض السليم بخط الواجهة (Cairo)
+  /// عبر تحويل السكون العثماني (U+06E1) إلى السكون القياسي (U+0652) وإزالة الرموز
+  /// الوقفية القرآنية الغائبة عن خط Cairo لمنع تقطّع الحروف العربية وسط الكلمات.
+  static String sanitizeForCairoFont(String raw) {
+    if (raw.isEmpty) return raw;
+    return raw
+        .replaceAll('\u06E1', '\u0652') // Uthmani Sukun ۡ -> Standard Sukun ْ
+        .replaceAll(_quranicMarksUnsupportedByCairo, '')
+        .replaceAll(RegExp(r' {2,}'), ' ');
+  }
 }

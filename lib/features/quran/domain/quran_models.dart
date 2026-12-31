@@ -28,9 +28,7 @@ class QuranAyah {
       '﴿$uthmaniText﴾\n[$surahNameAr: $ayahNumber]';
 
   String formattedWithoutTashkeel(String surahNameAr) {
-    final cleanSurah = surahNameAr
-        .replaceAll(RegExp(r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]'), '')
-        .replaceAll('ٱ', 'ا');
+    final cleanSurah = ArabicFormatters.cleanSurahNameForUi(surahNameAr);
     return '$cleanText\n[$cleanSurah: $ayahNumber]';
   }
 }
@@ -56,6 +54,9 @@ class QuranSurah {
 
   /// الاسم المختصر للسورة بدون كلمة «سُورَةُ» لعرضه في ترويسة صفحة المصحف الورقي
   String get shortNameAr => nameAr.replaceFirst(RegExp(r'^سُورَةُ\s+'), '');
+
+  /// اسم السورة بعربية صافية متوافقة مع خط الواجهة (Cairo) بلا رموز عثمانية تقطع الحروف
+  String get uiNameAr => ArabicFormatters.cleanSurahNameForUi(nameAr);
 
   /// هل تبدأ السورة ببسملة مستقلة (جميع السور ما عدا الفاتحة والتوبة)
   bool get showsOpeningBismillah => number != 1 && number != 9;
@@ -194,6 +195,8 @@ class JuzMeta {
   final int startPage;
   final String surahNameAr;
   final String snippet;
+
+  String get uiSurahNameAr => ArabicFormatters.cleanSurahNameForUi(surahNameAr);
 }
 
 class QuranSearchHit {
@@ -224,6 +227,7 @@ class QuranBookmark {
   final String createdAtIso;
 
   String get key => '$surahNumber:$ayahNumber';
+  String get uiSurahNameAr => ArabicFormatters.cleanSurahNameForUi(surahNameAr);
 
   factory QuranBookmark.fromJson(Map<String, dynamic> json) => QuranBookmark(
         surahNumber: (json['surahNumber'] as num).toInt(),
@@ -258,6 +262,8 @@ class LastReadPosition {
   final int page;
   final String surahNameAr;
   final String updatedAtIso;
+
+  String get uiSurahNameAr => ArabicFormatters.cleanSurahNameForUi(surahNameAr);
 
   factory LastReadPosition.fromJson(Map<String, dynamic> json) =>
       LastReadPosition(

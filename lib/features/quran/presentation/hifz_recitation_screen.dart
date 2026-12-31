@@ -599,7 +599,7 @@ class _HifzRecitationScreenState extends ConsumerState<HifzRecitationScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '${surah.nameAr} • الآيات ${ArabicFormatters.formatInt(_startAyah, useArabicDigits: useArabicDigits)} – ${ArabicFormatters.formatInt(_endAyah, useArabicDigits: useArabicDigits)}',
+                                '${surah.uiNameAr} • الآيات ${ArabicFormatters.formatInt(_startAyah, useArabicDigits: useArabicDigits)} – ${ArabicFormatters.formatInt(_endAyah, useArabicDigits: useArabicDigits)}',
                                 style: const TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
