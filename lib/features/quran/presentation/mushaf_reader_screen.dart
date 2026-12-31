@@ -14,9 +14,13 @@ import 'package:islam/features/khatmah/presentation/khatmah_provider.dart';
 import 'package:islam/features/prayer_times/data/cities_repository.dart';
 import 'package:islam/features/quran/domain/quran_models.dart';
 import 'package:islam/features/quran/domain/tajweed_parser.dart';
+import 'package:islam/features/quran/presentation/madinah_mushaf_provider.dart';
 import 'package:islam/features/quran/presentation/quran_audio_provider.dart';
 import 'package:islam/features/quran/presentation/quran_providers.dart';
 import 'package:islam/features/quran/presentation/widgets/ayah_detail_sheet.dart';
+import 'package:islam/features/quran/presentation/widgets/madinah_1405_continuous_view.dart';
+import 'package:islam/features/quran/presentation/widgets/madinah_1405_page_view.dart';
+import 'package:islam/features/quran/presentation/widgets/madinah_download_manager_sheet.dart';
 import 'package:islam/features/quran/presentation/widgets/madinah_paper_page_view.dart';
 import 'package:islam/features/quran/presentation/widgets/mushaf_bottom_dock.dart';
 import 'package:islam/features/quran/presentation/widgets/reciter_manager_sheet.dart';
@@ -26,11 +30,10 @@ import 'package:islam/l10n/app_localizations.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 /// قارئ المصحف الشريف المتكامل:
-/// - نمط صفحات مصحف المدينة الورقي (604 صفحة × 15 سطراً) مع تكبير باللمس حتى 3× وألوان التجويد
-/// - وضع «مصحف التجويد المخطّط المكبّر» بخط واضح وفواصل أفقية ومفتاح ألوان تفاعلي
-/// - وضع الخط المكبّر المريح + نمط القراءة المتصلة بالسورة
-/// - قائمة سفلية تظهر بلمسة واحدة: التمرير التلقائي (VSync 120Hz) + القراء الـ 21 (بث وتحميل) + التجويد + البحث + التسميع الصوتي
-/// - اختفاء تلقائي لشريط سرعة التمرير بعد 5 ثوانٍ مع إمكانية التحريك اليدوي والإيقاف/الاستئناف بلمسة واحدة
+/// - مصحف المدينة النبوية الأصلي (طبعة 1405هـ — 604 صفحات مصوّرة عالية الدقة مع تظليل دقيق للآيات)
+/// - وضع «مصحف التجويد الملوّن» المخطّط المكبّر بمفتاح ألوان تفاعلي
+/// - وضع «المصحف النصّي المرن» القابل للتكبير والقراءة المتصلة بالسورة
+/// - قائمة سفلية تظهر بلمسة واحدة: التمرير التلقائي المتواصل لصفحات مصحف المدينة (VSync 120Hz) + القراء الـ 21 + البحث + التسميع الصوتي
 /// - ضغط مطوّل على أي آية للتفسير (9 تفاسير) والتلاوة من هنا والحفظ والمشاركة
 class MushafReaderScreen extends ConsumerStatefulWidget {
   const MushafReaderScreen({
@@ -54,6 +57,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
     with SingleTickerProviderStateMixin {
   late PageController _pageController;
   final ScrollController _continuousScrollController = ScrollController();
+  final ScrollController _madinahContinuousController = ScrollController();
   final Map<int, ScrollController> _pagedScrollControllers = {};
 
   late int _currentPage;
@@ -72,6 +76,11 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
   Duration? _lastAutoScrollElapsed;
   Timer? _resumeAfterDragTimer;
   Timer? _autoHideSpeedBarTimer;
+
+  bool _isMadinahContinuousActive(QuranReaderSettings rs) =>
+      rs.isAuthenticMadinahActive &&
+      rs.readingMode == MushafReadingMode.paged604 &&
+      _autoScrolling;
 
   final Set<String> _revealedHifzAyahs = <String>{};
   String? _highlightedAyahKey;
@@ -156,6 +165,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
     _autoHideSpeedBarTimer?.cancel();
     _pageController.dispose();
     _continuousScrollController.dispose();
+    _madinahContinuousController.dispose();
     for (final c in _pagedScrollControllers.values) {
       c.dispose();
     }
@@ -228,6 +238,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
       _autoScrollBarVisible = true;
       _userDraggingScroll = false;
       _showBottomDock = false;
+      _isPageZoomed = false;
     });
     if (_autoScrollTicker != null && !_autoScrollTicker!.isActive) {
       _autoScrollTicker!.start();
@@ -257,15 +268,18 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
     // سرعة ناعمة متزامنة 1:1 مع تردد الشاشة (60 / 90 / 120Hz)
     final stepPx = readerSettings.autoScrollSpeed * 36.0 * dt;
 
-    final controller =
-        readerSettings.readingMode == MushafReadingMode.continuousSurah
+    final madinahContinuous = _isMadinahContinuousActive(readerSettings);
+    final controller = madinahContinuous
+        ? _madinahContinuousController
+        : (readerSettings.readingMode == MushafReadingMode.continuousSurah
             ? _continuousScrollController
-            : _controllerForPage(_currentPage);
+            : _controllerForPage(_currentPage));
 
     if (!controller.hasClients ||
         controller.position.maxScrollExtent <= 0.5) {
-      // في وضع المصحف الورقي العمودي (15 سطراً بدون تمرير داخلي): تقليب الصفحات تلقائياً ببطء مريح
-      if (readerSettings.readingMode == MushafReadingMode.paged604 &&
+      // في وضع المصحف الورقي العمودي النصّي (بدون تمرير داخلي): تقليب الصفحات تلقائياً ببطء مريح
+      if (!madinahContinuous &&
+          readerSettings.readingMode == MushafReadingMode.paged604 &&
           readerSettings.usePaperMushafLayout &&
           !readerSettings.tajweedLinedMode &&
           !_isPageZoomed) {
@@ -293,7 +307,8 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
     final nextOffset = position.pixels + stepPx;
 
     if (nextOffset >= maxExtent) {
-      if (readerSettings.readingMode == MushafReadingMode.paged604 &&
+      if (!madinahContinuous &&
+          readerSettings.readingMode == MushafReadingMode.paged604 &&
           _currentPage < QuranDataset.totalPages) {
         _pageController.nextPage(
           duration: const Duration(milliseconds: 380),
@@ -318,12 +333,24 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
     _autoHideSpeedBarTimer = null;
     _paperAutoScrollElapsedSec = 0.0;
     _userDraggingScroll = false;
+    final wasAutoScrolling = _autoScrolling;
     if (mounted && (_autoScrolling || _autoScrollPaused)) {
       setState(() {
         _autoScrolling = false;
         _autoScrollPaused = false;
         _autoScrollBarVisible = true;
       });
+      if (wasAutoScrolling) {
+        final targetPageIndex = (_currentPage - 1).clamp(
+          0,
+          QuranDataset.totalPages - 1,
+        );
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _pageController.hasClients) {
+            _pageController.jumpToPage(targetPageIndex);
+          }
+        });
+      }
     }
   }
 
@@ -500,15 +527,15 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
         builder: (context, ref, _) {
           final rs = ref.watch(quranReaderSettingsProvider);
           final notifier = ref.read(quranReaderSettingsProvider.notifier);
+          final mushafState = ref.watch(madinahMushafProvider);
+          final isMadinah = rs.mushafEdition == MushafEdition.madinah1405;
           final isPaperActive =
               rs.readingMode == MushafReadingMode.paged604 &&
-              rs.usePaperMushafLayout &&
-              !rs.tajweedLinedMode &&
-              !rs.hifzPeekMode;
-
-          final pageStyleValue = rs.tajweedLinedMode
-              ? 'tajweed_lined'
-              : (rs.usePaperMushafLayout ? 'paper' : 'large');
+              !rs.hifzPeekMode &&
+              (isMadinah ||
+                  (rs.mushafEdition == MushafEdition.flexibleText &&
+                      rs.usePaperMushafLayout &&
+                      !rs.tajweedLinedMode));
 
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 26),
@@ -521,96 +548,174 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                     'إعدادات قراءة المصحف',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
 
-                  // نمط العرض (604 صفحة مقابل السورة المتصلة)
+                  // 1. اختيار المصحف (مصحف المدينة 1405هـ / مصحف التجويد الملوّن / المصحف النصّي المرن)
+                  const Text(
+                    'اختيار المصحف',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 8),
                   SizedBox(
                     width: double.infinity,
-                    child: SegmentedButton<MushafReadingMode>(
-                      segments: [
+                    child: SegmentedButton<MushafEdition>(
+                      showSelectedIcon: false,
+                      segments: const [
                         ButtonSegment(
-                          value: MushafReadingMode.paged604,
-                          label: Text(l10n.readingModePaged),
-                          icon: const Icon(Icons.menu_book_rounded, size: 17),
+                          value: MushafEdition.madinah1405,
+                          label: Text(
+                            'المدينة ١٤٠٥هـ',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 11.8),
+                          ),
+                          icon: Icon(Icons.menu_book_rounded, size: 15),
                         ),
                         ButtonSegment(
-                          value: MushafReadingMode.continuousSurah,
-                          label: Text(l10n.readingModeContinuous),
-                          icon: const Icon(Icons.view_stream_rounded, size: 17),
+                          value: MushafEdition.tajweedColored,
+                          label: Text(
+                            'التجويد الملوّن',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 11.8),
+                          ),
+                          icon: Icon(Icons.palette_rounded, size: 15),
+                        ),
+                        ButtonSegment(
+                          value: MushafEdition.flexibleText,
+                          label: Text(
+                            'النصّي المرن',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 11.8),
+                          ),
+                          icon: Icon(Icons.format_size_rounded, size: 15),
                         ),
                       ],
-                      selected: {rs.readingMode},
-                      onSelectionChanged: (v) {
+                      selected: {rs.mushafEdition},
+                      onSelectionChanged: (v) async {
                         _stopAutoScroll();
                         setState(() => _isPageZoomed = false);
-                        notifier.setReadingMode(v.first);
-                        if (v.first == MushafReadingMode.continuousSurah) {
-                          final ayahs = dataset.ayahsOnPage(_currentPage);
-                          if (ayahs.isNotEmpty) {
-                            setState(
-                              () => _currentSurah = ayahs.first.surahNumber,
-                            );
-                          }
-                        } else {
-                          // عند العودة لوضع الصفحات: الذهاب لصفحة الآية المظللة إن وجدت
-                          int targetPage =
-                              dataset.surahByNumber(_currentSurah).firstPage;
-                          if (_highlightedAyahKey != null) {
-                            final parts = _highlightedAyahKey!.split(':');
-                            if (parts.length == 2) {
-                              final s = int.tryParse(parts[0]);
-                              final a = int.tryParse(parts[1]);
-                              if (s != null && a != null) {
-                                final exact = dataset.ayahByKey(s, a);
-                                if (exact != null) targetPage = exact.page;
-                              }
-                            }
-                          }
-                          setState(() => _currentPage = targetPage);
-                          if (_pageController.hasClients) {
-                            _pageController.jumpToPage(targetPage - 1);
-                          }
-                        }
+                        await notifier.setMushafEdition(v.first);
                       },
                     ),
                   ),
 
-                  // اختيار شكل الصفحة داخل وضع الـ 604 صفحة (3 أنماط متكاملة)
-                  if (rs.readingMode == MushafReadingMode.paged604) ...[
+                  // بطاقة حالة وتحميل صفحات مصحف المدينة النبوية (604 صفحة)
+                  if (isMadinah) ...[
+                    const SizedBox(height: 10),
+                    InkWell(
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        showMadinahDownloadManagerSheet(this.context);
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: rs.themePreset.accentColor
+                              .withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: rs.themePreset.accentColor
+                                .withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              mushafState.isComplete
+                                  ? Icons.offline_pin_rounded
+                                  : Icons.download_for_offline_rounded,
+                              size: 20,
+                              color: rs.themePreset.accentColor,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    mushafState.isComplete
+                                        ? 'مصحف المدينة جاهز بالكامل بدون إنترنت'
+                                        : 'تحميل مصحف المدينة للقراءة بدون إنترنت',
+                                    style: const TextStyle(
+                                      fontSize: 12.8,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    'محفوظ ${mushafState.downloadedCount} / 604 صفحة (${mushafState.diskSizeLabel})',
+                                    style: TextStyle(
+                                      fontSize: 11.2,
+                                      color: rs.themePreset.mutedTextColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: rs.themePreset.accentColor,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+
+                  // نمط العرض (604 صفحة مقابل السورة المتصلة) — للمصحف النصّي المرن
+                  if (rs.mushafEdition == MushafEdition.flexibleText) ...[
                     const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
-                      child: SegmentedButton<String>(
-                        segments: const [
+                      child: SegmentedButton<MushafReadingMode>(
+                        segments: [
                           ButtonSegment(
-                            value: 'paper',
-                            label: Text('ورقي ١٥ سطراً'),
-                            icon: Icon(Icons.auto_stories_rounded, size: 16),
+                            value: MushafReadingMode.paged604,
+                            label: Text(l10n.readingModePaged),
+                            icon: const Icon(Icons.menu_book_rounded, size: 17),
                           ),
                           ButtonSegment(
-                            value: 'large',
-                            label: Text('خط مكبّر'),
-                            icon: Icon(Icons.format_size_rounded, size: 16),
-                          ),
-                          ButtonSegment(
-                            value: 'tajweed_lined',
-                            label: Text('تجويد مخطّط'),
-                            icon: Icon(Icons.palette_rounded, size: 16),
+                            value: MushafReadingMode.continuousSurah,
+                            label: Text(l10n.readingModeContinuous),
+                            icon: const Icon(Icons.view_stream_rounded, size: 17),
                           ),
                         ],
-                        selected: {pageStyleValue},
-                        onSelectionChanged: (v) async {
+                        selected: {rs.readingMode},
+                        onSelectionChanged: (v) {
                           _stopAutoScroll();
                           setState(() => _isPageZoomed = false);
-                          final choice = v.first;
-                          if (choice == 'tajweed_lined') {
-                            await notifier.setTajweedLinedMode(true);
-                          } else if (choice == 'paper') {
-                            await notifier.setTajweedLinedMode(false);
-                            await notifier.setUsePaperMushafLayout(true);
+                          notifier.setReadingMode(v.first);
+                          if (v.first == MushafReadingMode.continuousSurah) {
+                            final ayahs = dataset.ayahsOnPage(_currentPage);
+                            if (ayahs.isNotEmpty) {
+                              setState(
+                                () => _currentSurah = ayahs.first.surahNumber,
+                              );
+                            }
                           } else {
-                            await notifier.setTajweedLinedMode(false);
-                            await notifier.setUsePaperMushafLayout(false);
+                            int targetPage =
+                                dataset.surahByNumber(_currentSurah).firstPage;
+                            if (_highlightedAyahKey != null) {
+                              final parts = _highlightedAyahKey!.split(':');
+                              if (parts.length == 2) {
+                                final s = int.tryParse(parts[0]);
+                                final a = int.tryParse(parts[1]);
+                                if (s != null && a != null) {
+                                  final exact = dataset.ayahByKey(s, a);
+                                  if (exact != null) targetPage = exact.page;
+                                }
+                              }
+                            }
+                            setState(() => _currentPage = targetPage);
+                            if (_pageController.hasClients) {
+                              _pageController.jumpToPage(targetPage - 1);
+                            }
                           }
                         },
                       ),
@@ -662,7 +767,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                           const SizedBox(width: 10),
                           const Expanded(
                             child: Text(
-                              'كبّر بإصبعين حتى ٣× على الصفحة الورقية، والمس الشاشة مرة واحدة للقائمة السفلية أو اضغط مطوّلاً على أي آية للتفسير والتلاوة.',
+                              'كبّر بإصبعين حتى ٣× أو انقر مرتين للتكبير، والمس الشاشة مرة واحدة للقائمة السفلية والتمرير التلقائي، واضغط مطوّلاً على أي آية للتفسير والتلاوة.',
                               style: TextStyle(fontSize: 12.2, height: 1.5),
                             ),
                           ),
@@ -694,24 +799,25 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
 
                   const Divider(),
 
-                  // تلوين أحكام التجويد (يعمل في جميع أوضاع القراءة)
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text(
-                      'تلوين أحكام التجويد',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                  // تلوين أحكام التجويد (للوضع الملوّن والنصّي)
+                  if (!isMadinah)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'تلوين أحكام التجويد',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: const Text(
+                        'المدود، القلقلة، الغنّة والإخفاء والإدغام والحروف غير المنطوقة',
+                      ),
+                      value: rs.tajweedColorsEnabled || rs.tajweedLinedMode,
+                      onChanged: (val) async {
+                        if (!val && rs.tajweedLinedMode) {
+                          await notifier.setTajweedLinedMode(false);
+                        }
+                        await notifier.setTajweedColorsEnabled(val);
+                      },
                     ),
-                    subtitle: const Text(
-                      'المدود، القلقلة، الغنّة والإخفاء والإدغام والحروف غير المنطوقة',
-                    ),
-                    value: rs.tajweedColorsEnabled || rs.tajweedLinedMode,
-                    onChanged: (val) async {
-                      if (!val && rs.tajweedLinedMode) {
-                        await notifier.setTajweedLinedMode(false);
-                      }
-                      await notifier.setTajweedColorsEnabled(val);
-                    },
-                  ),
 
                   // وضع مراجعة الحفظ (إخفاء الآيات وإظهارها باللمس)
                   SwitchListTile(
@@ -1009,23 +1115,32 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                       onPressed: () => _showInMushafSearchSheet(dataset),
                       icon: const Icon(Icons.search_rounded, size: 20),
                     ),
-                    // تبديل سريع لألوان التجويد
+                    // تبديل سريع بين مصحف المدينة (1405هـ) ومصحف التجويد الملوّن
                     IconButton(
                       constraints: const BoxConstraints.tightFor(
                         width: 36,
                         height: 40,
                       ),
                       padding: EdgeInsets.zero,
-                      tooltip: rs.tajweedColorsEnabled
-                          ? 'إيقاف ألوان التجويد'
-                          : 'تفعيل ألوان التجويد',
-                      onPressed: () => ref
-                          .read(quranReaderSettingsProvider.notifier)
-                          .setTajweedColorsEnabled(!rs.tajweedColorsEnabled),
+                      tooltip: rs.mushafEdition == MushafEdition.tajweedColored
+                          ? 'العودة لمصحف المدينة (1405هـ)'
+                          : 'التبديل لمصحف التجويد الملوّن',
+                      onPressed: () {
+                        _stopAutoScroll();
+                        final notifier =
+                            ref.read(quranReaderSettingsProvider.notifier);
+                        if (rs.mushafEdition == MushafEdition.tajweedColored) {
+                          notifier.setMushafEdition(MushafEdition.madinah1405);
+                        } else {
+                          notifier.setMushafEdition(
+                            MushafEdition.tajweedColored,
+                          );
+                        }
+                      },
                       icon: Icon(
                         Icons.palette_outlined,
                         size: 20,
-                        color: (rs.tajweedColorsEnabled || rs.tajweedLinedMode)
+                        color: rs.mushafEdition == MushafEdition.tajweedColored
                             ? preset.accentColor
                             : null,
                       ),
@@ -1172,14 +1287,40 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                         ),
                       ),
 
-                    // عرض الصفحات (604) أو السورة المتصلة
+                    // عرض مصحف المدينة المتواصل أثناء التمرير التلقائي، أو الصفحات الـ 604، أو السورة المتصلة
                     Expanded(
                       child: NotificationListener<ScrollNotification>(
                         onNotification: _handleScrollNotification,
                         child: GestureDetector(
                           behavior: HitTestBehavior.translucent,
                           onTap: _handleCanvasSingleTap,
-                          child: rs.readingMode == MushafReadingMode.paged604
+                          child: _isMadinahContinuousActive(rs)
+                              ? Madinah1405ContinuousView(
+                                  dataset: dataset,
+                                  scrollController: _madinahContinuousController,
+                                  initialPage: _currentPage,
+                                  themePreset: preset,
+                                  useArabicDigits: useArabicDigits,
+                                  bookmarks: bookmarks,
+                                  highlightedKey: _highlightedAyahKey,
+                                  onCanvasTap: _handleCanvasSingleTap,
+                                  onAyahLongPress: (ayah) =>
+                                      _openAyahSheet(dataset, ayah),
+                                  onVisiblePageChanged: (nextPage) {
+                                    if (!mounted || nextPage == _currentPage) {
+                                      return;
+                                    }
+                                    setState(() {
+                                      _currentPage = nextPage;
+                                      final list = dataset.ayahsOnPage(nextPage);
+                                      if (list.isNotEmpty) {
+                                        _currentSurah = list.first.surahNumber;
+                                      }
+                                    });
+                                    _recordLastRead(dataset, pageNum: nextPage);
+                                  },
+                                )
+                              : rs.readingMode == MushafReadingMode.paged604
                               ? PageView.builder(
                                   controller: _pageController,
                                   physics: _isPageZoomed
@@ -1202,8 +1343,35 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                                   itemBuilder: (context, index) {
                                     final page = index + 1;
 
-                                    // 1. وضع مصحف التجويد المخطّط المكبّر (المطابق لصورة المستخدم)
-                                    if (rs.tajweedLinedMode &&
+                                    // 1. مصحف المدينة النبوية الأصلي (طبعة 1405هـ — الافتراضي)
+                                    if (rs.isAuthenticMadinahActive) {
+                                      return Madinah1405PageView(
+                                        dataset: dataset,
+                                        pageNumber: page,
+                                        scrollController:
+                                            _controllerForPage(page),
+                                        themePreset: preset,
+                                        useArabicDigits: useArabicDigits,
+                                        bookmarks: bookmarks,
+                                        highlightedKey: _highlightedAyahKey,
+                                        onCanvasTap: _handleCanvasSingleTap,
+                                        onAyahLongPress: (ayah) =>
+                                            _openAyahSheet(dataset, ayah),
+                                        onZoomChanged: (zoomed) {
+                                          if (mounted &&
+                                              _isPageZoomed != zoomed) {
+                                            setState(
+                                              () => _isPageZoomed = zoomed,
+                                            );
+                                          }
+                                        },
+                                      );
+                                    }
+
+                                    // 2. مصحف التجويد الملوّن المخطّط المكبّر
+                                    if ((rs.mushafEdition ==
+                                                MushafEdition.tajweedColored ||
+                                            rs.tajweedLinedMode) &&
                                         !rs.hifzPeekMode) {
                                       return TajweedLinedPageView(
                                         dataset: dataset,
@@ -1220,7 +1388,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                                       );
                                     }
 
-                                    // 2. وضع المصحف الورقي (15 سطراً) مع خيار ألوان التجويد
+                                    // 3. المصحف النصّي المرن (15 سطراً أو خط مكبّر أو مراجعة الحفظ)
                                     final pageLayout =
                                         dataset.layoutForPage(page);
                                     if (rs.usePaperMushafLayout &&
@@ -1253,7 +1421,6 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                                       );
                                     }
 
-                                    // 3. وضع الخط المكبّر المريح أو مراجعة الحفظ
                                     return _MushafSinglePageView(
                                       dataset: dataset,
                                       pageNumber: page,

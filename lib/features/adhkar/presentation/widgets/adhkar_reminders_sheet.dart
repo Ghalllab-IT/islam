@@ -55,7 +55,7 @@ class _AdhkarRemindersSheet extends ConsumerWidget {
         );
 
     final autoMorning = schedule.fajr.add(const Duration(minutes: 15));
-    final autoEvening = schedule.asr.add(const Duration(minutes: 15));
+    final autoEvening = schedule.maghrib.subtract(const Duration(minutes: 15));
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
@@ -147,7 +147,7 @@ class _AdhkarRemindersSheet extends ConsumerWidget {
                   subtitle: Text(
                     config.morningEnabled
                         ? (config.morningAutoAfterFajr
-                            ? '${l10n.adhkarLinkPrayer} (${fmtTime(autoMorning.hour, autoMorning.minute)})'
+                            ? 'تلقائي بعد الفجر بـ 15 دقيقة (${fmtTime(autoMorning.hour, autoMorning.minute)})'
                             : fmtTime(config.morningHour, config.morningMinute))
                         : 'إيقاف',
                   ),
@@ -158,9 +158,9 @@ class _AdhkarRemindersSheet extends ConsumerWidget {
                 if (config.morningEnabled) ...[
                   const Divider(),
                   CheckboxListTile(
-                    title: Text(
-                      l10n.adhkarLinkPrayer,
-                      style: const TextStyle(fontSize: 13.5),
+                    title: const Text(
+                      'تلقائي بعد أذان الفجر بـ 15 دقيقة',
+                      style: TextStyle(fontSize: 13.5),
                     ),
                     value: config.morningAutoAfterFajr,
                     onChanged: (v) => notifier.update(
@@ -192,7 +192,7 @@ class _AdhkarRemindersSheet extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
 
-          // 2. أذكار المساء
+          // 2. أذكار المساء (قبل أذان المغرب بربع ساعة)
           Card(
             child: Column(
               children: [
@@ -204,8 +204,8 @@ class _AdhkarRemindersSheet extends ConsumerWidget {
                   ),
                   subtitle: Text(
                     config.eveningEnabled
-                        ? (config.eveningAutoAfterAsr
-                            ? '${l10n.adhkarLinkPrayer} (${fmtTime(autoEvening.hour, autoEvening.minute)})'
+                        ? (config.eveningAutoBeforeMaghrib
+                            ? 'تلقائي قبل المغرب بـ 15 دقيقة (${fmtTime(autoEvening.hour, autoEvening.minute)})'
                             : fmtTime(config.eveningHour, config.eveningMinute))
                         : 'إيقاف',
                   ),
@@ -216,16 +216,16 @@ class _AdhkarRemindersSheet extends ConsumerWidget {
                 if (config.eveningEnabled) ...[
                   const Divider(),
                   CheckboxListTile(
-                    title: Text(
-                      l10n.adhkarLinkPrayer,
-                      style: const TextStyle(fontSize: 13.5),
+                    title: const Text(
+                      'تلقائي قبل أذان المغرب بـ 15 دقيقة',
+                      style: TextStyle(fontSize: 13.5),
                     ),
-                    value: config.eveningAutoAfterAsr,
+                    value: config.eveningAutoBeforeMaghrib,
                     onChanged: (v) => notifier.update(
                       config.copyWith(eveningAutoAfterAsr: v ?? true),
                     ),
                   ),
-                  if (!config.eveningAutoAfterAsr)
+                  if (!config.eveningAutoBeforeMaghrib)
                     ListTile(
                       title: Text(l10n.adhkarCustomTime),
                       trailing: Text(

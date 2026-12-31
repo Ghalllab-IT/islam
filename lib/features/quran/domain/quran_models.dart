@@ -342,6 +342,23 @@ enum MushafThemePreset {
       );
 }
 
+/// اختيار المصحف داخل القارئ (مصحف المدينة الأصلي 1405هـ / التجويد الملوّن / النصّي المرن)
+enum MushafEdition {
+  madinah1405('madinah1405', 'مصحف المدينة (1405هـ)'),
+  tajweedColored('tajweedColored', 'مصحف التجويد الملوّن'),
+  flexibleText('flexibleText', 'المصحف النصّي المرن');
+
+  const MushafEdition(this.key, this.arabicLabel);
+  final String key;
+  final String arabicLabel;
+
+  static MushafEdition fromKey(String? key) =>
+      MushafEdition.values.firstWhere(
+        (e) => e.key == key,
+        orElse: () => MushafEdition.madinah1405,
+      );
+}
+
 class QuranReaderSettings {
   const QuranReaderSettings({
     required this.fontSize,
@@ -350,6 +367,7 @@ class QuranReaderSettings {
     required this.autoScrollSpeed,
     required this.hifzPeekMode,
     required this.keepScreenAwake,
+    this.mushafEdition = MushafEdition.madinah1405,
     this.usePaperMushafLayout = true,
     this.tajweedColorsEnabled = false,
     this.tajweedLinedMode = false,
@@ -362,6 +380,9 @@ class QuranReaderSettings {
   final bool hifzPeekMode;
   final bool keepScreenAwake;
 
+  /// المصحف المختار حالياً (الافتراضي: مصحف المدينة النبوية 1405هـ)
+  final MushafEdition mushafEdition;
+
   /// تفعيل تخطيط المصحف الورقي المطابق لمصحف المدينة (15 سطراً) مع التكبير باللمس
   /// أو التبديل إلى «الخط المكبّر المريح» القابل للتكبير بالتمرير
   final bool usePaperMushafLayout;
@@ -372,6 +393,9 @@ class QuranReaderSettings {
   /// وضع «مصحف التجويد المخطّط المكبّر» بخط واضح وفواصل أفقية بين الأسطر
   final bool tajweedLinedMode;
 
+  bool get isAuthenticMadinahActive =>
+      mushafEdition == MushafEdition.madinah1405 && !hifzPeekMode;
+
   factory QuranReaderSettings.defaults() => const QuranReaderSettings(
         fontSize: 25.0,
         readingMode: MushafReadingMode.paged604,
@@ -379,6 +403,7 @@ class QuranReaderSettings {
         autoScrollSpeed: 1.0,
         hifzPeekMode: false,
         keepScreenAwake: true,
+        mushafEdition: MushafEdition.madinah1405,
         usePaperMushafLayout: true,
         tajweedColorsEnabled: false,
         tajweedLinedMode: false,
@@ -391,6 +416,7 @@ class QuranReaderSettings {
     double? autoScrollSpeed,
     bool? hifzPeekMode,
     bool? keepScreenAwake,
+    MushafEdition? mushafEdition,
     bool? usePaperMushafLayout,
     bool? tajweedColorsEnabled,
     bool? tajweedLinedMode,
@@ -402,6 +428,7 @@ class QuranReaderSettings {
       autoScrollSpeed: (autoScrollSpeed ?? this.autoScrollSpeed).clamp(0.5, 3.0),
       hifzPeekMode: hifzPeekMode ?? this.hifzPeekMode,
       keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
+      mushafEdition: mushafEdition ?? this.mushafEdition,
       usePaperMushafLayout: usePaperMushafLayout ?? this.usePaperMushafLayout,
       tajweedColorsEnabled: tajweedColorsEnabled ?? this.tajweedColorsEnabled,
       tajweedLinedMode: tajweedLinedMode ?? this.tajweedLinedMode,

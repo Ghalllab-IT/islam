@@ -181,14 +181,14 @@ void main() {
       expect(find.byType(MadinahPaperPageView), findsNothing);
       expect(tester.takeException(), isNull);
 
-      // 4. التبديل عبر شاشة الإعدادات إلى «خط مكبّر» ثم العودة إلى «ورقي ١٥ سطراً»
+      // 4. التبديل عبر شاشة الإعدادات إلى «النصّي المرن» ثم العودة إلى «المدينة ١٤٠٥هـ»
       await tester.tap(find.byIcon(Icons.tune_rounded));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('خط مكبّر'));
+      await tester.tap(find.text('النصّي المرن'));
       await tester.pumpAndSettle();
       expect(find.byType(MadinahPaperPageView), findsNothing);
 
-      await tester.tap(find.text('ورقي ١٥ سطراً'));
+      await tester.tap(find.text('المدينة ١٤٠٥هـ'));
       await tester.pumpAndSettle();
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();

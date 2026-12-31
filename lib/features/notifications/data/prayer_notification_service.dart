@@ -476,6 +476,16 @@ class PrayerNotificationService {
       scheduled = scheduled.add(const Duration(days: 1));
     }
 
+    bool canUseExact = false;
+    if (_androidPlugin != null) {
+      try {
+        canUseExact =
+            (await _androidPlugin!.canScheduleExactNotifications()) ?? false;
+      } catch (_) {
+        canUseExact = false;
+      }
+    }
+
     await _zonedScheduleWithFallback(
       id: id,
       title: title,
@@ -486,7 +496,9 @@ class PrayerNotificationService {
         soundResource: NotificationSoundResources.gentleChime,
         isPreReminder: true,
       ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: canUseExact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time,
       payload: 'adhkar_reminder:$id',
     );

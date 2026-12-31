@@ -1,0 +1,153 @@
+name: Publish Madinah 1405H Mushaf Assets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install SVG & WebP tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq librsvg2-bin webp python3-pil
+
+      - name: Download KFGQPC 1405H SVG archive from quran-ws/quran-svg v3.0.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/mushaf
+          gh release download v3.0.0 --repo quran-ws/quran-svg \
+            -p "hafs-kfgqpc-1405-svg.zip" \
+            -p "hafs-kfgqpc-1405-svg.zip.sha256" \
+            -D /tmp/mushaf --clobber
+          (cd /tmp/mushaf && sha256sum -c hafs-kfgqpc-1405-svg.zip.sha256)
+          unzip -q -o /tmp/mushaf/hafs-kfgqpc-1405-svg.zip -d /tmp/mushaf/svg
+
+      - name: Render 604 crisp transparent lossless WebP pages
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures, json, os, re, subprocess, tempfile, time
+          from PIL import Image
+
+          SVG_DIR = "/tmp/mushaf/svg/svg"
+          OUT_DIR = "/tmp/mushaf/webp"
+          os.makedirs(OUT_DIR, exist_ok=True)
+          TARGET_WIDTH = 960
+          ALPHA_LEVELS = 4
+          PAGE_1_2_CROP = (34.5, 16.5, 276.0, 440.0)
+
+          def render_page(p):
+              svg_path = f"{SVG_DIR}/{p:03d}.svg"
+              out_webp = f"{OUT_DIR}/{p:03d}.webp"
+              with tempfile.TemporaryDirectory() as td:
+                  render_svg = svg_path
+                  if p in (1, 2):
+                      vx, vy, vw, vh = PAGE_1_2_CROP
+                      with open(svg_path, "r", encoding="utf-8") as f:
+                          svg_txt = f.read()
+                      svg_txt = re.sub(
+                          r'viewBox="[^"]+"',
+                          f'viewBox="{vx} {vy} {vw} {vh}"',
+                          svg_txt,
+                          count=1,
+                      )
+                      render_svg = f"{td}/{p:03d}.svg"
+                      with open(render_svg, "w", encoding="utf-8") as f:
+                          f.write(svg_txt)
+                  raw_png = f"{td}/{p:03d}_raw.png"
+                  quant_png = f"{td}/{p:03d}_q.png"
+                  subprocess.run(
+                      ["rsvg-convert", "-w", str(TARGET_WIDTH), render_svg, "-o", raw_png],
+                      check=True,
+                  )
+                  im = Image.open(raw_png).convert("RGBA")
+                  alpha = im.split()[3]
+                  step = 255.0 / (ALPHA_LEVELS - 1)
+                  aq = alpha.point(lambda v: min(255, int(round(round(v / step) * step))))
+                  zero = Image.new("L", im.size, 0)
+                  Image.merge("RGBA", (zero, zero, zero, aq)).save(quant_png)
+                  subprocess.run(
+                      ["cwebp", "-quiet", "-lossless", "-z", "6", quant_png, "-o", out_webp],
+                      check=True,
+                  )
+              return p, os.path.getsize(out_webp)
+
+          t0 = time.time()
+          sizes = {}
+          with concurrent.futures.ProcessPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
+              for p, sz in ex.map(render_page, range(1, 605)):
+                  sizes[p] = sz
+                  if p % 150 == 0 or p == 604:
+                      print(f"Rendered {p}/604 ({time.time()-t0:.1f}s)", flush=True)
+
+          total_bytes = sum(sizes.values())
+          manifest = {
+              "edition": "hafs-kfgqpc-1405",
+              "version": 1,
+              "pageCount": 604,
+              "width": TARGET_WIDTH,
+              "height": int(round(TARGET_WIDTH * 550 / 345)),
+              "totalBytes": total_bytes,
+              "avgPageBytes": total_bytes // 604,
+          }
+          with open(f"{OUT_DIR}/manifest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2)
+          print(f"ALL 604 DONE in {time.time()-t0:.1f}s! Total={total_bytes/(1024*1024):.2f} MB")
+          PY
+
+      - name: Upload 604 WebP pages + manifest.json to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures, glob, json, os, subprocess, time
+
+          TAG = "mushaf-madinah-1405-v1"
+          OUT_DIR = "/tmp/mushaf/webp"
+
+          chk = subprocess.run(["gh", "release", "view", TAG, "--json", "assets"], capture_output=True, text=True)
+          existing = set()
+          if chk.returncode != 0:
+              subprocess.run([
+                  "gh", "release", "create", TAG,
+                  "--title", "Madinah Mushaf 1405H Assets (v1)",
+                  "--notes", "604 transparent lossless WebP pages (KFGQPC 1405H, Uthman Taha via quran-ws/quran-svg v3.0.0).",
+                  "--latest=false",
+              ], check=True)
+          else:
+              existing = {a["name"] for a in json.loads(chk.stdout).get("assets", [])}
+
+          files = sorted(glob.glob(f"{OUT_DIR}/*.webp")) + [f"{OUT_DIR}/manifest.json"]
+          todo = [f for f in files if os.path.basename(f) not in existing]
+          print(f"Uploading {len(todo)} assets...")
+
+          chunks = [todo[i:i+15] for i in range(0, len(todo), 15)]
+          def upload_chunk(chunk):
+              for attempt in range(4):
+                  res = subprocess.run(
+                      ["gh", "release", "upload", TAG, "--clobber", *chunk],
+                      capture_output=True, text=True,
+                  )
+                  if res.returncode == 0:
+                      return len(chunk), None
+                  time.sleep(2 * (attempt + 1))
+              return 0, res.stderr
+
+          done = 0
+          t0 = time.time()
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+              for cnt, err in ex.map(upload_chunk, chunks):
+                  if err:
+                      raise SystemExit(f"Upload failed: {err}")
+                  done += cnt
+                  print(f"Uploaded {done}/{len(todo)} ({time.time()-t0:.1f}s)", flush=True)
+
+          verify = json.loads(subprocess.check_output(["gh", "release", "view", TAG, "--json", "assets"], text=True))
+          count = len(verify["assets"])
+          print(f"VERIFIED ASSETS COUNT: {count}")
+          assert count == 605, f"Expected 605 assets, got {count}"
+          PY

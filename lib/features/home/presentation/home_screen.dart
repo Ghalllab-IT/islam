@@ -17,6 +17,7 @@ import 'package:islam/features/home/presentation/widgets/streak_bar_widget.dart'
 import 'package:islam/features/khatmah/presentation/khatmah_provider.dart';
 import 'package:islam/features/notifications/presentation/widgets/prayer_alert_mode_sheet.dart';
 import 'package:islam/features/prayer_times/presentation/prayer_times_provider.dart';
+import 'package:islam/features/prayer_times/presentation/widgets/calculation_method_picker_sheet.dart';
 import 'package:islam/features/prayer_times/presentation/widgets/city_picker_sheet.dart';
 import 'package:islam/features/quran/presentation/quran_providers.dart';
 import 'package:islam/features/quran/presentation/widgets/tafsir_manager_sheet.dart';
@@ -89,6 +90,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final lines = [
         '🕌 مواقيت الصلاة — ${settings.location.displayLabel}',
         '📅 $hijriStr ($gregStr)',
+        '🧭 ${settings.calculationMethod.arabicName}',
         '',
         for (final entry in selectedSchedule.entries)
           '• ${entry.prayer.arabicName}: ${ArabicFormatters.formatTime(entry.time, use24Hour: settings.use24Hour, useArabicDigits: settings.useArabicDigits)}',
@@ -296,7 +298,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
                 const SizedBox(height: 10),
 
-                // 3. شريط الصلوات الستة + منتصف الليل والثلث الأخير
+                // 3. شريط الصلوات الستة + منتصف الليل والثلث الأخير + شارة التقويم المفعّل
                 PrayerTimesStrip(
                   schedule: selectedSchedule,
                   highlightedPrayer:
@@ -306,6 +308,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   useArabicDigits: settings.useArabicDigits,
                   onPrayerTap: (prayer) =>
                       showSinglePrayerAlertSheet(context, prayer),
+                  calculationMethod: settings.calculationMethod,
+                  onCalculationMethodTap: () =>
+                      showCalculationMethodPickerSheet(context),
                 ),
 
                 // 4. بطاقة ذكية لمتابعة القراءة أو ورد الختمة اليوم

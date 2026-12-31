@@ -134,16 +134,55 @@ class QuranReaderSettingsNotifier extends Notifier<QuranReaderSettings> {
   Future<void> setKeepScreenAwake(bool value) =>
       _update(state.copyWith(keepScreenAwake: value));
 
+  Future<void> setMushafEdition(MushafEdition edition) {
+    return switch (edition) {
+      MushafEdition.madinah1405 => _update(
+          state.copyWith(
+            mushafEdition: MushafEdition.madinah1405,
+            readingMode: MushafReadingMode.paged604,
+            tajweedLinedMode: false,
+            usePaperMushafLayout: true,
+          ),
+        ),
+      MushafEdition.tajweedColored => _update(
+          state.copyWith(
+            mushafEdition: MushafEdition.tajweedColored,
+            readingMode: MushafReadingMode.paged604,
+            tajweedColorsEnabled: true,
+            tajweedLinedMode: true,
+          ),
+        ),
+      MushafEdition.flexibleText => _update(
+          state.copyWith(
+            mushafEdition: MushafEdition.flexibleText,
+            tajweedLinedMode: false,
+            usePaperMushafLayout: false,
+          ),
+        ),
+    };
+  }
+
   Future<void> setUsePaperMushafLayout(bool value) =>
       _update(state.copyWith(usePaperMushafLayout: value));
 
-  Future<void> setTajweedColorsEnabled(bool value) =>
-      _update(state.copyWith(tajweedColorsEnabled: value));
+  Future<void> setTajweedColorsEnabled(bool value) => _update(
+        state.copyWith(
+          tajweedColorsEnabled: value,
+          mushafEdition: value && state.mushafEdition == MushafEdition.madinah1405
+              ? MushafEdition.tajweedColored
+              : state.mushafEdition,
+        ),
+      );
 
   Future<void> setTajweedLinedMode(bool value) => _update(
         state.copyWith(
           tajweedLinedMode: value,
           tajweedColorsEnabled: value ? true : state.tajweedColorsEnabled,
+          mushafEdition: value
+              ? MushafEdition.tajweedColored
+              : (state.mushafEdition == MushafEdition.tajweedColored
+                  ? MushafEdition.madinah1405
+                  : state.mushafEdition),
         ),
       );
 }

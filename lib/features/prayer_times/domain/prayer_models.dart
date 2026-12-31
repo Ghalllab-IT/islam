@@ -65,33 +65,123 @@ enum PrayerAlertMode {
 
 /// طرق حساب أوقات الصلاة المعتمدة
 enum PrayerCalculationMethod {
-  yemen('yemen', 'التقويم الفلكي اليمني (صنعاء / اليمن)'),
-  ummAlQura('ummAlQura', 'أم القرى (مكة المكرمة / السعودية)'),
-  egyptian('egyptian', 'الهيئة المصرية العامة للمساحة'),
-  muslimWorldLeague('muslimWorldLeague', 'رابطة العالم الإسلامي'),
-  dubai('dubai', 'دبي / الإمارات'),
-  qatar('qatar', 'قطر'),
-  kuwait('kuwait', 'الكويت'),
-  jordan('jordan', 'وزارة الأوقاف الأردنية'),
-  karachi('karachi', 'جامعة العلوم الإسلامية بكراتشي'),
-  northAmerica('northAmerica', 'الجمعية الإسلامية بأمريكا الشمالية (ISNA)'),
-  turkiye('turkiye', 'رئاسة الشؤون الدينية التركية'),
-  morocco('morocco', 'وزارة الأوقاف المغربية'),
-  algerian('algerian', 'وزارة الشؤون الدينية الجزائرية'),
-  tunisia('tunisia', 'تونس'),
-  singapore('singapore', 'سنغافورة / ماليزيا'),
-  indonesian('indonesian', 'إندونيسيا (KEMENAG)'),
-  france('france', 'اتحاد المنظمات الإسلامية بفرنسا');
+  alJuaidi(
+    'alJuaidi',
+    'تقويم الجعيدي (اليمن)',
+    'تقويم الجعيدي',
+    'الفجر 16.5° • العشاء 17° • احتياط الظهر +2د والمغرب +1د (معيار الأوقاف اليمنية)',
+  ),
+  yemen(
+    'yemen',
+    'التقويم الفلكي اليمني (18° / 16°)',
+    'التقويم الفلكي اليمني',
+    'الفجر 18° • العشاء 16° بدون دقائق احتياط',
+  ),
+  ummAlQura(
+    'ummAlQura',
+    'أم القرى (مكة المكرمة / السعودية)',
+    'تقويم أم القرى',
+    'الفجر 18.5° • العشاء بعد المغرب بـ 90 دقيقة',
+  ),
+  egyptian(
+    'egyptian',
+    'الهيئة المصرية العامة للمساحة',
+    'الهيئة المصرية',
+    'الفجر 19.5° • العشاء 17.5°',
+  ),
+  muslimWorldLeague(
+    'muslimWorldLeague',
+    'رابطة العالم الإسلامي',
+    'رابطة العالم الإسلامي',
+    'الفجر 18° • العشاء 17°',
+  ),
+  dubai('dubai', 'دبي / الإمارات', 'تقويم دبي', 'الفجر 18.2° • العشاء 18.2°'),
+  qatar('qatar', 'قطر', 'تقويم قطر', 'الفجر 18° • العشاء +90 دقيقة'),
+  kuwait('kuwait', 'الكويت', 'تقويم الكويت', 'الفجر 18° • العشاء 17.5°'),
+  jordan(
+    'jordan',
+    'وزارة الأوقاف الأردنية',
+    'الأوقاف الأردنية',
+    'الفجر 18° • العشاء 18°',
+  ),
+  karachi(
+    'karachi',
+    'جامعة العلوم الإسلامية بكراتشي',
+    'تقويم كراتشي',
+    'الفجر 18° • العشاء 18°',
+  ),
+  northAmerica(
+    'northAmerica',
+    'الجمعية الإسلامية بأمريكا الشمالية (ISNA)',
+    'ISNA',
+    'الفجر 15° • العشاء 15°',
+  ),
+  turkiye(
+    'turkiye',
+    'رئاسة الشؤون الدينية التركية',
+    'الشؤون الدينية التركية',
+    'الفجر 18° • العشاء 17°',
+  ),
+  morocco(
+    'morocco',
+    'وزارة الأوقاف المغربية',
+    'الأوقاف المغربية',
+    'الفجر 19° • العشاء 17°',
+  ),
+  algerian(
+    'algerian',
+    'وزارة الشؤون الدينية الجزائرية',
+    'الشؤون الدينية الجزائرية',
+    'الفجر 18° • العشاء 17°',
+  ),
+  tunisia('tunisia', 'تونس', 'تقويم تونس', 'الفجر 18° • العشاء 18°'),
+  singapore(
+    'singapore',
+    'سنغافورة / ماليزيا',
+    'سنغافورة / ماليزيا',
+    'الفجر 20° • العشاء 18°',
+  ),
+  indonesian(
+    'indonesian',
+    'إندونيسيا (KEMENAG)',
+    'إندونيسيا',
+    'الفجر 20° • العشاء 18°',
+  ),
+  france(
+    'france',
+    'اتحاد المنظمات الإسلامية بفرنسا',
+    'فرنسا (UOIF)',
+    'الفجر 12° • العشاء 12°',
+  );
 
-  const PrayerCalculationMethod(this.storageKey, this.arabicName);
+  const PrayerCalculationMethod(
+    this.storageKey,
+    this.arabicName,
+    this.shortArabicName,
+    this.descriptionAr,
+  );
 
   final String storageKey;
   final String arabicName;
+  final String shortArabicName;
+  final String descriptionAr;
 
   adhan.CalculationParameters toAdhanParameters() {
     switch (this) {
+      case PrayerCalculationMethod.alJuaidi:
+        // تقويم الجعيدي / المعيار اليمني المعتمد (وزارة الأوقاف والإرشاد اليمنية):
+        // الفجر 16.5°، العشاء 17.0°، احتياط الظهر +2 دقيقة، احتياط المغرب +1 دقيقة
+        return adhan.CalculationParameters(
+          method: adhan.CalculationMethod.other,
+          fajrAngle: 16.5,
+          ishaAngle: 17.0,
+          methodAdjustments: {
+            adhan.Prayer.dhuhr: 2,
+            adhan.Prayer.maghrib: 1,
+          },
+        );
       case PrayerCalculationMethod.yemen:
-        // الزاوية الفلكية لمساجد اليمن: الفجر 18°، والعشاء 16° (~68 دقيقة بعد المغرب شتاءً وتتغير طبيعياً حسب الفصول)
+        // الزاوية الفلكية اليمنية البديلة: الفجر 18°، والعشاء 16°
         return adhan.CalculationParameters(
           method: adhan.CalculationMethod.other,
           fajrAngle: 18.0,
@@ -135,14 +225,14 @@ enum PrayerCalculationMethod {
   static PrayerCalculationMethod fromKey(String? key) {
     return PrayerCalculationMethod.values.firstWhere(
       (m) => m.storageKey == key,
-      orElse: () => PrayerCalculationMethod.yemen,
+      orElse: () => PrayerCalculationMethod.alJuaidi,
     );
   }
 
   static PrayerCalculationMethod forCountryCode(String code) {
     switch (code.toUpperCase()) {
       case 'YE':
-        return PrayerCalculationMethod.yemen;
+        return PrayerCalculationMethod.alJuaidi;
       case 'SA':
       case 'BH':
       case 'OM':
@@ -258,7 +348,7 @@ class CityLocation {
     latitude: 15.3694,
     longitude: 44.1910,
     timezone: 'Asia/Aden',
-    defaultMethod: PrayerCalculationMethod.yemen,
+    defaultMethod: PrayerCalculationMethod.alJuaidi,
   );
 
   factory CityLocation.fromJson(Map<String, dynamic> json) {

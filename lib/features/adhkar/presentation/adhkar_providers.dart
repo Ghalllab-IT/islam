@@ -6,6 +6,7 @@ import 'package:islam/features/adhkar/data/adhkar_storage_repository.dart';
 import 'package:islam/features/adhkar/domain/adhkar_models.dart';
 import 'package:islam/features/notifications/data/prayer_notification_service.dart';
 import 'package:islam/features/notifications/presentation/notification_provider.dart';
+import 'package:islam/features/prayer_times/domain/prayer_models.dart';
 import 'package:islam/features/prayer_times/presentation/prayer_times_provider.dart';
 import 'package:islam/features/streak/data/streak_repository.dart';
 
@@ -193,12 +194,23 @@ class AdhkarReminderNotifier extends Notifier<AdhkarReminderConfig> {
     await syncNotifications();
   }
 
-  Future<void> syncNotifications() async {
+  /// حساب وقت إشعار أذكار المساء الفعلي (قبل أذان المغرب بـ 15 دقيقة تلقائياً أو الوقت المخصص)
+  static DateTime resolveEveningReminderTime({
+    required AdhkarReminderConfig config,
+    required DailyPrayerSchedule schedule,
+  }) {
+    return config.eveningAutoBeforeMaghrib
+        ? schedule.maghrib.subtract(const Duration(minutes: 15))
+        : DateTime(2026, 1, 1, config.eveningHour, config.eveningMinute);
+  }
+
+  Future<void> syncNotifications({bool requestPermissionsIfNeeded = true}) async {
     final notif = ref.read(prayerNotificationServiceProvider);
     final schedule = ref.read(todayScheduleProvider);
     final c = state;
 
-    if (c.morningEnabled || c.eveningEnabled || c.sleepEnabled) {
+    if (requestPermissionsIfNeeded &&
+        (c.morningEnabled || c.eveningEnabled || c.sleepEnabled)) {
       await notif.requestPermissions();
     }
 
@@ -220,13 +232,13 @@ class AdhkarReminderNotifier extends Notifier<AdhkarReminderConfig> {
     }
 
     if (c.eveningEnabled) {
-      final t = c.eveningAutoAfterAsr
-          ? schedule.asr.add(const Duration(minutes: 15))
-          : DateTime(2026, 1, 1, c.eveningHour, c.eveningMinute);
+      final t = resolveEveningReminderTime(config: c, schedule: schedule);
       await notif.scheduleAdhkarReminder(
         id: PrayerNotificationService.adhkarEveningReminderId,
         title: 'أذكار المساء 🌙',
-        body: 'حصّن مساءك بذكر الله وطمأنينة القلب',
+        body: c.eveningAutoBeforeMaghrib
+            ? 'تبقّى ربع ساعة على أذان المغرب — حصّن مساءك بأذكار المساء وطمأنينة القلب'
+            : 'حصّن مساءك بذكر الله وطمأنينة القلب',
         hour: t.hour,
         minute: t.minute,
       );

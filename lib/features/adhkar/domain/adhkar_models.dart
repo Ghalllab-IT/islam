@@ -253,6 +253,8 @@ class AdhkarReminderConfig {
   final int morningHour;
   final int morningMinute;
   final bool eveningEnabled;
+
+  /// ربط إشعار أذكار المساء تلقائياً بوقت صلاة المغرب (قبل أذان المغرب بـ 15 دقيقة)
   final bool eveningAutoAfterAsr;
   final int eveningHour;
   final int eveningMinute;
@@ -260,15 +262,18 @@ class AdhkarReminderConfig {
   final int sleepHour;
   final int sleepMinute;
 
+  /// اسم توضيحي واضح لربط أذكار المساء بقبل أذان المغرب بربع ساعة
+  bool get eveningAutoBeforeMaghrib => eveningAutoAfterAsr;
+
   factory AdhkarReminderConfig.defaults() => const AdhkarReminderConfig(
         morningEnabled: false,
         morningAutoAfterFajr: true,
         morningHour: 6,
         morningMinute: 0,
-        eveningEnabled: false,
+        eveningEnabled: true,
         eveningAutoAfterAsr: true,
-        eveningHour: 16,
-        eveningMinute: 0,
+        eveningHour: 17,
+        eveningMinute: 30,
         sleepEnabled: false,
         sleepHour: 22,
         sleepMinute: 0,
@@ -308,10 +313,10 @@ class AdhkarReminderConfig {
         morningAutoAfterFajr: json['morningAutoAfterFajr'] as bool? ?? true,
         morningHour: (json['morningHour'] as num? ?? 6).toInt(),
         morningMinute: (json['morningMinute'] as num? ?? 0).toInt(),
-        eveningEnabled: json['eveningEnabled'] as bool? ?? false,
+        eveningEnabled: json['eveningEnabled'] as bool? ?? true,
         eveningAutoAfterAsr: json['eveningAutoAfterAsr'] as bool? ?? true,
-        eveningHour: (json['eveningHour'] as num? ?? 16).toInt(),
-        eveningMinute: (json['eveningMinute'] as num? ?? 0).toInt(),
+        eveningHour: (json['eveningHour'] as num? ?? 17).toInt(),
+        eveningMinute: (json['eveningMinute'] as num? ?? 30).toInt(),
         sleepEnabled: json['sleepEnabled'] as bool? ?? false,
         sleepHour: (json['sleepHour'] as num? ?? 22).toInt(),
         sleepMinute: (json['sleepMinute'] as num? ?? 0).toInt(),

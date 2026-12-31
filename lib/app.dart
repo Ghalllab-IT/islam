@@ -34,9 +34,10 @@ class _IslamAppState extends ConsumerState<IslamApp> {
     final settings = ref.watch(settingsProvider);
     final router = ref.watch(appRouterProvider);
 
-    // تفعيل المزامنة التلقائية لجدولة الأذان والتذكيرات الدورية وويدجت الشاشة الرئيسية
+    // تفعيل المزامنة التلقائية لجدولة الأذان والتذكيرات الدورية وأذكار الصباح والمساء وويدجت الشاشة الرئيسية
     ref.watch(notificationSyncProvider);
     ref.watch(smartRemindersSyncProvider);
+    ref.watch(adhkarRemindersSyncProvider);
     ref.watch(prayerWidgetSyncProvider);
 
     return MaterialApp.router(

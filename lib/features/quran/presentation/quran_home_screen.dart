@@ -8,6 +8,7 @@ import 'package:islam/features/khatmah/presentation/khatmah_provider.dart';
 import 'package:islam/features/prayer_times/data/cities_repository.dart';
 import 'package:islam/features/quran/domain/quran_models.dart';
 import 'package:islam/features/quran/presentation/quran_providers.dart';
+import 'package:islam/features/quran/presentation/widgets/madinah_download_manager_sheet.dart';
 import 'package:islam/features/quran/presentation/widgets/tafsir_manager_sheet.dart';
 import 'package:islam/l10n/app_localizations.dart';
 
@@ -68,6 +69,11 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
       appBar: AppBar(
         title: Text(l10n.quranTitle),
         actions: [
+          IconButton(
+            tooltip: 'تحميل مصحف المدينة (1405هـ)',
+            onPressed: () => showMadinahDownloadManagerSheet(context),
+            icon: const Icon(Icons.download_for_offline_outlined),
+          ),
           IconButton(
             tooltip: 'التسميع الصوتي للتحفيظ',
             onPressed: () => context.push('/hifz-recitation'),

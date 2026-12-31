@@ -52,7 +52,7 @@ class AppSettings {
   factory AppSettings.defaults() => const AppSettings(
         onboardingCompleted: false,
         location: CityLocation.defaultSanaa,
-        calculationMethod: PrayerCalculationMethod.yemen,
+        calculationMethod: PrayerCalculationMethod.alJuaidi,
         madhab: PrayerMadhab.shafi,
         minuteAdjustments: defaultMinuteAdjustments,
         hijriOffset: 0,
@@ -109,6 +109,7 @@ class AppSettings {
   static const _kUse24h = 'settings_use_24h';
   static const _kUseArabicDigits = 'settings_use_arabic_digits';
   static const _kYemenMethodMigratedV132 = 'settings_migrated_yemen_method_v132';
+  static const _kAlJuaidiMigratedV140 = 'settings_migrated_al_juaidi_v140';
 
   static AppSettings load(SharedPreferences prefs) {
     final defaults = AppSettings.defaults();
@@ -158,17 +159,20 @@ class AppSettings {
       prefs.getString(_kMethod) ?? location.defaultMethod.storageKey,
     );
 
-    // ترقية تلقائية لمرة واحدة لمستخدمي اليمن القادمين من الإصدار السابق (أم القرى -> التقويم الفلكي اليمني)
-    // دون المساس بمن قام بتعديل دقائق العشاء يدوياً أو اختار طريقة حساب أخرى
-    final alreadyMigrated = prefs.getBool(_kYemenMethodMigratedV132) ?? false;
-    if (!alreadyMigrated) {
+    // ترقية تلقائية لمرة واحدة لمستخدمي اليمن إلى «تقويم الجعيدي (اليمن)» (v1.4.0)
+    // دون المساس بمن قام بتعديل الدقائق يدوياً أو اختار تقويماً دولياً آخر
+    final alreadyMigratedV140 = prefs.getBool(_kAlJuaidiMigratedV140) ?? false;
+    if (!alreadyMigratedV140) {
+      final hasNoManualAdjustments = adjustments.values.every((v) => v == 0);
       if (location.countryCode.toUpperCase() == 'YE' &&
-          method == PrayerCalculationMethod.ummAlQura &&
-          (adjustments[AppPrayer.isha] ?? 0) == 0) {
-        method = PrayerCalculationMethod.yemen;
+          (method == PrayerCalculationMethod.yemen ||
+              method == PrayerCalculationMethod.ummAlQura) &&
+          hasNoManualAdjustments) {
+        method = PrayerCalculationMethod.alJuaidi;
         prefs.setString(_kMethod, method.storageKey);
       }
       prefs.setBool(_kYemenMethodMigratedV132, true);
+      prefs.setBool(_kAlJuaidiMigratedV140, true);
     }
 
     return AppSettings(

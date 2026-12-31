@@ -14,6 +14,8 @@ class PrayerTimesStrip extends StatelessWidget {
     required this.use24Hour,
     required this.useArabicDigits,
     required this.onPrayerTap,
+    this.calculationMethod,
+    this.onCalculationMethodTap,
   });
 
   final DailyPrayerSchedule schedule;
@@ -22,6 +24,8 @@ class PrayerTimesStrip extends StatelessWidget {
   final bool use24Hour;
   final bool useArabicDigits;
   final ValueChanged<AppPrayer> onPrayerTap;
+  final PrayerCalculationMethod? calculationMethod;
+  final VoidCallback? onCalculationMethodTap;
 
   @override
   Widget build(BuildContext context) {
@@ -176,6 +180,61 @@ class PrayerTimesStrip extends StatelessWidget {
                 ),
               ],
             ),
+
+            // شارة التقويم المفعّل (قابلة للضغط لتبديل التقويم بلمسة واحدة)
+            if (calculationMethod != null) ...[
+              const SizedBox(height: 8),
+              Center(
+                child: InkWell(
+                  onTap: onCalculationMethodTap,
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 4.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: primary.withValues(alpha: isDark ? 0.14 : 0.07),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: primary.withValues(alpha: isDark ? 0.30 : 0.18),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.verified_outlined,
+                          size: 13.5,
+                          color: primary,
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            'الحساب: ${calculationMethod!.arabicName}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: primary,
+                            ),
+                          ),
+                        ),
+                        if (onCalculationMethodTap != null) ...[
+                          const SizedBox(width: 2),
+                          Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 15,
+                            color: primary,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

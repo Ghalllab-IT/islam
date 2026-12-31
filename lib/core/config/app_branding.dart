@@ -6,7 +6,7 @@ class AppBranding {
   static const String appNameAr = 'إسلام';
   static const String appNameEn = 'Islam';
   static const String packageId = 'com.ghallab.muslimcompanion';
-  static const String appVersion = '1.3.2';
+  static const String appVersion = '1.4.0';
   static const String phaseLabel = 'الإصدار الرسمي';
 
   // هوية المطوّر والتواصل الرسمي
@@ -29,4 +29,8 @@ class AppBranding {
       'https://islam-app.cloud.run/app-config.json';
   static const String privacyPolicyUrl =
       'https://islam-app.cloud.run/privacy-policy.html';
+
+  // رابط استضافة صفحات مصحف المدينة النبوية 1405هـ (604 صفحة عالية الدقة WebP)
+  static const String mushafMadinahBaseUrl =
+      'https://github.com/Ghalllab-IT/islam/releases/download/mushaf-madinah-1405-v1';
 }

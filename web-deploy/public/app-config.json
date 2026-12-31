@@ -1,7 +1,19 @@
 {
-  "revision": 1,
-  "updatedAt": "2026-12-29",
+  "revision": 2,
+  "updatedAt": "2026-12-31",
   "prayerMethodOverrides": {
+    "alJuaidi": {
+      "fajrAngle": 16.5,
+      "ishaAngle": 17.0,
+      "adjustments": {
+        "fajr": 0,
+        "sunrise": 0,
+        "dhuhr": 0,
+        "asr": 0,
+        "maghrib": 0,
+        "isha": 0
+      }
+    },
     "yemen": {
       "fajrAngle": 18.0,
       "ishaAngle": 16.0,
@@ -15,20 +27,7 @@
       }
     }
   },
-  "countryPrayerOverrides": {
-    "YE": {
-      "fajrAngle": 18.0,
-      "ishaAngle": 16.0,
-      "adjustments": {
-        "fajr": 0,
-        "sunrise": 0,
-        "dhuhr": 0,
-        "asr": 0,
-        "maghrib": 0,
-        "isha": 0
-      }
-    }
-  },
+  "countryPrayerOverrides": {},
   "cityPrayerOverrides": {},
   "hijriGlobalOffset": 0,
   "hijriCountryOffsets": {},

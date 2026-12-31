@@ -13,6 +13,7 @@ import 'package:islam/features/notifications/presentation/notification_provider.
 import 'package:islam/features/notifications/presentation/widgets/prayer_alert_mode_sheet.dart';
 import 'package:islam/features/prayer_times/domain/prayer_models.dart';
 import 'package:islam/features/prayer_times/presentation/prayer_times_provider.dart';
+import 'package:islam/features/prayer_times/presentation/widgets/calculation_method_picker_sheet.dart';
 import 'package:islam/features/prayer_times/presentation/widgets/city_picker_sheet.dart';
 import 'package:islam/l10n/app_localizations.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -128,52 +129,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   }
 
   void _showCalculationMethodPicker(PrayerCalculationMethod current) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (context) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
-        final primary = isDark ? AppColors.emeraldLight : AppColors.emerald;
-        return DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.7,
-          maxChildSize: 0.9,
-          builder: (context, controller) {
-            return ListView.separated(
-              controller: controller,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              itemCount: PrayerCalculationMethod.values.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final method = PrayerCalculationMethod.values[index];
-                final selected = method == current;
-                return ListTile(
-                  onTap: () async {
-                    await ref
-                        .read(settingsProvider.notifier)
-                        .setCalculationMethod(method);
-                    if (context.mounted) Navigator.of(context).pop();
-                  },
-                  title: Text(
-                    method.arabicName,
-                    style: TextStyle(
-                      fontWeight:
-                          selected ? FontWeight.w700 : FontWeight.w500,
-                      color: selected ? primary : null,
-                    ),
-                  ),
-                  trailing: selected
-                      ? Icon(Icons.check_circle_rounded, color: primary)
-                      : null,
-                );
-              },
-            );
-          },
-        );
-      },
-    );
+    showCalculationMethodPickerSheet(context);
   }
 
   void _showMinuteAdjustmentsSheet() {
