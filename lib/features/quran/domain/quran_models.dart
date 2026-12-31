@@ -293,7 +293,7 @@ enum MushafReadingMode {
   static MushafReadingMode fromKey(String? key) =>
       MushafReadingMode.values.firstWhere(
         (m) => m.key == key,
-        orElse: () => MushafReadingMode.paged604,
+        orElse: () => MushafReadingMode.continuousSurah,
       );
 }
 
@@ -361,7 +361,7 @@ enum MushafEdition {
   static MushafEdition fromKey(String? key) =>
       MushafEdition.values.firstWhere(
         (e) => e.key == key,
-        orElse: () => MushafEdition.madinah1405,
+        orElse: () => MushafEdition.flexibleText,
       );
 }
 
@@ -373,8 +373,8 @@ class QuranReaderSettings {
     required this.autoScrollSpeed,
     required this.hifzPeekMode,
     required this.keepScreenAwake,
-    this.mushafEdition = MushafEdition.madinah1405,
-    this.usePaperMushafLayout = true,
+    this.mushafEdition = MushafEdition.flexibleText,
+    this.usePaperMushafLayout = false,
     this.tajweedColorsEnabled = false,
     this.tajweedLinedMode = false,
   });
@@ -386,7 +386,7 @@ class QuranReaderSettings {
   final bool hifzPeekMode;
   final bool keepScreenAwake;
 
-  /// المصحف المختار حالياً (الافتراضي: مصحف المدينة النبوية 1405هـ)
+  /// المصحف المختار حالياً (الافتراضي: المصحف النصّي المرن)
   final MushafEdition mushafEdition;
 
   /// تفعيل تخطيط المصحف الورقي المطابق لمصحف المدينة (15 سطراً) مع التكبير باللمس
@@ -403,14 +403,14 @@ class QuranReaderSettings {
       mushafEdition == MushafEdition.madinah1405 && !hifzPeekMode;
 
   factory QuranReaderSettings.defaults() => const QuranReaderSettings(
-        fontSize: 25.0,
-        readingMode: MushafReadingMode.paged604,
+        fontSize: 22.0,
+        readingMode: MushafReadingMode.continuousSurah,
         themePreset: MushafThemePreset.sepia,
         autoScrollSpeed: 1.0,
         hifzPeekMode: false,
         keepScreenAwake: true,
-        mushafEdition: MushafEdition.madinah1405,
-        usePaperMushafLayout: true,
+        mushafEdition: MushafEdition.flexibleText,
+        usePaperMushafLayout: false,
         tajweedColorsEnabled: false,
         tajweedLinedMode: false,
       );

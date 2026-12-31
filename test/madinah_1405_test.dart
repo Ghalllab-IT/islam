@@ -82,14 +82,24 @@ void main() {
   });
 
   group('MushafEdition persistence & defaults', () {
-    test('defaults to authentic Madinah 1405H and persists edition choice', () async {
+    test('defaults to flexibleText continuous sepia 22pt and persists edition choice', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final repo = QuranStorageRepository(prefs);
 
       final initial = repo.loadReaderSettings();
-      expect(initial.mushafEdition, MushafEdition.madinah1405);
-      expect(initial.isAuthenticMadinahActive, isTrue);
+      expect(initial.mushafEdition, MushafEdition.flexibleText);
+      expect(initial.readingMode, MushafReadingMode.continuousSurah);
+      expect(initial.themePreset, MushafThemePreset.sepia);
+      expect(initial.fontSize, 22.0);
+      expect(initial.isAuthenticMadinahActive, isFalse);
+
+      await repo.saveReaderSettings(
+        initial.copyWith(mushafEdition: MushafEdition.madinah1405),
+      );
+      final madinah = repo.loadReaderSettings();
+      expect(madinah.mushafEdition, MushafEdition.madinah1405);
+      expect(madinah.isAuthenticMadinahActive, isTrue);
 
       await repo.saveReaderSettings(
         initial.copyWith(mushafEdition: MushafEdition.tajweedColored),

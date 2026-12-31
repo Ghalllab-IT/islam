@@ -143,7 +143,7 @@ void main() {
       );
     }
 
-    testWidgets('renders Page 19 in 15-line Paper mode and toggles to Large-Font mode without overflow', (tester) async {
+    testWidgets('defaults to flexible continuous sepia 22pt and switches cleanly between all 3 Mushaf editions without overflow', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
 
@@ -159,13 +159,30 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1. الافتراضي: وضع المصحف الورقي (15 سطراً) مع ترويسة الجزء والحزب بالأرقام العربية
+      // 1. الافتراضي: المصحف النصّي المرن (قراءة متصلة • ورقي دافئ • خط 22) بلا أيقونة التبديل الملون في البار العلوي
+      expect(find.byType(MadinahPaperPageView), findsNothing);
+      expect(find.byIcon(Icons.palette_outlined), findsNothing);
+      expect(find.text('سورة البقرة'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // 2. التبديل عبر شاشة الإعدادات (البطاقات الثلاث الكاملة بلا قص) إلى «مصحف المدينة»
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('مصحف المدينة'), findsOneWidget);
+      expect(find.text('التجويد الملوّن'), findsOneWidget);
+      expect(find.text('النصّي المرن'), findsOneWidget);
+
+      await tester.tap(find.text('مصحف المدينة'));
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.text('إعدادات قراءة المصحف'))).pop();
+      await tester.pumpAndSettle();
+
       expect(find.byType(MadinahPaperPageView), findsOneWidget);
       expect(find.text('الجزء الأول، ثلاثة أرباع الحزب ٢'), findsOneWidget);
       expect(find.text('١٩'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // 2. لمسة واحدة على الشاشة تُظهر القائمة السفلية الذكية (القراء + التمرير + التجويد)
+      // 3. لمسة واحدة على الشاشة تُظهر القائمة السفلية الذكية (القراء + التمرير + التجويد)
       await tester.tap(find.byType(MadinahPaperPageView));
       await tester.pumpAndSettle();
       expect(find.text('تمرير تلقائي'), findsOneWidget);
@@ -173,7 +190,7 @@ void main() {
       expect(find.text('التسميع الصوتي'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // 3. التبديل إلى وضع «تجويد مكبّر» من القائمة السفلية
+      // 4. التبديل إلى وضع «تجويد مكبّر» من القائمة السفلية
       await tester.ensureVisible(find.text('تجويد مكبّر'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('تجويد مكبّر'));
@@ -181,23 +198,20 @@ void main() {
       expect(find.byType(MadinahPaperPageView), findsNothing);
       expect(tester.takeException(), isNull);
 
-      // 4. التبديل عبر شاشة الإعدادات إلى «النصّي المرن» ثم العودة إلى «المدينة ١٤٠٥هـ»
+      // 5. العودة إلى «النصّي المرن» عبر الإعدادات
       await tester.tap(find.byIcon(Icons.tune_rounded));
       await tester.pumpAndSettle();
       await tester.tap(find.text('النصّي المرن'));
       await tester.pumpAndSettle();
       expect(find.byType(MadinahPaperPageView), findsNothing);
-
-      await tester.tap(find.text('المدينة ١٤٠٥هـ'));
-      await tester.pumpAndSettle();
-      await tester.tapAt(const Offset(10, 10));
-      await tester.pumpAndSettle();
-      expect(find.byType(MadinahPaperPageView), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('renders Page 1, Page 604, and Landscape Page 19 cleanly without overflow', (tester) async {
-      SharedPreferences.setMockInitialValues({});
+    testWidgets('renders Page 1, Page 604, and Landscape Page 19 cleanly in Madinah mode without overflow', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'quran_reader_edition_v1': 'madinah1405',
+        'quran_reader_mode': 'paged604',
+      });
       final prefs = await SharedPreferences.getInstance();
 
       tester.view.devicePixelRatio = 1.0;

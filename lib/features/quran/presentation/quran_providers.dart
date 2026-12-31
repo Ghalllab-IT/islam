@@ -181,7 +181,7 @@ class QuranReaderSettingsNotifier extends Notifier<QuranReaderSettings> {
           mushafEdition: value
               ? MushafEdition.tajweedColored
               : (state.mushafEdition == MushafEdition.tajweedColored
-                  ? MushafEdition.madinah1405
+                  ? MushafEdition.flexibleText
                   : state.mushafEdition),
         ),
       );

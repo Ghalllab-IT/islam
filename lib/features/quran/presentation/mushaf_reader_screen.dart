@@ -556,49 +556,59 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: SegmentedButton<MushafEdition>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(
-                          value: MushafEdition.madinah1405,
-                          label: Text(
-                            'المدينة ١٤٠٥هـ',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 11.8),
-                          ),
-                          icon: Icon(Icons.menu_book_rounded, size: 15),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _MushafEditionCard(
+                          icon: Icons.menu_book_rounded,
+                          title: 'مصحف المدينة',
+                          subtitle: 'طبعة ١٤٠٥هـ',
+                          selected: rs.mushafEdition == MushafEdition.madinah1405,
+                          accentColor: rs.themePreset.accentColor,
+                          onTap: () async {
+                            _stopAutoScroll();
+                            setState(() => _isPageZoomed = false);
+                            await notifier
+                                .setMushafEdition(MushafEdition.madinah1405);
+                          },
                         ),
-                        ButtonSegment(
-                          value: MushafEdition.tajweedColored,
-                          label: Text(
-                            'التجويد الملوّن',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 11.8),
-                          ),
-                          icon: Icon(Icons.palette_rounded, size: 15),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _MushafEditionCard(
+                          icon: Icons.palette_rounded,
+                          title: 'التجويد الملوّن',
+                          subtitle: 'أحكام ملوّنة',
+                          selected:
+                              rs.mushafEdition == MushafEdition.tajweedColored,
+                          accentColor: rs.themePreset.accentColor,
+                          onTap: () async {
+                            _stopAutoScroll();
+                            setState(() => _isPageZoomed = false);
+                            await notifier.setMushafEdition(
+                              MushafEdition.tajweedColored,
+                            );
+                          },
                         ),
-                        ButtonSegment(
-                          value: MushafEdition.flexibleText,
-                          label: Text(
-                            'النصّي المرن',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 11.8),
-                          ),
-                          icon: Icon(Icons.format_size_rounded, size: 15),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _MushafEditionCard(
+                          icon: Icons.format_size_rounded,
+                          title: 'النصّي المرن',
+                          subtitle: 'خط قابل للتكبير',
+                          selected:
+                              rs.mushafEdition == MushafEdition.flexibleText,
+                          accentColor: rs.themePreset.accentColor,
+                          onTap: () async {
+                            _stopAutoScroll();
+                            setState(() => _isPageZoomed = false);
+                            await notifier
+                                .setMushafEdition(MushafEdition.flexibleText);
+                          },
                         ),
-                      ],
-                      selected: {rs.mushafEdition},
-                      onSelectionChanged: (v) async {
-                        _stopAutoScroll();
-                        setState(() => _isPageZoomed = false);
-                        await notifier.setMushafEdition(v.first);
-                      },
-                    ),
+                      ),
+                    ],
                   ),
 
                   // بطاقة حالة وتحميل صفحات مصحف المدينة النبوية (604 صفحة)
@@ -730,15 +740,24 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                       segments: [
                         ButtonSegment(
                           value: MushafThemePreset.sepia,
-                          label: Text(l10n.mushafThemeSepia),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(l10n.mushafThemeSepia, maxLines: 1),
+                          ),
                         ),
                         ButtonSegment(
                           value: MushafThemePreset.light,
-                          label: Text(l10n.mushafThemeLight),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(l10n.mushafThemeLight, maxLines: 1),
+                          ),
                         ),
                         ButtonSegment(
                           value: MushafThemePreset.dark,
-                          label: Text(l10n.mushafThemeDark),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(l10n.mushafThemeDark, maxLines: 1),
+                          ),
                         ),
                       ],
                       selected: {rs.themePreset},
@@ -974,25 +993,39 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
         body: Center(child: Text('تعذّر تحميل المصحف: $err')),
       ),
       data: (dataset) {
-        // التحقق الدقيق من تطابق الصفحة مع الآية المطلوبة في البحث (خاصة عند تمرير surah+ayah)
-        if (!_resolvedInitialAyah &&
-            widget.initialSurah != null &&
-            widget.initialAyah != null) {
+        // التحقق الدقيق من تطابق الصفحة والسورة عند الدخول من البحث أو الختمة أو آخر قراءة
+        if (!_resolvedInitialAyah) {
           _resolvedInitialAyah = true;
-          final exact = dataset.ayahByKey(
-            widget.initialSurah!,
-            widget.initialAyah!,
-          );
-          if (exact != null && exact.page != _currentPage) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!mounted) return;
-              _jumpToExactAyah(
-                dataset,
-                page: exact.page,
-                surahNumber: exact.surahNumber,
-                ayahNumber: exact.ayahNumber,
-              );
-            });
+          if (widget.initialSurah != null && widget.initialAyah != null) {
+            final exact = dataset.ayahByKey(
+              widget.initialSurah!,
+              widget.initialAyah!,
+            );
+            if (exact != null && exact.page != _currentPage) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                _jumpToExactAyah(
+                  dataset,
+                  page: exact.page,
+                  surahNumber: exact.surahNumber,
+                  ayahNumber: exact.ayahNumber,
+                );
+              });
+            }
+          } else if (widget.initialSurah == null && _currentPage > 1) {
+            final pageAyahs = dataset.ayahsOnPage(_currentPage);
+            if (pageAyahs.isNotEmpty) {
+              final targetSurah = pageAyahs.first.surahNumber;
+              if (targetSurah != _currentSurah) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted) return;
+                  setState(() {
+                    _currentSurah = targetSurah;
+                    _highlightedAyahKey = pageAyahs.first.key;
+                  });
+                });
+              }
+            }
           }
         }
 
@@ -1027,6 +1060,12 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
         final orientation =
             isLandscape ? Orientation.landscape : Orientation.portrait;
 
+        final compactActionStyle = IconButton.styleFrom(
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          minimumSize: const Size(36, 40),
+          padding: EdgeInsets.zero,
+        );
+
         return Scaffold(
           backgroundColor: rs.tajweedLinedMode &&
                   preset == MushafThemePreset.dark &&
@@ -1037,7 +1076,8 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
               ? null
               : AppBar(
                   toolbarHeight: isLandscape ? 48 : 56,
-                  titleSpacing: 12,
+                  leadingWidth: 44,
+                  titleSpacing: 0,
                   centerTitle: false,
                   backgroundColor: preset.surfaceColor,
                   foregroundColor: preset.textColor,
@@ -1047,12 +1087,12 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                           children: [
                             Flexible(
                               child: Text(
-                                activeSurah.nameAr,
+                                activeSurah.uiNameAr,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontFamily: 'KfgqpcHafs',
-                                  fontSize: 17.5,
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w700,
                                   color: preset.textColor,
                                 ),
                               ),
@@ -1079,24 +1119,24 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              activeSurah.nameAr,
+                              activeSurah.uiNameAr,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontFamily: 'KfgqpcHafs',
-                                fontSize: 17,
-                                height: 1.3,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                height: 1.25,
                                 color: preset.textColor,
                               ),
                             ),
                             Text(
                               rs.readingMode == MushafReadingMode.paged604
                                   ? '$juzLabel • $pageLabel'
-                                  : '$juzLabel • متصلة',
+                                  : '$juzLabel • قراءة متصلة',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
                                 color: preset.accentColor,
                               ),
@@ -1106,52 +1146,14 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                   actions: [
                     // بحث سريع داخل المصحف (صفحة / سورة / آية)
                     IconButton(
-                      constraints: const BoxConstraints.tightFor(
-                        width: 36,
-                        height: 40,
-                      ),
-                      padding: EdgeInsets.zero,
+                      style: compactActionStyle,
                       tooltip: 'بحث سريع في المصحف',
                       onPressed: () => _showInMushafSearchSheet(dataset),
-                      icon: const Icon(Icons.search_rounded, size: 20),
-                    ),
-                    // تبديل سريع بين مصحف المدينة (1405هـ) ومصحف التجويد الملوّن
-                    IconButton(
-                      constraints: const BoxConstraints.tightFor(
-                        width: 36,
-                        height: 40,
-                      ),
-                      padding: EdgeInsets.zero,
-                      tooltip: rs.mushafEdition == MushafEdition.tajweedColored
-                          ? 'العودة لمصحف المدينة (1405هـ)'
-                          : 'التبديل لمصحف التجويد الملوّن',
-                      onPressed: () {
-                        _stopAutoScroll();
-                        final notifier =
-                            ref.read(quranReaderSettingsProvider.notifier);
-                        if (rs.mushafEdition == MushafEdition.tajweedColored) {
-                          notifier.setMushafEdition(MushafEdition.madinah1405);
-                        } else {
-                          notifier.setMushafEdition(
-                            MushafEdition.tajweedColored,
-                          );
-                        }
-                      },
-                      icon: Icon(
-                        Icons.palette_outlined,
-                        size: 20,
-                        color: rs.mushafEdition == MushafEdition.tajweedColored
-                            ? preset.accentColor
-                            : null,
-                      ),
+                      icon: const Icon(Icons.search_rounded, size: 21),
                     ),
                     // تدوير أفقي/عمودي
                     IconButton(
-                      constraints: const BoxConstraints.tightFor(
-                        width: 36,
-                        height: 40,
-                      ),
-                      padding: EdgeInsets.zero,
+                      style: compactActionStyle,
                       tooltip: isLandscape
                           ? 'الوضع العمودي'
                           : 'القراءة بالوضع الأفقي',
@@ -1165,11 +1167,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                     ),
                     // إظهار القائمة السفلية (التلاوة + التمرير التلقائي + التجويد)
                     IconButton(
-                      constraints: const BoxConstraints.tightFor(
-                        width: 36,
-                        height: 40,
-                      ),
-                      padding: EdgeInsets.zero,
+                      style: compactActionStyle,
                       tooltip: 'أدوات المصحف والقراء',
                       onPressed: () =>
                           setState(() => _showBottomDock = !_showBottomDock),
@@ -1185,11 +1183,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                     ),
                     // إعدادات القراءة الشاملة
                     IconButton(
-                      constraints: const BoxConstraints.tightFor(
-                        width: 36,
-                        height: 40,
-                      ),
-                      padding: EdgeInsets.zero,
+                      style: compactActionStyle,
                       tooltip: 'إعدادات القراءة',
                       onPressed: () => _showReaderSettingsSheet(dataset),
                       icon: const Icon(Icons.tune_rounded, size: 20),
@@ -2278,7 +2272,7 @@ class _ContinuousSurahViewState extends State<_ContinuousSurahView> {
                       label: Text(
                         widget.dataset
                             .surahByNumber(widget.surah.number - 1)
-                            .nameAr,
+                            .uiNameAr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -2296,7 +2290,7 @@ class _ContinuousSurahViewState extends State<_ContinuousSurahView> {
                       label: Text(
                         widget.dataset
                             .surahByNumber(widget.surah.number + 1)
-                            .nameAr,
+                            .uiNameAr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -2690,6 +2684,111 @@ class _HifzAyahList extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// بطاقة اختيار نوع المصحف بشكل واضح وكامل دون قصّ للنصوص على الشاشات الضيقة
+class _MushafEditionCard extends StatelessWidget {
+  const _MushafEditionCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.accentColor,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final Color accentColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeColor = isDark ? AppColors.emeraldLight : AppColors.emerald;
+    final borderColor = selected
+        ? activeColor
+        : (isDark ? AppColors.darkBorder : AppColors.lightBorder);
+    final bgColor = selected
+        ? activeColor.withValues(alpha: isDark ? 0.20 : 0.12)
+        : (isDark ? AppColors.darkCard : AppColors.lightCard);
+    final subtitleColor = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.lightTextSecondary;
+
+    return Material(
+      color: bgColor,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: borderColor,
+              width: selected ? 1.6 : 1.0,
+            ),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              if (selected)
+                PositionedDirectional(
+                  top: 0,
+                  end: 0,
+                  child: Icon(
+                    Icons.check_circle_rounded,
+                    size: 14,
+                    color: activeColor,
+                  ),
+                ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    icon,
+                    size: 21,
+                    color: selected ? activeColor : subtitleColor,
+                  ),
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12.2,
+                        fontWeight: FontWeight.w700,
+                        color: selected ? activeColor : null,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      subtitle,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 10.2,
+                        color: subtitleColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

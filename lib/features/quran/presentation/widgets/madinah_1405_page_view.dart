@@ -447,8 +447,9 @@ class _BorderlessPageFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Padding(
-      padding: const EdgeInsets.only(top: 2, bottom: 2),
+      padding: EdgeInsets.only(top: 2, bottom: bottomInset + 6),
       child: Text(
         '— $pageNumLabel —',
         style: TextStyle(

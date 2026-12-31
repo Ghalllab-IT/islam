@@ -179,8 +179,8 @@ class AppUpdateService {
   static const MethodChannel _channel =
       MethodChannel('com.ghallab.muslimcompanion/updater');
 
-  /// رقم البناء الأساسي المطابق لـ `pubspec.yaml` (`1.4.1+16`)
-  static const int fallbackBaseVersionCode = 16;
+  /// رقم البناء الأساسي المطابق لـ `pubspec.yaml` (`1.4.2+17`)
+  static const int fallbackBaseVersionCode = 17;
 
   final HttpClient? httpClient;
 
