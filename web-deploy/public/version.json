@@ -1,17 +1,18 @@
 {
-  "version": "1.4.1",
-  "baseVersionCode": 16,
-  "arm64VersionCode": 2016,
-  "armv7VersionCode": 1016,
+  "version": "1.4.2",
+  "baseVersionCode": 17,
+  "arm64VersionCode": 2017,
+  "armv7VersionCode": 1017,
   "releaseDate": "2026-12-31",
-  "arm64Url": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.4.1-16",
-  "armv7Url": "https://islam-app.cloud.run/downloads/islam-android-armv7.apk?v=1.4.1-16",
-  "universalUrl": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.4.1-16",
+  "arm64Url": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.4.2-17",
+  "armv7Url": "https://islam-app.cloud.run/downloads/islam-android-armv7.apk?v=1.4.2-17",
+  "universalUrl": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.4.2-17",
   "arm64SizeMb": 30.1,
   "armv7SizeMb": 28.3,
   "changelogAr": [
-    "إصلاح تقطّع أسماء السور في بطاقة «أكمل القراءة» وكامل واجهات التطبيق (العلامات المرجعية، الأجزاء، التفسير، البحث، والتسميع)",
-    "إصلاح أكثر من 5,900 موضع من تقطّع الحروف في تفسير السعدي لتظهر الكلمات متّصلة وصافية",
-    "يشمل جميع مزايا 1.4.0: مصحف المدينة النبوية الأصلي (١٤٠٥هـ)، تقويم الجعيدي للصلوات، وإشعار أذكار المساء قبل المغرب بربع ساعة"
+    "تحسين الشريط العلوي لقارئ المصحف وإزالة الأيقونة الزائدة لإظهار اسم السورة والجزء والصفحة بالكامل دون قصّ",
+    "إعادة تصميم «اختيار المصحف» ببطاقات واضحة وكاملة (مصحف المدينة ١٤٠٥هـ • التجويد الملوّن • النصّي المرن)",
+    "اعتماد إعدادات القراءة الافتراضية المريحة: نصّي مرن، قراءة متصلة، ورقي دافئ، وحجم الخط 22",
+    "رفع هامش رقم الصفحة السفلي في مصحف المدينة ١٤٠٥هـ فوق شريط التنقل السفلي"
   ]
 }
