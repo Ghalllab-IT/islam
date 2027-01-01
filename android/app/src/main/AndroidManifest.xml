@@ -56,6 +56,12 @@
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="islam_admin_channel" />
 
+        <!-- فاحص خلفي خفيف أصلي (JobScheduler) لوصول إشعارات الإدارة والتحديث حتى عند إغلاق التطبيق -->
+        <service
+            android:name=".AnnouncementSyncJobService"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+
         <!-- مستقبلات جدولة إشعارات الأذان واستعادتها بعد إعادة تشغيل الهاتف -->
         <receiver
             android:exported="false"

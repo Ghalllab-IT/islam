@@ -4,6 +4,11 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.app.job.JobService
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,65 +16,89 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
-import androidx.work.Worker
-import androidx.work.WorkerParameters
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 /**
- * فاحص خلفي خفيف جداً (بالكيلوبايت عبر WorkManager) يتحقق كل 15 دقيقة عند توفر الإنترنت
- * من وجود إشعارات عامة أو إشعارات تحديث جديدة من لوحة مسؤول تطبيق إسلام، ويعرضها مباشرة
- * في شريط الإشعارات حتى لو كان التطبيق مغلقاً تماماً.
+ * فاحص خلفي خفيف أصلي عبر Android JobScheduler (بدون أي مكتبات خارجية أو قواعد بيانات Room).
+ * يتحقق دورياً كل 15 دقيقة عند توفر الإنترنت بحجم ~35 بايت من وجود إشعارات جديدة من لوحة مسؤول
+ * تطبيق إسلام، ويعرضها مباشرة في شريط الإشعارات حتى لو كان التطبيق مغلقاً تماماً.
  */
-class AnnouncementSyncWorker(
-    appContext: Context,
-    workerParams: WorkerParameters,
-) : Worker(appContext, workerParams) {
+class AnnouncementSyncJobService : JobService() {
+
+    @Volatile
+    private var cancelled = false
 
     companion object {
-        private const val WORK_NAME = "islam_admin_announcement_sync"
+        private const val JOB_ID = 94151
+        private const val PERIOD_MS = 15L * 60L * 1000L
         private const val SYNC_URL = "https://islam-app.cloud.run/api/sync"
         private const val CHANNEL_ID = "islam_admin_channel"
         private const val PREFS_NAME = "FlutterSharedPreferences"
-        // نفس المفتاح المستخدم في DynamicContentNotifier داخل Flutter لمنع تكرار الإشعارات
+        // نفس المفتاح النصي المستخدم في DynamicContentNotifier داخل Flutter لمنع التكرار
         private const val KEY_SEEN_CSV = "flutter.islam_seen_ann_csv_v1"
         private const val KEY_BG_VERSION = "flutter.islam_bg_sync_version_v1"
 
         fun schedule(context: Context) {
             try {
-                val constraints = Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE)
+                    as? JobScheduler ?: return
+                val existing = scheduler.getPendingJob(JOB_ID)
+                if (existing != null) return
+
+                val component = ComponentName(context, AnnouncementSyncJobService::class.java)
+                val info = JobInfo.Builder(JOB_ID, component)
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPeriodic(PERIOD_MS)
+                    .setPersisted(true)
                     .build()
 
-                val request = PeriodicWorkRequestBuilder<AnnouncementSyncWorker>(
-                    15,
-                    TimeUnit.MINUTES,
-                )
-                    .setConstraints(constraints)
-                    .build()
-
-                WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                    WORK_NAME,
-                    ExistingPeriodicWorkPolicy.KEEP,
-                    request,
-                )
-            } catch (_: Exception) {
-                // تجاهل بأمان إن لم يتهيأ WorkManager بعد
+                val res = scheduler.schedule(info)
+                if (res != JobScheduler.RESULT_SUCCESS) {
+                    // بديل بدون setPersisted في حال قيود بعض الأجهزة
+                    val fallback = JobInfo.Builder(JOB_ID, component)
+                        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                        .setPeriodic(PERIOD_MS)
+                        .build()
+                    scheduler.schedule(fallback)
+                }
+            } catch (_: Throwable) {
+                // أمان تام: لا يؤثر أبداً على تشغيل التطبيق
             }
         }
     }
 
-    override fun doWork(): Result {
+    override fun onStartJob(params: JobParameters?): Boolean {
+        cancelled = false
+        val worker = Thread {
+            var needsReschedule = false
+            try {
+                needsReschedule = runSync()
+            } catch (_: Throwable) {
+                needsReschedule = false
+            } finally {
+                try {
+                    jobFinished(params, needsReschedule)
+                } catch (_: Throwable) {
+                }
+            }
+        }
+        worker.isDaemon = true
+        worker.start()
+        return true
+    }
+
+    override fun onStopJob(params: JobParameters?): Boolean {
+        cancelled = true
+        return false
+    }
+
+    private fun runSync(): Boolean {
+        if (cancelled) return false
         val prefs = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val hasSeenKey = prefs.contains(KEY_SEEN_CSV)
         val lastBgVersion = prefs.getLong(KEY_BG_VERSION, 0L)
@@ -84,16 +113,18 @@ class AnnouncementSyncWorker(
                 setRequestProperty("Accept", "application/json")
             }
 
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) {
-                return Result.success()
+            if (cancelled || conn.responseCode != HttpURLConnection.HTTP_OK) {
+                return false
             }
 
             val body = BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use {
                 it.readText()
             }
+            if (cancelled) return false
+
             val json = JSONObject(body)
             if (json.optBoolean("unchanged", false)) {
-                return Result.success()
+                return false
             }
 
             val newVersion = json.optLong("contentVersion", lastBgVersion)
@@ -109,7 +140,7 @@ class AnnouncementSyncWorker(
             }
 
             val fetchedIds = ArrayList<String>()
-            val unseenItems = ArrayList<Triple<String, String, String>>() // id, title, body
+            val unseenItems = ArrayList<Triple<String, String, String>>()
 
             if (arr != null) {
                 for (i in 0 until arr.length()) {
@@ -126,12 +157,11 @@ class AnnouncementSyncWorker(
             }
 
             if (!hasSeenKey) {
-                // أول تشغيل قبل تهيئة Flutter: تسجيل الموجود فقط دون إزعاج المستخدم الجديد
                 prefs.edit()
                     .putString(KEY_SEEN_CSV, fetchedIds.joinToString(","))
                     .putLong(KEY_BG_VERSION, newVersion)
                     .apply()
-                return Result.success()
+                return false
             }
 
             if (unseenItems.isNotEmpty()) {
@@ -155,11 +185,14 @@ class AnnouncementSyncWorker(
                 .putLong(KEY_BG_VERSION, newVersion)
                 .apply()
 
-            return Result.success()
-        } catch (_: Exception) {
-            return Result.retry()
+            return false
+        } catch (_: Throwable) {
+            return false
         } finally {
-            conn?.disconnect()
+            try {
+                conn?.disconnect()
+            } catch (_: Throwable) {
+            }
         }
     }
 
@@ -222,9 +255,7 @@ class AnnouncementSyncWorker(
 
             val notifId = 94000 + (abs(id.hashCode()) % 5000)
             NotificationManagerCompat.from(applicationContext).notify(notifId, notification)
-        } catch (_: SecurityException) {
-            // إذن الإشعارات غير ممنوح
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
         }
     }
 }

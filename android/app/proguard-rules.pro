@@ -4,3 +4,4 @@
 -keepattributes Signature
 -keepattributes *Annotation*
 -keep class com.ghallab.muslimcompanion.** { *; }
+-keep class * implements androidx.startup.Initializer { public <init>(); }

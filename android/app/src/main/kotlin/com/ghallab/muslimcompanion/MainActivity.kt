@@ -61,7 +61,10 @@ class MainActivity : FlutterActivity() {
             }
         }
         super.onCreate(savedInstanceState)
-        AnnouncementSyncWorker.schedule(applicationContext)
+        try {
+            AnnouncementSyncJobService.schedule(applicationContext)
+        } catch (_: Throwable) {
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
