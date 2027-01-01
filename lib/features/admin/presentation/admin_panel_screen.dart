@@ -586,13 +586,19 @@ class _AdminNotificationsTabState
         _bodyCtrl.clear();
       }
       await _load();
+      // مزامنة فورية ليصل الإشعار مباشرة دون انتظار
+      unawaited(
+        ref
+            .read(dynamicContentProvider.notifier)
+            .syncNow(notifyNewAnnouncements: true),
+      );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               fcmSent
-                  ? 'تم إرسال الإشعار الفوري عبر FCM بنجاح لكل الأجهزة!'
-                  : 'تم حفظ الإشعار للمزامنة الفورية (تأخر إرسال FCM: ${fcm?['error'] ?? 'تحقق من الصلاحيات'}).',
+                  ? 'تم نشر الإشعار وإرساله فوراً لجميع الأجهزة بنجاح.'
+                  : 'تم نشر الإشعار بنجاح — سيصل تلقائياً لهواتف المستخدمين عبر المزامنة الذكية.',
             ),
           ),
         );

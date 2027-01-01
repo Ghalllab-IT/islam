@@ -23,10 +23,11 @@ class IslamApp extends ConsumerStatefulWidget {
   ConsumerState<IslamApp> createState() => _IslamAppState();
 }
 
-class _IslamAppState extends ConsumerState<IslamApp> {
+class _IslamAppState extends ConsumerState<IslamApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // تسجيل الزيارة اليومية + مزامنة الأذكار بالكيلوبايت + تهيئة إشعارات FCM + التحقق من الجلسة
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -38,7 +39,11 @@ class _IslamAppState extends ConsumerState<IslamApp> {
           localNotifications: ref.read(prayerNotificationServiceProvider),
           onAdhkarPushReceived: () {
             if (mounted) {
-              unawaited(ref.read(dynamicContentProvider.notifier).syncNow());
+              unawaited(
+                ref
+                    .read(dynamicContentProvider.notifier)
+                    .syncNow(notifyNewAnnouncements: true),
+              );
             }
           },
           onUpdatePushReceived: () {
@@ -53,6 +58,19 @@ class _IslamAppState extends ConsumerState<IslamApp> {
         ),
       );
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      unawaited(ref.read(dynamicContentProvider.notifier).syncOnResume());
+    }
   }
 
   @override

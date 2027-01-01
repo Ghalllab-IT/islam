@@ -1026,16 +1026,18 @@ class PrayerNotificationService {
     required String title,
     required String body,
     String payload = 'admin_general',
+    int? notificationId,
   }) async {
     if (kIsWeb) return;
     await initialize();
     try {
-      final id = 94000 + (DateTime.now().millisecondsSinceEpoch % 5000);
+      final id =
+          notificationId ?? (94000 + (DateTime.now().millisecondsSinceEpoch % 5000));
       await _plugin.show(
         id: id,
         title: title,
         body: body,
-        notificationDetails: const NotificationDetails(
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             'islam_admin_channel',
             'تنبيهات التحديث والأذكار الجديدة',
@@ -1044,8 +1046,9 @@ class PrayerNotificationService {
             importance: Importance.high,
             priority: Priority.high,
             icon: '@drawable/ic_stat_islam',
+            styleInformation: BigTextStyleInformation(body),
           ),
-          iOS: DarwinNotificationDetails(
+          iOS: const DarwinNotificationDetails(
             presentAlert: true,
             presentSound: true,
           ),

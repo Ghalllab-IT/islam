@@ -170,4 +170,65 @@ void main() {
       expect(defaults.themePreset, MushafThemePreset.sepia);
     });
   });
+
+  group('v1.5.1 Announcement Sync & Notification Reliability', () {
+    test(
+      'first sync with empty announcements initializes seen key so first added announcement fires notification',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+
+        // Sync #1 on fresh install when server has 0 announcements
+        final firstPass = await DynamicContentNotifier.collectUnseenAnnouncements(
+          prefs,
+          const [],
+        );
+        expect(firstPass, isEmpty);
+        expect(prefs.containsKey(DynamicContentNotifier.kSeenAnnCsvKey), isTrue);
+
+        // Sync #2 after admin publishes their first announcement
+        const ann1 = AdminAnnouncement(
+          id: 'ann_001',
+          type: 'general',
+          title: 'تجريبي',
+          body: 'رسالة ترحيبية للمستخدمين',
+        );
+        final secondPass =
+            await DynamicContentNotifier.collectUnseenAnnouncements(
+          prefs,
+          const [ann1],
+        );
+        expect(secondPass.length, 1);
+        expect(secondPass.first.id, 'ann_001');
+
+        // Sync #3 with same announcement must not duplicate
+        final thirdPass =
+            await DynamicContentNotifier.collectUnseenAnnouncements(
+          prefs,
+          const [ann1],
+        );
+        expect(thirdPass, isEmpty);
+      },
+    );
+
+    test('visibleHomeAnnouncement hides dismissed banners cleanly', () {
+      const a1 = AdminAnnouncement(
+        id: 'ann_1',
+        type: 'update',
+        title: 'تحديث 1.5.1',
+        body: 'تحسينات مهمة',
+      );
+      const a2 = AdminAnnouncement(
+        id: 'ann_2',
+        type: 'general',
+        title: 'إشعار عام',
+        body: 'السلام عليكم',
+      );
+      const state = DynamicContentState(
+        announcements: [a1, a2],
+        dismissedBannerIds: {'ann_1'},
+      );
+      expect(state.visibleHomeAnnouncement?.id, 'ann_2');
+    });
+  });
 }

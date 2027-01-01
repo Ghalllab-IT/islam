@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:islam/core/config/app_branding.dart';
 import 'package:islam/core/services/app_update_service.dart';
+import 'package:islam/core/services/dynamic_content_service.dart';
 import 'package:islam/core/services/remote_config_service.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_colors.dart';
@@ -78,6 +79,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       hijriOffsetDays: effectiveHijriOffset,
     );
     final announcement = remoteState.visibleAnnouncement;
+    final adminAnnouncement =
+        ref.watch(dynamicContentProvider).visibleHomeAnnouncement;
 
     void shareSchedule() {
       final hijriStr = selectedHijri.formatAr(
@@ -207,6 +210,53 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               children: [
                 // تبويب التحديث التلقائي الذكي (يظهر تلقائياً فقط عند وجود إصدار أحدث وإنترنت)
                 const AppUpdateBanner(),
+
+                // بطاقة إشعار الإدارة الأحدث (عام أو إشعار تحديث — قابلة للإغلاق)
+                if (adminAnnouncement != null) ...[
+                  Card(
+                    color: (adminAnnouncement.type == 'update'
+                            ? AppColors.gold
+                            : AppColors.emerald)
+                        .withValues(alpha: 0.12),
+                    child: ListTile(
+                      dense: true,
+                      onTap: adminAnnouncement.type == 'update'
+                          ? () => ref
+                              .read(appUpdateProvider.notifier)
+                              .checkForUpdates(manual: true)
+                          : null,
+                      leading: Icon(
+                        adminAnnouncement.type == 'update'
+                            ? Icons.system_update_rounded
+                            : Icons.notifications_active_rounded,
+                        color: adminAnnouncement.type == 'update'
+                            ? AppColors.gold
+                            : AppColors.emerald,
+                      ),
+                      title: Text(
+                        adminAnnouncement.title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      subtitle: adminAnnouncement.body.isNotEmpty
+                          ? Text(
+                              adminAnnouncement.body,
+                              style: const TextStyle(fontSize: 11.8),
+                            )
+                          : null,
+                      trailing: IconButton(
+                        tooltip: 'إغلاق',
+                        onPressed: () => ref
+                            .read(dynamicContentProvider.notifier)
+                            .dismissAnnouncementBanner(adminAnnouncement.id),
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
 
                 // بطاقة تنبيه/تهنئة فورية سحابية (بالكيلوبايت — لا تظهر إلا عند تفعيل إعلان موسمي)
                 if (announcement != null) ...[

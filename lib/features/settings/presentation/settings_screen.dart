@@ -1157,7 +1157,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                           : () async {
                               await ref
                                   .read(dynamicContentProvider.notifier)
-                                  .syncNow();
+                                  .syncNow(notifyNewAnnouncements: true);
                               if (!context.mounted) return;
                               final count =
                                   ref.read(dynamicContentProvider).adhkar.length;

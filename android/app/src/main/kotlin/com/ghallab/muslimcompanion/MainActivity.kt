@@ -44,14 +44,43 @@ class MainActivity : FlutterActivity() {
         return null
     }
 
+    private fun isAuthCallbackIntent(intent: Intent?): Boolean {
+        val data = intent?.data ?: return false
+        return data.scheme == "islamapp" && data.host == "auth-callback"
+    }
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        val token = extractAuthToken(intent)
+        if (!token.isNullOrBlank()) {
+            pendingAuthToken = token
+        }
+        if (isAuthCallbackIntent(intent)) {
+            intent = Intent(intent).apply {
+                data = null
+                action = Intent.ACTION_MAIN
+            }
+        }
+        super.onCreate(savedInstanceState)
+        AnnouncementSyncWorker.schedule(applicationContext)
+    }
+
     override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
         val token = extractAuthToken(intent)
         if (!token.isNullOrBlank()) {
             pendingAuthToken = token
             authMethodChannel?.invokeMethod("onAuthCallback", token)
         }
+        if (isAuthCallbackIntent(intent)) {
+            val cleanIntent = Intent(intent).apply {
+                data = null
+                action = Intent.ACTION_MAIN
+            }
+            super.onNewIntent(cleanIntent)
+            setIntent(cleanIntent)
+            return
+        }
+        super.onNewIntent(intent)
+        setIntent(intent)
     }
 
     @Suppress("DEPRECATION")

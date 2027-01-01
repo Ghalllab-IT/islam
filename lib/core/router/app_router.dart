@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:islam/core/services/auth_service.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/features/adhkar/presentation/adhkar_hub_screen.dart';
 import 'package:islam/features/adhkar/presentation/adhkar_reader_screen.dart';
@@ -33,6 +36,34 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
   return GoRouter(
     initialLocation: onboardingCompleted ? '/home' : '/onboarding',
+    redirect: (context, state) {
+      final uri = state.uri;
+      final isAuthCallback = uri.scheme == 'islamapp' ||
+          uri.host == 'auth-callback' ||
+          uri.path.contains('auth-callback');
+      if (isAuthCallback) {
+        final token = uri.queryParameters['token'];
+        if (token != null && token.isNotEmpty) {
+          unawaited(
+            ref.read(authProvider.notifier).completeSignInWithToken(token),
+          );
+        }
+        return '/settings';
+      }
+      return null;
+    },
+    errorBuilder: (context, state) {
+      final uri = state.uri;
+      final token = uri.queryParameters['token'];
+      if (token != null && token.isNotEmpty) {
+        unawaited(
+          ref.read(authProvider.notifier).completeSignInWithToken(token),
+        );
+      }
+      return _SafeRouteFallback(
+        targetPath: onboardingCompleted ? '/settings' : '/home',
+      );
+    },
     routes: [
       GoRoute(
         path: '/onboarding',
@@ -236,6 +267,34 @@ class _AppShell extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SafeRouteFallback extends StatefulWidget {
+  const _SafeRouteFallback({required this.targetPath});
+
+  final String targetPath;
+
+  @override
+  State<_SafeRouteFallback> createState() => _SafeRouteFallbackState();
+}
+
+class _SafeRouteFallbackState extends State<_SafeRouteFallback> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.go(widget.targetPath);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(child: CircularProgressIndicator()),
     );
   }
 }
