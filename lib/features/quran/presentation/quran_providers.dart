@@ -1,11 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:islam/core/storage/settings_provider.dart';
+import 'package:islam/features/quran/data/gharib_repository.dart';
 import 'package:islam/features/quran/data/quran_repository.dart';
 import 'package:islam/features/quran/data/quran_storage_repository.dart';
+import 'package:islam/features/quran/domain/gharib_entry.dart';
 import 'package:islam/features/quran/domain/quran_models.dart';
 
 final quranRepositoryProvider = Provider<QuranRepository>(
   (ref) => QuranRepository(),
+);
+
+final gharibRepositoryProvider = Provider<GharibRepository>(
+  (ref) => GharibRepository(),
 );
 
 final quranStorageRepositoryProvider = Provider<QuranStorageRepository>(
@@ -19,6 +25,10 @@ final quranDatasetProvider = FutureProvider<QuranDataset>((ref) async {
 final quranTajweedMatrixProvider =
     FutureProvider<List<List<String>>>((ref) async {
   return ref.watch(quranRepositoryProvider).loadTajweedMatrix();
+});
+
+final quranGharibProvider = FutureProvider<GharibDataset>((ref) async {
+  return ref.watch(gharibRepositoryProvider).loadGharib();
 });
 
 class LastReadNotifier extends Notifier<LastReadPosition?> {
@@ -185,6 +195,9 @@ class QuranReaderSettingsNotifier extends Notifier<QuranReaderSettings> {
                   : state.mushafEdition),
         ),
       );
+
+  Future<void> setShowGharibWords(bool value) =>
+      _update(state.copyWith(showGharibWords: value));
 }
 
 final quranReaderSettingsProvider =

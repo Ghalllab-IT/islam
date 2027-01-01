@@ -181,7 +181,7 @@ class AppUpdateService {
       MethodChannel('com.ghallab.muslimcompanion/updater');
 
   /// رقم البناء الأساسي المطابق لـ `pubspec.yaml` (`1.4.3+18`)
-  static const int fallbackBaseVersionCode = 18;
+  static const int fallbackBaseVersionCode = 19;
 
   static final RegExp _anonIdRe = RegExp(r'^[a-f0-9]{32}$');
 

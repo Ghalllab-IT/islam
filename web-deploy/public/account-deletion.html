@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>حذف الحساب والبيانات — تطبيق إسلام | Account &amp; Data Deletion</title>
+  <style>
+    :root {
+      --bg-light: #f6f8f7;
+      --bg-dark: #0c1716;
+      --card-light: #ffffff;
+      --card-dark: #132422;
+      --border-light: #dfeae6;
+      --border-dark: #223b37;
+      --text-light: #162824;
+      --text-dark: #eef6f3;
+      --muted-light: #4a625c;
+      --muted-dark: #9db4ae;
+      --accent-light: #0a5c4c;
+      --accent-dark: #3ecba9;
+      --danger: #c53030;
+
+      --bg: var(--bg-light);
+      --card: var(--card-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --accent: var(--accent-light);
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --card: var(--card-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --accent: var(--accent-dark);
+      }
+    }
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --card: light-dark(var(--card-light), var(--card-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.8;
+    }
+    .sheet {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+    }
+    h1 { margin-top: 0; font-size: 24px; color: var(--accent); }
+    h2 { font-size: 18px; color: var(--accent); margin-top: 22px; }
+    p, li { font-size: 14.5px; color: var(--muted); }
+    a { color: var(--accent); font-weight: 700; }
+    .box {
+      margin: 18px 0;
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #ffffff; }
+    @media (prefers-color-scheme: dark) {
+      .btn-primary { color: #081715; }
+    }
+    .btn-danger { background: var(--danger); color: #ffffff; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .status { margin-top: 12px; font-size: 14px; font-weight: 600; }
+    .status.ok { color: var(--accent); }
+    .status.error { color: var(--danger); }
+    .hidden { display: none; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+    .en { direction: ltr; text-align: left; }
+    dialog {
+      max-width: 420px;
+      width: calc(100% - 32px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--card);
+      color: var(--text);
+      padding: 22px;
+    }
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.52);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    dialog h1 { font-size: 19px; margin: 0 0 8px; color: var(--danger); }
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+  <main class="sheet">
+    <h1>حذف الحساب والبيانات السحابية — تطبيق إسلام</h1>
+    <p><strong>المطوّر:</strong> غلاب سوفت للأنظمة البرمجية (Ghallab Software Systems) • <strong>الحزمة:</strong> <code>com.ghallab.muslimcompanion</code></p>
+    <p>ربط حساب جوجل في تطبيق «إسلام» اختياري بالكامل. إذا قمت بربط حسابك واستخدمت ميزة النسخ الاحتياطي السحابي للعلامات المرجعية والختمة، يمكنك حذف جميع بياناتك السحابية وفصل الحساب نهائياً فوراً بإحدى الطريقتين:</p>
+
+    <h2>الطريقة الأولى: من داخل التطبيق مباشرة</h2>
+    <ol>
+      <li>افتح تطبيق <strong>إسلام</strong> وانتقل إلى <strong>الإعدادات</strong>.</li>
+      <li>في بطاقة <strong>حساب جوجل والمزامنة</strong>، اضغط على <strong>حذف الحساب والبيانات السحابية</strong>.</li>
+      <li>أكّد الحذف، وسيتم مسح نسختك السحابية فوراً وتسجيل خروجك.</li>
+    </ol>
+
+    <h2>الطريقة الثانية: الحذف الفوري من هذه الصفحة</h2>
+    <div id="selfServiceBox" class="box">
+      <p>سجّل الدخول بحساب جوجل المرتبط بالتطبيق لحذف بياناتك السحابية نهائياً خلال ثوانٍ:</p>
+      <button id="signInDeleteBtn" type="button" class="btn btn-primary">تسجيل الدخول بحساب Google للمتابعة</button>
+      <div id="signedInPanel" class="hidden">
+        <p>الحساب المسجّل: <strong id="userEmailLabel"></strong></p>
+        <button id="openConfirmBtn" type="button" class="btn btn-danger">حذف بياناتي السحابية نهائياً</button>
+      </div>
+      <div id="deleteStatus" class="status" role="status" aria-live="polite"></div>
+    </div>
+
+    <h2>ما البيانات التي تُحذف وما الذي يبقى محلياً؟</h2>
+    <ul>
+      <li><strong>تُحذف فوراً ونهائياً من الخادم:</strong> النسخة الاحتياطية السحابية (العلامات المرجعية، موضع القراءة، خطة الختمة) وارتباط بريدك الإلكتروني ومعرّف حسابك. لا نحتفظ بأي نسخ أرشيفية بعد الحذف.</li>
+      <li><strong>البيانات المحلية على هاتفك:</strong> تبقى على جهازك فقط وتُحذف عند إلغاء تثبيت التطبيق أو مسح بياناته من إعدادات أندرويد.</li>
+    </ul>
+
+    <p>للمساعدة أو طلب الحذف عبر البريد الإلكتروني: <a href="mailto:ghallabsoft4@gmail.com">ghallabsoft4@gmail.com</a> • <a href="/privacy-policy.html">سياسة الخصوصية</a></p>
+
+    <hr />
+
+    <section class="en">
+      <h1>Account &amp; Cloud Data Deletion — Islam App</h1>
+      <p><strong>Developer:</strong> Ghallab Software Systems • <strong>Package:</strong> <code>com.ghallab.muslimcompanion</code></p>
+      <p>Google Sign-In in the Islam app is strictly optional. If you signed in to use optional cloud backup for Quran bookmarks, last-read position, and Khatmah progress, you can permanently delete all cloud data at any time:</p>
+      <ul>
+        <li><strong>In-app:</strong> Open <em>Settings → Google Account &amp; Sync → Delete Account &amp; Cloud Data</em>.</li>
+        <li><strong>Online (above):</strong> Sign in with the same Google account on this page and confirm permanent deletion.</li>
+        <li><strong>Email request:</strong> Email <a href="mailto:ghallabsoft4@gmail.com">ghallabsoft4@gmail.com</a> from your registered address; requests are completed immediately (within 48 hours at most).</li>
+      </ul>
+      <p>Upon deletion, your cloud backup record and associated account link are immediately and permanently erased with zero retention period.</p>
+    </section>
+  </main>
+
+  <dialog id="confirmDeleteDialog" aria-labelledby="confirm-title">
+    <h1 id="confirm-title">تأكيد حذف البيانات السحابية</h1>
+    <p>سيتم حذف نسختك الاحتياطية السحابية وفصل حساب جوجل نهائياً ولا يمكن التراجع عن هذا الإجراء. هل أنت متأكد؟</p>
+    <form method="dialog" class="dialog-actions">
+      <button value="cancel" class="btn btn-ghost" autofocus>إلغاء</button>
+      <button value="confirm" class="btn btn-danger">نعم، احذف نهائياً</button>
+    </form>
+  </dialog>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+    const firebaseConfig = __FIREBASE_WEB_CONFIG__;
+    const signInBtn = document.getElementById("signInDeleteBtn");
+    const signedInPanel = document.getElementById("signedInPanel");
+    const userEmailLabel = document.getElementById("userEmailLabel");
+    const openConfirmBtn = document.getElementById("openConfirmBtn");
+    const statusEl = document.getElementById("deleteStatus");
+    const confirmDialog = document.getElementById("confirmDeleteDialog");
+
+    let sessionToken = null;
+
+    function setStatus(msg, cls = "") {
+      statusEl.textContent = msg;
+      statusEl.className = `status ${cls}`.trim();
+    }
+
+    if (!firebaseConfig || !firebaseConfig.apiKey) {
+      signInBtn.classList.add("hidden");
+      setStatus("لطلب حذف البيانات راسلنا عبر ghallabsoft4@gmail.com.", "");
+    } else {
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+
+      signInBtn.addEventListener("click", async () => {
+        signInBtn.disabled = true;
+        setStatus("جاري التحقق من الحساب...");
+        try {
+          const result = await signInWithPopup(auth, provider);
+          const idToken = await result.user.getIdToken(true);
+          const res = await fetch("/api/auth/session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ idToken }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.token) {
+            throw new Error(data.error || "فشل التحقق");
+          }
+          sessionToken = data.token;
+          userEmailLabel.textContent = data.user?.email || result.user.email || "";
+          signInBtn.classList.add("hidden");
+          signedInPanel.classList.remove("hidden");
+          setStatus("", "");
+        } catch (err) {
+          signInBtn.disabled = false;
+          setStatus(err?.message || "تعذّر تسجيل الدخول.", "error");
+        }
+      });
+
+      openConfirmBtn.addEventListener("click", () => {
+        confirmDialog.showModal();
+      });
+
+      confirmDialog.addEventListener("close", async () => {
+        const choice = confirmDialog.returnValue;
+        confirmDialog.returnValue = "";
+        if (choice !== "confirm" || !sessionToken) return;
+        openConfirmBtn.disabled = true;
+        setStatus("جاري حذف البيانات السحابية...");
+        try {
+          const res = await fetch("/api/user/account", {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${sessionToken}` },
+          });
+          if (!res.ok) throw new Error("فشل حذف البيانات، حاول مرة أخرى");
+          await signOut(auth).catch(() => {});
+          sessionToken = null;
+          signedInPanel.classList.add("hidden");
+          setStatus("تم حذف جميع بياناتك السحابية وفصل الحساب نهائياً بنجاح.", "ok");
+        } catch (err) {
+          openConfirmBtn.disabled = false;
+          setStatus(err?.message || "حدث خطأ أثناء الحذف.", "error");
+        }
+      });
+    }
+  </script>
+</body>
+</html>

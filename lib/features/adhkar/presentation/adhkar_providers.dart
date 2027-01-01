@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:islam/core/services/dynamic_content_service.dart';
 import 'package:islam/core/services/remote_config_service.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/features/adhkar/data/adhkar_repository.dart';
@@ -23,8 +24,13 @@ final adhkarBundleProvider = FutureProvider<AdhkarBundle>((ref) async {
   final patches = ref.watch(
     remoteConfigProvider.select((s) => s.config.adhkarTextPatches),
   );
-  if (patches.isEmpty) return base;
-  return AdhkarRepository.applyRemotePatches(base, patches);
+  final dynamicItems = ref.watch(
+    dynamicContentProvider.select((s) => s.adhkar),
+  );
+  final patched = patches.isEmpty
+      ? base
+      : AdhkarRepository.applyRemotePatches(base, patches);
+  return DynamicContentNotifier.mergeIntoBundle(patched, dynamicItems);
 });
 
 class AdhkarPrefsNotifier extends Notifier<AdhkarPreferences> {

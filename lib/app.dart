@@ -1,8 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:islam/core/config/app_branding.dart';
 import 'package:islam/core/router/app_router.dart';
+import 'package:islam/core/services/app_update_service.dart';
+import 'package:islam/core/services/auth_service.dart';
+import 'package:islam/core/services/dynamic_content_service.dart';
+import 'package:islam/core/services/push_notification_service.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_theme.dart';
 import 'package:islam/features/notifications/presentation/notification_provider.dart';
@@ -21,11 +27,31 @@ class _IslamAppState extends ConsumerState<IslamApp> {
   @override
   void initState() {
     super.initState();
-    // تسجيل الزيارة اليومية تلقائياً لشريط «تابع تطورك» عند فتح التطبيق
+    // تسجيل الزيارة اليومية + مزامنة الأذكار بالكيلوبايت + تهيئة إشعارات FCM + التحقق من الجلسة
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        ref.read(streakProvider.notifier).recordTodayVisit();
-      }
+      if (!mounted) return;
+      ref.read(streakProvider.notifier).recordTodayVisit();
+      unawaited(ref.read(authProvider.notifier).refreshSessionSilently());
+      unawaited(ref.read(dynamicContentProvider.notifier).syncSilentlyOnce());
+      unawaited(
+        PushNotificationService.initialize(
+          localNotifications: ref.read(prayerNotificationServiceProvider),
+          onAdhkarPushReceived: () {
+            if (mounted) {
+              unawaited(ref.read(dynamicContentProvider.notifier).syncNow());
+            }
+          },
+          onUpdatePushReceived: () {
+            if (mounted) {
+              unawaited(
+                ref
+                    .read(appUpdateProvider.notifier)
+                    .checkForUpdates(manual: true),
+              );
+            }
+          },
+        ),
+      );
     });
   }
 

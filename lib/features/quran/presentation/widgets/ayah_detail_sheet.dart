@@ -19,6 +19,7 @@ Future<void> showAyahDetailSheet({
   required BuildContext context,
   required QuranSurah surah,
   required QuranAyah ayah,
+  VoidCallback? onPlaySingleAyah,
   VoidCallback? onPlayFromAyah,
 }) {
   return showModalBottomSheet<void>(
@@ -29,6 +30,7 @@ Future<void> showAyahDetailSheet({
     builder: (context) => _AyahDetailSheet(
       surah: surah,
       ayah: ayah,
+      onPlaySingleAyah: onPlaySingleAyah,
       onPlayFromAyah: onPlayFromAyah,
     ),
   );
@@ -38,11 +40,13 @@ class _AyahDetailSheet extends ConsumerStatefulWidget {
   const _AyahDetailSheet({
     required this.surah,
     required this.ayah,
+    this.onPlaySingleAyah,
     this.onPlayFromAyah,
   });
 
   final QuranSurah surah;
   final QuranAyah ayah;
+  final VoidCallback? onPlaySingleAyah;
   final VoidCallback? onPlayFromAyah;
 
   @override
@@ -123,6 +127,12 @@ class _AyahDetailSheetState extends ConsumerState<_AyahDetailSheet> {
     final useArabicDigits = ref.watch(settingsProvider).useArabicDigits;
     final bookmarks = ref.watch(bookmarksProvider);
     final downloads = ref.watch(tafsirDownloadsProvider);
+    final gharibAsync = ref.watch(quranGharibProvider);
+    final gharibEntries = gharibAsync.value?.forAyah(
+          widget.surah.number,
+          widget.ayah.ayahNumber,
+        ) ??
+        const [];
     final globalSelected = ref.watch(selectedTafsirBookProvider);
     if (globalSelected != _selectedBook) {
       _selectedBook = globalSelected;
@@ -234,15 +244,25 @@ class _AyahDetailSheetState extends ConsumerState<_AyahDetailSheet> {
             ),
             const SizedBox(height: 14),
 
-            // أزرار التلاوة والنسخ والمشاركة
+            // أزرار التلاوة (آية فقط / مستمر) والنسخ والمشاركة
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
+                if (widget.onPlaySingleAyah != null)
+                  _AyahActionChip(
+                    icon: Icons.volume_up_rounded,
+                    label: 'تلاوة الآية فقط',
+                    primary: AppColors.gold,
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      widget.onPlaySingleAyah?.call();
+                    },
+                  ),
                 if (widget.onPlayFromAyah != null)
                   _AyahActionChip(
                     icon: Icons.play_circle_filled_rounded,
-                    label: 'استمع من هنا',
+                    label: 'استمع مستمراً من هنا',
                     primary: primary,
                     onTap: () {
                       Navigator.of(context).pop();
@@ -295,6 +315,81 @@ class _AyahDetailSheetState extends ConsumerState<_AyahDetailSheet> {
             ),
 
             const SizedBox(height: 16),
+
+            // قسم معاني الكلمات الغريبة للآية (السراج في بيان غريب القرآن) — مفيد لجميع المصاحف وخاصة مصحف المدينة المصوّر
+            if (gharibEntries.isNotEmpty) ...[
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? AppColors.navySurfaceElevated
+                      : const Color(0xFFF3F8F6),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: AppColors.gold.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.auto_stories_rounded,
+                          size: 17,
+                          color: primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'غريب كلمات الآية (السراج)',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    for (int i = 0; i < gharibEntries.length; i++) ...[
+                      if (i > 0)
+                        Divider(
+                          height: 12,
+                          color: secondaryText.withValues(alpha: 0.18),
+                        ),
+                      RichText(
+                        textDirection: TextDirection.rtl,
+                        text: TextSpan(
+                          style: DefaultTextStyle.of(context).style.copyWith(
+                                fontSize: 14,
+                                height: 1.65,
+                              ),
+                          children: [
+                            TextSpan(
+                              text: '${gharibEntries[i].word}: ',
+                              style: TextStyle(
+                                fontFamily: 'KfgqpcHafs',
+                                fontFamilyFallback: const ['AmiriQuran'],
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: isDark
+                                    ? const Color(0xFF6CDAC0)
+                                    : const Color(0xFF1A5A7A),
+                              ),
+                            ),
+                            TextSpan(text: gharibEntries[i].meaning),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
             const Divider(),
             const SizedBox(height: 8),
 

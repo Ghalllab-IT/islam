@@ -185,6 +185,13 @@ class PrayerNotificationService {
           NotificationSoundResources.gentleChime,
         ),
       ),
+      AndroidNotificationChannel(
+        'islam_admin_channel',
+        'تنبيهات التحديث والأذكار الجديدة',
+        description: 'إشعارات التحديثات الجديدة والأذكار المتجددة من تطبيق إسلام',
+        importance: Importance.high,
+        playSound: true,
+      ),
     ];
 
     for (final channel in channels) {
@@ -1012,6 +1019,42 @@ class PrayerNotificationService {
         presentBadge: true,
       ),
     );
+  }
+
+  /// عرض إشعار فوري للإشعارات الإدارية أو إشعارات التحديث (عبر FCM أو المزامنة المحلية)
+  Future<void> showInstantAdminNotification({
+    required String title,
+    required String body,
+    String payload = 'admin_general',
+  }) async {
+    if (kIsWeb) return;
+    await initialize();
+    try {
+      final id = 94000 + (DateTime.now().millisecondsSinceEpoch % 5000);
+      await _plugin.show(
+        id: id,
+        title: title,
+        body: body,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'islam_admin_channel',
+            'تنبيهات التحديث والأذكار الجديدة',
+            channelDescription:
+                'إشعارات التحديثات الجديدة والأذكار المتجددة من تطبيق إسلام',
+            importance: Importance.high,
+            priority: Priority.high,
+            icon: '@drawable/ic_stat_islam',
+          ),
+          iOS: DarwinNotificationDetails(
+            presentAlert: true,
+            presentSound: true,
+          ),
+        ),
+        payload: payload,
+      );
+    } catch (e) {
+      debugPrint('showInstantAdminNotification warning: $e');
+    }
   }
 }
 

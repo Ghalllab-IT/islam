@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="color-scheme" content="light dark" />
+  <title>تسجيل الدخول بحساب جوجل — تطبيق إسلام</title>
+  <style>
+    :root {
+      --bg-light: #f4f7f6;
+      --bg-dark: #0b1615;
+      --card-light: #ffffff;
+      --card-dark: #122220;
+      --border-light: #dce7e3;
+      --border-dark: #213a36;
+      --text-light: #132521;
+      --text-dark: #edf5f2;
+      --muted-light: #4f6761;
+      --muted-dark: #9db4ae;
+      --accent-light: #0a5c4c;
+      --accent-dark: #3ecba9;
+      --gold: #c9a24b;
+
+      --bg: var(--bg-light);
+      --card: var(--card-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --accent: var(--accent-light);
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --card: var(--card-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --accent: var(--accent-dark);
+      }
+    }
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --card: light-dark(var(--card-light), var(--card-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+    .card {
+      width: min(100%, 420px);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      color: var(--accent);
+    }
+    p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    @media (prefers-color-scheme: dark) {
+      .btn { color: #081715; }
+    }
+    .btn[disabled] {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    .btn-secondary {
+      margin-top: 10px;
+      background: transparent;
+      color: var(--text);
+    }
+    .status {
+      margin-top: 14px;
+      font-size: 13.5px;
+      min-height: 24px;
+      color: var(--muted);
+    }
+    .status.error { color: #d14343; }
+    .status.ok { color: var(--accent); font-weight: 700; }
+    .note {
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .note a { color: var(--accent); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="badge">تطبيق إسلام • ربط الحساب الاختياري</div>
+    <h1>تسجيل الدخول بحساب جوجل</h1>
+    <p>ربط حساب جوجل اختياري تماماً؛ يتيح حفظ علاماتك المرجعية وموضع القراءة وخطة الختمة واستعادتها بسهولة، ويمكنك حذف بياناتك في أي وقت.</p>
+
+    <button id="googleBtn" type="button" class="btn">
+      <span>المتابعة بحساب Google</span>
+    </button>
+
+    <a id="returnBtn" href="#" class="btn btn-secondary hidden">العودة إلى تطبيق إسلام</a>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <div class="note">
+      بتسجيل الدخول أنت توافق على <a href="/privacy-policy.html">سياسة الخصوصية</a>
+      • <a href="/account-deletion">حذف الحساب والبيانات</a>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+    const firebaseConfig = __FIREBASE_WEB_CONFIG__;
+    const btn = document.getElementById("googleBtn");
+    const returnBtn = document.getElementById("returnBtn");
+    const statusEl = document.getElementById("status");
+
+    function setStatus(msg, cls = "") {
+      statusEl.textContent = msg;
+      statusEl.className = `status ${cls}`.trim();
+    }
+
+    if (!firebaseConfig || !firebaseConfig.apiKey) {
+      setStatus("إعدادات Firebase غير متوفرة حالياً.", "error");
+      btn.disabled = true;
+    } else {
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+
+      async function completeServerSession(fbUser) {
+        setStatus("جاري التحقق من الحساب بأمان...");
+        btn.disabled = true;
+        const idToken = await fbUser.getIdToken(true);
+        const res = await fetch("/api/auth/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.token) {
+          throw new Error(data.error || "تعذّر إتمام تسجيل الدخول");
+        }
+        const deepLink = `islamapp://auth-callback?token=${encodeURIComponent(data.token)}`;
+        returnBtn.href = deepLink;
+        returnBtn.classList.remove("hidden");
+        setStatus("تم تسجيل الدخول بنجاح! جاري العودة إلى التطبيق...", "ok");
+        window.location.href = deepLink;
+      }
+
+      // معالجة نتيجة العودة من Redirect في متصفحات الهواتف
+      getRedirectResult(auth)
+        .then((result) => {
+          if (result && result.user) {
+            return completeServerSession(result.user);
+          }
+        })
+        .catch((err) => {
+          btn.disabled = false;
+          setStatus(err?.message || "تعذّر إكمال تسجيل الدخول. حاول مرة أخرى.", "error");
+        });
+
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        setStatus("جاري فتح اختيار حساب جوجل...");
+        try {
+          const result = await signInWithPopup(auth, provider);
+          await completeServerSession(result.user);
+        } catch (err) {
+          const code = err?.code || "";
+          if (
+            code === "auth/popup-blocked" ||
+            code === "auth/operation-not-supported-in-this-environment"
+          ) {
+            setStatus("جاري التحويل لصفحة تسجيل جوجل...");
+            await signInWithRedirect(auth, provider);
+            return;
+          }
+          btn.disabled = false;
+          if (code === "auth/popup-closed-by-user") {
+            setStatus("تم إلغاء تسجيل الدخول.", "");
+          } else {
+            setStatus(err?.message || "حدث خطأ أثناء تسجيل الدخول. حاول مجدداً.", "error");
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>

@@ -12,12 +12,14 @@ import 'package:islam/core/theme/app_colors.dart';
 import 'package:islam/core/utils/arabic_formatters.dart';
 import 'package:islam/features/khatmah/presentation/khatmah_provider.dart';
 import 'package:islam/features/prayer_times/data/cities_repository.dart';
+import 'package:islam/features/quran/domain/gharib_entry.dart';
 import 'package:islam/features/quran/domain/quran_models.dart';
 import 'package:islam/features/quran/domain/tajweed_parser.dart';
 import 'package:islam/features/quran/presentation/madinah_mushaf_provider.dart';
 import 'package:islam/features/quran/presentation/quran_audio_provider.dart';
 import 'package:islam/features/quran/presentation/quran_providers.dart';
 import 'package:islam/features/quran/presentation/widgets/ayah_detail_sheet.dart';
+import 'package:islam/features/quran/presentation/widgets/gharib_word_popover.dart';
 import 'package:islam/features/quran/presentation/widgets/madinah_1405_continuous_view.dart';
 import 'package:islam/features/quran/presentation/widgets/madinah_1405_page_view.dart';
 import 'package:islam/features/quran/presentation/widgets/madinah_download_manager_sheet.dart';
@@ -33,8 +35,9 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 /// - مصحف المدينة النبوية الأصلي (طبعة 1405هـ — 604 صفحات مصوّرة عالية الدقة مع تظليل دقيق للآيات)
 /// - وضع «مصحف التجويد الملوّن» المخطّط المكبّر بمفتاح ألوان تفاعلي
 /// - وضع «المصحف النصّي المرن» القابل للتكبير والقراءة المتصلة بالسورة
+/// - تفسير الكلمات الغريبة بلمسة واحدة (السراج في بيان غريب القرآن)
 /// - قائمة سفلية تظهر بلمسة واحدة: التمرير التلقائي المتواصل لصفحات مصحف المدينة (VSync 120Hz) + القراء الـ 21 + البحث + التسميع الصوتي
-/// - ضغط مطوّل على أي آية للتفسير (9 تفاسير) والتلاوة من هنا والحفظ والمشاركة
+/// - ضغط مطوّل على أي آية للتفسير (9 تفاسير) والتلاوة (آية فقط أو مستمر) والحفظ والمشاركة
 class MushafReaderScreen extends ConsumerStatefulWidget {
   const MushafReaderScreen({
     super.key,
@@ -65,6 +68,8 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
   bool _immersive = false;
   bool _showBottomDock = false;
   bool _isPageZoomed = false;
+  int _lastGharibTapMs = 0;
+  int? _visibleContinuousAyahNumber;
 
   // محرك التمرير التلقائي المتزامن مع VSync الشاشة (60 / 90 / 120 هرتز) + اختفاء شريط السرعة بعد 5 ثوانٍ
   bool _autoScrolling = false;
@@ -393,11 +398,45 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
   /// - أثناء التمرير التلقائي: إيقاف مؤقت وإظهار شريط التحكم بلمسة، واستئناف وإخفاء تلقائي بعد 5 ثوانٍ باللمسة التالية
   /// - في القراءة العادية: إظهار/إخفاء القائمة السفلية السريعة
   void _handleCanvasSingleTap() {
+    if (DateTime.now().millisecondsSinceEpoch - _lastGharibTapMs < 260) {
+      return;
+    }
     if (_autoScrolling) {
       _toggleAutoScrollPause();
       return;
     }
     setState(() => _showBottomDock = !_showBottomDock);
+  }
+
+  void _openGharibPopover(
+    QuranDataset dataset,
+    QuranAyah ayah,
+    GharibEntry entry,
+    Offset? globalPos,
+  ) {
+    _lastGharibTapMs = DateTime.now().millisecondsSinceEpoch;
+    _stopAutoScroll();
+    final surah = dataset.surahByNumber(ayah.surahNumber);
+    final preset = ref.read(quranReaderSettingsProvider).themePreset;
+    showGharibWordPopover(
+      context: context,
+      tapGlobalPosition: globalPos,
+      entry: entry,
+      preset: preset,
+      surah: surah,
+      ayah: ayah,
+      onOpenAyahTafsir: () => _openAyahSheet(dataset, ayah),
+      onListenSingleAyah: () {
+        unawaited(
+          ref.read(quranAudioProvider.notifier).playSingleAyah(
+                dataset: dataset,
+                surahNumber: surah.number,
+                ayahNumber: ayah.ayahNumber,
+              ),
+        );
+        if (mounted) setState(() => _showBottomDock = true);
+      },
+    );
   }
 
   void _jumpToExactAyah(
@@ -415,6 +454,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
       _currentPage = safePage;
       _currentSurah = safeSurah;
       _highlightedAyahKey = key;
+      _visibleContinuousAyahNumber = ayahNumber;
       _isPageZoomed = false;
       _showBottomDock = false;
     });
@@ -466,12 +506,23 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
       context: context,
       surah: surah,
       ayah: ayah,
+      onPlaySingleAyah: () {
+        unawaited(
+          ref.read(quranAudioProvider.notifier).playSingleAyah(
+                dataset: dataset,
+                surahNumber: surah.number,
+                ayahNumber: ayah.ayahNumber,
+              ),
+        );
+        if (mounted) setState(() => _showBottomDock = true);
+      },
       onPlayFromAyah: () {
         unawaited(
           ref.read(quranAudioProvider.notifier).playFrom(
                 dataset: dataset,
                 surahNumber: surah.number,
                 ayahNumber: ayah.ayahNumber,
+                scope: QuranPlaybackScope.continuous,
               ),
         );
         if (mounted) setState(() => _showBottomDock = true);
@@ -838,6 +889,21 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                       },
                     ),
 
+                  // تفسير الكلمات الغريبة بلمسة واحدة (السراج في بيان غريب القرآن)
+                  if (!isMadinah)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'تفسير الكلمات الغريبة (السراج)',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: const Text(
+                        'تمييز الكلمات الغريبة وعرض معناها المختصر بلمسة واحدة بدون إنترنت',
+                      ),
+                      value: rs.showGharibWords,
+                      onChanged: notifier.setShowGharibWords,
+                    ),
+
                   // وضع مراجعة الحفظ (إخفاء الآيات وإظهارها باللمس)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -942,6 +1008,9 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
     final tajweedMatrix = needTajweed
         ? ref.watch(quranTajweedMatrixProvider).asData?.value
         : null;
+    final gharibDataset = rs.showGharibWords
+        ? ref.watch(quranGharibProvider).asData?.value
+        : null;
 
     // مزامنة التلاوة الصوتية مع تظليل الآية وتقليب الصفحة تلقائياً
     ref.listen<QuranAudioState>(quranAudioProvider, (prev, next) {
@@ -1036,8 +1105,10 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
         final activeSurah = currentAyahs.isNotEmpty
             ? dataset.surahByNumber(currentAyahs.first.surahNumber)
             : dataset.surahByNumber(_currentSurah);
-        final activeFirstAyah =
-            currentAyahs.isNotEmpty ? currentAyahs.first.ayahNumber : 1;
+        final activeFirstAyah = rs.readingMode == MushafReadingMode.continuousSurah
+            ? (_visibleContinuousAyahNumber ??
+                (currentAyahs.isNotEmpty ? currentAyahs.first.ayahNumber : 1))
+            : (currentAyahs.isNotEmpty ? currentAyahs.first.ayahNumber : 1);
         final activeJuz = currentAyahs.isNotEmpty ? currentAyahs.first.juz : 1;
 
         final pageLabel = l10n.pageNumber(
@@ -1379,6 +1450,14 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                                         highlightedKey: _highlightedAyahKey,
                                         onAyahLongPress: (ayah) =>
                                             _openAyahSheet(dataset, ayah),
+                                        gharibDataset: gharibDataset,
+                                        onGharibTap: (ayah, entry, pos) =>
+                                            _openGharibPopover(
+                                          dataset,
+                                          ayah,
+                                          entry,
+                                          pos,
+                                        ),
                                       );
                                     }
 
@@ -1424,6 +1503,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                                       tajweedMatrix: rs.tajweedColorsEnabled
                                           ? tajweedMatrix
                                           : null,
+                                      gharibDataset: gharibDataset,
                                       useArabicDigits: useArabicDigits,
                                       bookmarks: bookmarks,
                                       highlightedKey: _highlightedAyahKey,
@@ -1433,6 +1513,13 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                                       ),
                                       onAyahLongPress: (ayah) =>
                                           _openAyahSheet(dataset, ayah),
+                                      onGharibTap: (ayah, entry, pos) =>
+                                          _openGharibPopover(
+                                        dataset,
+                                        ayah,
+                                        entry,
+                                        pos,
+                                      ),
                                     );
                                   },
                                 )
@@ -1444,6 +1531,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                                   tajweedMatrix: rs.tajweedColorsEnabled
                                       ? tajweedMatrix
                                       : null,
+                                  gharibDataset: gharibDataset,
                                   useArabicDigits: useArabicDigits,
                                   bookmarks: bookmarks,
                                   highlightedKey: _highlightedAyahKey,
@@ -1453,6 +1541,16 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                                   ),
                                   onAyahLongPress: (ayah) =>
                                       _openAyahSheet(dataset, ayah),
+                                  onGharibTap: (ayah, entry, pos) =>
+                                      _openGharibPopover(
+                                    dataset,
+                                    ayah,
+                                    entry,
+                                    pos,
+                                  ),
+                                  onVisibleAyahChanged: (ayahNum) {
+                                    _visibleContinuousAyahNumber = ayahNum;
+                                  },
                                   onNavigateSurah: (nextSurahNum) {
                                     _stopAutoScroll();
                                     final nextSurah =
@@ -1461,6 +1559,7 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                                       _currentSurah = nextSurah.number;
                                       _currentPage = nextSurah.firstPage;
                                       _highlightedAyahKey = null;
+                                      _visibleContinuousAyahNumber = 1;
                                     });
                                     if (_continuousScrollController
                                         .hasClients) {
@@ -1683,6 +1782,14 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                     },
                     onCycleRepeat: () => unawaited(
                       ref.read(quranAudioProvider.notifier).cycleRepeatMode(),
+                    ),
+                    onTogglePlaybackScope: () => ref
+                        .read(quranAudioProvider.notifier)
+                        .togglePlaybackScope(),
+                    onSwitchToAyahReciter: () => unawaited(
+                      ref
+                          .read(quranAudioProvider.notifier)
+                          .switchToAyahByAyahAndPlayPending(),
                     ),
                     onToggleAutoScroll: _toggleAutoScroll,
                     onAutoScrollSpeedChanged: (val) => ref
@@ -1962,6 +2069,8 @@ class _MushafSinglePageView extends StatefulWidget {
     required this.revealedHifzKeys,
     required this.onRevealHifz,
     required this.onAyahLongPress,
+    this.gharibDataset,
+    this.onGharibTap,
   });
 
   final QuranDataset dataset;
@@ -1969,12 +2078,15 @@ class _MushafSinglePageView extends StatefulWidget {
   final ScrollController scrollController;
   final QuranReaderSettings readerSettings;
   final List<List<String>>? tajweedMatrix;
+  final GharibDataset? gharibDataset;
   final bool useArabicDigits;
   final List<QuranBookmark> bookmarks;
   final String? highlightedKey;
   final Set<String> revealedHifzKeys;
   final ValueChanged<String> onRevealHifz;
   final ValueChanged<QuranAyah> onAyahLongPress;
+  final void Function(QuranAyah ayah, GharibEntry entry, Offset? globalPos)?
+      onGharibTap;
 
   @override
   State<_MushafSinglePageView> createState() => _MushafSinglePageViewState();
@@ -2096,6 +2208,7 @@ class _MushafSinglePageViewState extends State<_MushafSinglePageView> {
                         ayahs: section.ayahs,
                         readerSettings: widget.readerSettings,
                         tajweedMatrix: widget.tajweedMatrix,
+                        gharibDataset: widget.gharibDataset,
                         bookmarks: widget.bookmarks,
                         highlightedKey: widget.highlightedKey,
                         highlightedAnchorKey: section.ayahs
@@ -2103,6 +2216,7 @@ class _MushafSinglePageViewState extends State<_MushafSinglePageView> {
                             ? _highlightedAnchorKey
                             : null,
                         onAyahLongPress: widget.onAyahLongPress,
+                        onGharibTap: widget.onGharibTap,
                       ),
                     ),
                 ],
@@ -2151,6 +2265,9 @@ class _ContinuousSurahView extends StatefulWidget {
     required this.onRevealHifz,
     required this.onAyahLongPress,
     required this.onNavigateSurah,
+    this.gharibDataset,
+    this.onGharibTap,
+    this.onVisibleAyahChanged,
   });
 
   final QuranDataset dataset;
@@ -2158,6 +2275,7 @@ class _ContinuousSurahView extends StatefulWidget {
   final ScrollController scrollController;
   final QuranReaderSettings readerSettings;
   final List<List<String>>? tajweedMatrix;
+  final GharibDataset? gharibDataset;
   final bool useArabicDigits;
   final List<QuranBookmark> bookmarks;
   final String? highlightedKey;
@@ -2165,6 +2283,9 @@ class _ContinuousSurahView extends StatefulWidget {
   final ValueChanged<String> onRevealHifz;
   final ValueChanged<QuranAyah> onAyahLongPress;
   final ValueChanged<int> onNavigateSurah;
+  final void Function(QuranAyah ayah, GharibEntry entry, Offset? globalPos)?
+      onGharibTap;
+  final ValueChanged<int>? onVisibleAyahChanged;
 
   @override
   State<_ContinuousSurahView> createState() => _ContinuousSurahViewState();
@@ -2173,25 +2294,98 @@ class _ContinuousSurahView extends StatefulWidget {
 class _ContinuousSurahViewState extends State<_ContinuousSurahView> {
   final GlobalKey _highlightedAnchorKey = GlobalKey();
   late List<({int page, List<QuranAyah> ayahs})> _pageGroups;
+  late List<GlobalKey> _groupKeys;
   String? _lastScrolledKey;
+  int? _lastReportedAyah;
 
   @override
   void initState() {
     super.initState();
     _pageGroups = _groupAyahsByPage(widget.surah.ayahs);
+    _groupKeys = List.generate(_pageGroups.length, (_) => GlobalKey());
+    widget.scrollController.addListener(_onScrollReportVisibleAyah);
     _scheduleScrollToHighlighted();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _onScrollReportVisibleAyah();
+    });
   }
 
   @override
   void didUpdateWidget(covariant _ContinuousSurahView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.scrollController != widget.scrollController) {
+      oldWidget.scrollController.removeListener(_onScrollReportVisibleAyah);
+      widget.scrollController.addListener(_onScrollReportVisibleAyah);
+    }
     if (oldWidget.surah.number != widget.surah.number) {
       _pageGroups = _groupAyahsByPage(widget.surah.ayahs);
+      _groupKeys = List.generate(_pageGroups.length, (_) => GlobalKey());
       _lastScrolledKey = null;
+      _lastReportedAyah = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onScrollReportVisibleAyah();
+      });
     }
     if (oldWidget.highlightedKey != widget.highlightedKey ||
         oldWidget.surah.number != widget.surah.number) {
       _scheduleScrollToHighlighted();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.scrollController.removeListener(_onScrollReportVisibleAyah);
+    super.dispose();
+  }
+
+  void _onScrollReportVisibleAyah() {
+    final cb = widget.onVisibleAyahChanged;
+    if (cb == null || _pageGroups.isEmpty) return;
+
+    int? visibleAyah;
+    final topThreshold = MediaQuery.paddingOf(context).top + kToolbarHeight + 16;
+
+    for (int i = 0; i < _groupKeys.length; i++) {
+      final ctx = _groupKeys[i].currentContext;
+      if (ctx == null) continue;
+      final ro = ctx.findRenderObject();
+      if (ro is! RenderBox || !ro.hasSize) continue;
+      final top = ro.localToGlobal(Offset.zero).dy;
+      final bottom = top + ro.size.height;
+      if (bottom > topThreshold) {
+        final group = _pageGroups[i];
+        if (group.ayahs.isNotEmpty) {
+          final scrolledInto = (topThreshold - top).clamp(0.0, ro.size.height);
+          final frac = ro.size.height > 1
+              ? (scrolledInto / ro.size.height).clamp(0.0, 0.999)
+              : 0.0;
+          final idx = (frac * group.ayahs.length)
+              .floor()
+              .clamp(0, group.ayahs.length - 1);
+          visibleAyah = group.ayahs[idx].ayahNumber;
+        }
+        break;
+      }
+    }
+
+    if (visibleAyah == null &&
+        widget.scrollController.hasClients &&
+        widget.surah.ayahs.isNotEmpty) {
+      final pos = widget.scrollController.position;
+      if (pos.maxScrollExtent > 0) {
+        final frac = (pos.pixels / pos.maxScrollExtent).clamp(0.0, 0.999);
+        final idx = (frac * widget.surah.ayahs.length)
+            .floor()
+            .clamp(0, widget.surah.ayahs.length - 1);
+        visibleAyah = widget.surah.ayahs[idx].ayahNumber;
+      } else {
+        visibleAyah = widget.surah.ayahs.first.ayahNumber;
+      }
+    }
+
+    if (visibleAyah != null && visibleAyah != _lastReportedAyah) {
+      _lastReportedAyah = visibleAyah;
+      cb(visibleAyah);
     }
   }
 
@@ -2318,6 +2512,7 @@ class _ContinuousSurahViewState extends State<_ContinuousSurahView> {
           );
 
           child = Column(
+            key: _groupKeys[groupIdx],
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // فاصل صفحه هادئ وأنيق فقط عند بداية صفحة جديدة داخل السور متعددة الصفحات
@@ -2358,11 +2553,13 @@ class _ContinuousSurahViewState extends State<_ContinuousSurahView> {
                 ayahs: group.ayahs,
                 readerSettings: widget.readerSettings,
                 tajweedMatrix: widget.tajweedMatrix,
+                gharibDataset: widget.gharibDataset,
                 bookmarks: widget.bookmarks,
                 highlightedKey: widget.highlightedKey,
                 highlightedAnchorKey:
                     hasHighlighted ? _highlightedAnchorKey : null,
                 onAyahLongPress: widget.onAyahLongPress,
+                onGharibTap: widget.onGharibTap,
               ),
             ],
           );
@@ -2405,15 +2602,20 @@ class _FlowingAyahParagraph extends StatefulWidget {
     required this.highlightedKey,
     required this.onAyahLongPress,
     this.highlightedAnchorKey,
+    this.gharibDataset,
+    this.onGharibTap,
   });
 
   final List<QuranAyah> ayahs;
   final QuranReaderSettings readerSettings;
   final List<List<String>>? tajweedMatrix;
+  final GharibDataset? gharibDataset;
   final List<QuranBookmark> bookmarks;
   final String? highlightedKey;
   final GlobalKey? highlightedAnchorKey;
   final ValueChanged<QuranAyah> onAyahLongPress;
+  final void Function(QuranAyah ayah, GharibEntry entry, Offset? globalPos)?
+      onGharibTap;
 
   @override
   State<_FlowingAyahParagraph> createState() => _FlowingAyahParagraphState();
@@ -2421,6 +2623,7 @@ class _FlowingAyahParagraph extends StatefulWidget {
 
 class _FlowingAyahParagraphState extends State<_FlowingAyahParagraph> {
   final List<LongPressGestureRecognizer> _recognizers = [];
+  final List<TapGestureRecognizer> _gharibRecognizers = [];
 
   // تخزين مؤقت لشجرة الـ TextSpan حتى لا يُعيد Skia/HarfBuzz تشكيل الآيات عند إخفاء شريط السرعة أو تحديثات الواجهة
   TextSpan? _cachedRootSpan;
@@ -2428,6 +2631,7 @@ class _FlowingAyahParagraphState extends State<_FlowingAyahParagraph> {
   double? _cachedFontSize;
   MushafThemePreset? _cachedPreset;
   bool? _cachedHasTajweed;
+  bool? _cachedHasGharib;
   String? _cachedRelevantHighlight;
   String? _cachedRelevantBookmarks;
   GlobalKey? _cachedAnchorKey;
@@ -2460,11 +2664,33 @@ class _FlowingAyahParagraphState extends State<_FlowingAyahParagraph> {
     }
   }
 
+  void _clearGharibRecognizers() {
+    for (final r in _gharibRecognizers) {
+      r.dispose();
+    }
+    _gharibRecognizers.clear();
+  }
+
+  TapGestureRecognizer _createGharibRecognizer(
+    QuranAyah ayah,
+    GharibEntry entry,
+  ) {
+    Offset? lastPos;
+    final rec = TapGestureRecognizer()
+      ..onTapDown = (d) {
+        lastPos = d.globalPosition;
+      }
+      ..onTap = () => widget.onGharibTap?.call(ayah, entry, lastPos);
+    _gharibRecognizers.add(rec);
+    return rec;
+  }
+
   @override
   void dispose() {
     for (final r in _recognizers) {
       r.dispose();
     }
+    _clearGharibRecognizers();
     super.dispose();
   }
 
@@ -2472,6 +2698,7 @@ class _FlowingAyahParagraphState extends State<_FlowingAyahParagraph> {
     final preset = widget.readerSettings.themePreset;
     final fontSize = widget.readerSettings.fontSize;
     final hasTajweed = widget.tajweedMatrix != null;
+    final hasGharib = widget.gharibDataset != null && widget.onGharibTap != null;
 
     // حساب توقيع العلامات والتظليل الخاص بهذه الفقرة فقط لتفادي إعادة البناء عند تغيّر آيات في صفحات أخرى
     final localKeys = {for (final a in widget.ayahs) a.key};
@@ -2493,13 +2720,19 @@ class _FlowingAyahParagraphState extends State<_FlowingAyahParagraph> {
         _cachedFontSize == fontSize &&
         _cachedPreset == preset &&
         _cachedHasTajweed == hasTajweed &&
+        _cachedHasGharib == hasGharib &&
         _cachedRelevantHighlight == relevantHighlight &&
         _cachedRelevantBookmarks == bookmarkSig &&
         identical(_cachedAnchorKey, widget.highlightedAnchorKey)) {
       return _cachedRootSpan!;
     }
 
+    _clearGharibRecognizers();
+
     final isDark = preset == MushafThemePreset.dark;
+    final gharibAccent = isDark
+        ? const Color(0xFF6CDAC0)
+        : const Color(0xFF1A5A7A);
     final spans = <InlineSpan>[];
 
     for (int i = 0; i < widget.ayahs.length; i++) {
@@ -2536,24 +2769,117 @@ class _FlowingAyahParagraphState extends State<_FlowingAyahParagraph> {
         }
       }
 
+      final gharibEntries = hasGharib
+          ? widget.gharibDataset!.forKey(ayah.key)
+          : const <GharibEntry>[];
+
       if (tajweedMarkup != null && tajweedMarkup.isNotEmpty) {
-        spans.addAll(
-          TajweedParser.buildSpans(
-            TajweedParser.parse(tajweedMarkup),
-            defaultColor: preset.textColor,
-            isDark: isDark,
-            backgroundColor: bg,
-            recognizer: _recognizers[i],
-          ),
-        );
+        if (gharibEntries.isEmpty) {
+          spans.addAll(
+            TajweedParser.buildSpans(
+              TajweedParser.parse(tajweedMarkup),
+              defaultColor: preset.textColor,
+              isDark: isDark,
+              backgroundColor: bg,
+              recognizer: _recognizers[i],
+            ),
+          );
+        } else {
+          // في وضع ألوان التجويد: نُبقي كل ألوان أحكام التجويد سليمة ونضيف خطاً سفلياً منقّطاً فقط تحت الكلمات الغريبة
+          final words = TajweedParser.parseWords(tajweedMarkup);
+          final matchedByIdx = GharibMatcher.matchWordList(
+            words.map((segs) => segs.map((s) => s.text).join()).toList(),
+            gharibEntries,
+          );
+          for (int wIdx = 0; wIdx < words.length; wIdx++) {
+            if (wIdx > 0) {
+              spans.add(
+                TextSpan(
+                  text: ' ',
+                  recognizer: _recognizers[i],
+                  style: bg != null ? TextStyle(backgroundColor: bg) : null,
+                ),
+              );
+            }
+            final gEntry = matchedByIdx[wIdx];
+            final rec = gEntry != null
+                ? _createGharibRecognizer(ayah, gEntry)
+                : _recognizers[i];
+            for (final seg in words[wIdx]) {
+              spans.add(
+                TextSpan(
+                  text: seg.text,
+                  recognizer: rec,
+                  style: TextStyle(
+                    color: seg.category == null
+                        ? preset.textColor
+                        : seg.category!.colorFor(isDark: isDark),
+                    backgroundColor: bg,
+                    decoration: gEntry != null ? TextDecoration.underline : null,
+                    decorationStyle:
+                        gEntry != null ? TextDecorationStyle.dotted : null,
+                    decorationColor: gEntry != null
+                        ? AppColors.gold.withValues(alpha: 0.85)
+                        : null,
+                    decorationThickness: gEntry != null ? 1.5 : null,
+                  ),
+                ),
+              );
+            }
+          }
+        }
       } else {
-        spans.add(
-          TextSpan(
-            text: ayah.uthmaniText,
-            recognizer: _recognizers[i],
-            style: bg != null ? TextStyle(backgroundColor: bg) : null,
-          ),
-        );
+        final matches = gharibEntries.isEmpty
+            ? const <GharibMatchRange>[]
+            : GharibMatcher.findMatches(ayah.uthmaniText, gharibEntries);
+        if (matches.isEmpty) {
+          spans.add(
+            TextSpan(
+              text: ayah.uthmaniText,
+              recognizer: _recognizers[i],
+              style: bg != null ? TextStyle(backgroundColor: bg) : null,
+            ),
+          );
+        } else {
+          // في النصّي المرن العادي: لون هادئ + خط سفلي منقّط للكلمة الغريبة مع لمسة واحدة لعرض البطاقة العائمة
+          int cursor = 0;
+          for (final m in matches) {
+            if (m.start > cursor) {
+              spans.add(
+                TextSpan(
+                  text: ayah.uthmaniText.substring(cursor, m.start),
+                  recognizer: _recognizers[i],
+                  style: bg != null ? TextStyle(backgroundColor: bg) : null,
+                ),
+              );
+            }
+            final rec = _createGharibRecognizer(ayah, m.entry);
+            spans.add(
+              TextSpan(
+                text: ayah.uthmaniText.substring(m.start, m.end),
+                recognizer: rec,
+                style: TextStyle(
+                  color: gharibAccent,
+                  backgroundColor: bg,
+                  decoration: TextDecoration.underline,
+                  decorationStyle: TextDecorationStyle.dotted,
+                  decorationColor: gharibAccent.withValues(alpha: 0.65),
+                  decorationThickness: 1.4,
+                ),
+              ),
+            );
+            cursor = m.end;
+          }
+          if (cursor < ayah.uthmaniText.length) {
+            spans.add(
+              TextSpan(
+                text: ayah.uthmaniText.substring(cursor),
+                recognizer: _recognizers[i],
+                style: bg != null ? TextStyle(backgroundColor: bg) : null,
+              ),
+            );
+          }
+        }
       }
 
       final trailingSpace = i < widget.ayahs.length - 1 ? ' ' : '';
@@ -2589,6 +2915,7 @@ class _FlowingAyahParagraphState extends State<_FlowingAyahParagraph> {
     _cachedFontSize = fontSize;
     _cachedPreset = preset;
     _cachedHasTajweed = hasTajweed;
+    _cachedHasGharib = hasGharib;
     _cachedRelevantHighlight = relevantHighlight;
     _cachedRelevantBookmarks = bookmarkSig;
     _cachedAnchorKey = widget.highlightedAnchorKey;

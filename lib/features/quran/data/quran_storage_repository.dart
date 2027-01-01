@@ -21,6 +21,7 @@ class QuranStorageRepository {
   static const _kTajweedColors = 'quran_reader_tajweed_colors';
   static const _kTajweedLined = 'quran_reader_tajweed_lined';
   static const _kMushafEdition = 'quran_reader_edition_v1';
+  static const _kShowGharib = 'quran_reader_show_gharib_v1';
 
   LastReadPosition? loadLastRead() {
     final raw = _prefs.getString(_kLastRead);
@@ -76,6 +77,8 @@ class QuranStorageRepository {
           _prefs.getBool(_kTajweedColors) ?? defaults.tajweedColorsEnabled,
       tajweedLinedMode:
           _prefs.getBool(_kTajweedLined) ?? defaults.tajweedLinedMode,
+      showGharibWords:
+          _prefs.getBool(_kShowGharib) ?? defaults.showGharibWords,
     );
   }
 
@@ -90,5 +93,6 @@ class QuranStorageRepository {
     await _prefs.setBool(_kPaperMushafLayout, settings.usePaperMushafLayout);
     await _prefs.setBool(_kTajweedColors, settings.tajweedColorsEnabled);
     await _prefs.setBool(_kTajweedLined, settings.tajweedLinedMode);
+    await _prefs.setBool(_kShowGharib, settings.showGharibWords);
   }
 }

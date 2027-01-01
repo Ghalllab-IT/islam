@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "8277124229",
+    "project_id": "natural-outlet-t4flp",
+    "storage_bucket": "natural-outlet-t4flp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:8277124229:android:5849d6faaf49e8f41835ec",
+        "android_client_info": {
+          "package_name": "com.ghallab.muslimcompanion"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA9mZqgDru9ldv-W8NS-6EqSFDj-BWWPCg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

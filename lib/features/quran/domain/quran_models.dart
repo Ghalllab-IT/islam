@@ -377,6 +377,7 @@ class QuranReaderSettings {
     this.usePaperMushafLayout = false,
     this.tajweedColorsEnabled = false,
     this.tajweedLinedMode = false,
+    this.showGharibWords = true,
   });
 
   final double fontSize;
@@ -399,6 +400,9 @@ class QuranReaderSettings {
   /// وضع «مصحف التجويد المخطّط المكبّر» بخط واضح وفواصل أفقية بين الأسطر
   final bool tajweedLinedMode;
 
+  /// تمييز وتفسير الكلمات الغريبة بلمسة واحدة (السراج في بيان غريب القرآن)
+  final bool showGharibWords;
+
   bool get isAuthenticMadinahActive =>
       mushafEdition == MushafEdition.madinah1405 && !hifzPeekMode;
 
@@ -413,6 +417,7 @@ class QuranReaderSettings {
         usePaperMushafLayout: false,
         tajweedColorsEnabled: false,
         tajweedLinedMode: false,
+        showGharibWords: true,
       );
 
   QuranReaderSettings copyWith({
@@ -426,6 +431,7 @@ class QuranReaderSettings {
     bool? usePaperMushafLayout,
     bool? tajweedColorsEnabled,
     bool? tajweedLinedMode,
+    bool? showGharibWords,
   }) {
     return QuranReaderSettings(
       fontSize: (fontSize ?? this.fontSize).clamp(18.0, 44.0),
@@ -438,6 +444,7 @@ class QuranReaderSettings {
       usePaperMushafLayout: usePaperMushafLayout ?? this.usePaperMushafLayout,
       tajweedColorsEnabled: tajweedColorsEnabled ?? this.tajweedColorsEnabled,
       tajweedLinedMode: tajweedLinedMode ?? this.tajweedLinedMode,
+      showGharibWords: showGharibWords ?? this.showGharibWords,
     );
   }
 }

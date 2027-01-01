@@ -3,12 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <title>سياسة الخصوصية — تطبيق إسلام | Privacy Policy — Islam App</title>
   <style>
+    :root {
+      --bg: #F6F8F7;
+      --card: #FFFFFF;
+      --border: #E2EAE7;
+      --text: #162824;
+      --muted: #364B46;
+      --accent: #0A4D40;
+      --accent2: #0D6E5B;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0C1716;
+        --card: #132422;
+        --border: #223B37;
+        --text: #EEF6F3;
+        --muted: #B6CBC5;
+        --accent: #3ECBA9;
+        --accent2: #6AE0C3;
+      }
+    }
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
-      background: #F6F8F7;
-      color: #162824;
+      background: var(--bg);
+      color: var(--text);
       line-height: 1.8;
       margin: 0;
       padding: 24px 16px 48px;
@@ -16,67 +38,82 @@
     .sheet {
       max-width: 820px;
       margin: 0 auto;
-      background: #fff;
-      border: 1px solid #E2EAE7;
+      background: var(--card);
+      border: 1px solid var(--border);
       border-radius: 18px;
       padding: 28px 24px;
     }
-    h1 { color: #0A4D40; font-size: 24px; margin-top: 0; }
-    h2 { color: #0D6E5B; font-size: 18px; margin-top: 22px; }
-    p, li { font-size: 14.5px; color: #364B46; }
-    hr { border: none; border-top: 1px solid #E2EAE7; margin: 32px 0; }
+    h1 { color: var(--accent); font-size: 24px; margin-top: 0; }
+    h2 { color: var(--accent2); font-size: 18px; margin-top: 22px; }
+    p, li { font-size: 14.5px; color: var(--muted); }
+    hr { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
     .en { direction: ltr; text-align: left; }
-    a { color: #0D6E5B; font-weight: 700; }
+    a { color: var(--accent2); font-weight: 700; }
   </style>
 </head>
 <body>
   <main class="sheet">
     <h1>سياسة الخصوصية — تطبيق إسلام</h1>
-    <p><strong>آخر تحديث:</strong> ديسمبر 2026 • <strong>المطوّر:</strong> غلاب سوفت للأنظمة البرمجية (Ghallab Software Systems)</p>
-    <p>نحترم خصوصيتك احتراماً كاملاً. صُمِّم تطبيق <strong>«إسلام»</strong> ليعمل محلياً داخل جهازك بنسبة 100%، ومجاناً بالكامل دون إعلانات أو تتبّع.</p>
+    <p><strong>آخر تحديث:</strong> يناير 2027 • <strong>المطوّر:</strong> غلاب سوفت للأنظمة البرمجية (Ghallab Software Systems) • <strong>معرّف التطبيق:</strong> <code>com.ghallab.muslimcompanion</code></p>
+    <p>نحترم خصوصيتك احتراماً كاملاً. صُمِّم تطبيق <strong>«إسلام»</strong> ليعمل محلياً داخل جهازك بنسبة 100%، ومجاناً بالكامل دون أي إعلانات أو بيع للبيانات.</p>
 
-    <h2>1. البيانات التي نجمعها</h2>
+    <h2>1. البيانات التي نجمعها وكيف نستخدمها</h2>
     <ul>
-      <li><strong>لا نجمع أو نخزّن أي بيانات شخصية على خوادم خارجية.</strong></li>
-      <li>جميع بياناتك (سجل طاعاتك، علامات المصحف، خطة الختمة، عدّاد السبحة، والأدعية الخاصة) تُحفظ محلياً على هاتفك فقط ولا تغادره أبداً.</li>
-      <li>لا يوجد حساب مستخدم، ولا إعلانات، ولا أدوات تتبّع سلوك أو أطراف ثالثة.</li>
-      <li>لإحصاء عدد الأجهزة النشطة وإصدارات التطبيق بشكل عام فقط، يرسل التطبيق عند فحص التحديث التلقائي معرّفاً عشوائياً مجهولاً لا يرتبط بهويتك أو هاتفك أو عنوان IP أو موقعك الجغرافي، مع رقم الإصدار ونوع المعالج فقط (<code>arm64</code> / <code>armv7</code>).</li>
+      <li><strong>العمل الأساسي بدون حساب:</strong> جميع ميزات القرآن والأذكار والمواقيت والقبلة والتفاسير والختمة تعمل بدون تسجيل دخول، وتُحفظ بياناتك محلياً على جهازك فقط.</li>
+      <li><strong>ربط حساب جوجل (اختياري بالكامل):</strong> إذا اخترت ربط حسابك في Google من الإعدادات، نستخدم <strong>الاسم، البريد الإلكتروني، وصورة الحساب</strong> فقط لتوثيق هويتك عبر Firebase Authentication ولتمكينك من حفظ واستعادة نسخة احتياطية سحابية اختيارية (العلامات المرجعية، موضع القراءة الأخير، وخطة الختمة). لا نشارك بريدك مع أي طرف ثالث ولا نستخدمه للتسويق.</li>
+      <li><strong>إشعارات التحديث والتنبيهات (Firebase Cloud Messaging):</strong> قد يولّد التطبيق رمز جهاز (FCM Token) مجهولاً للاشتراك في قناة تنبيهات التحديثات والأذكار المضافة حديثاً فقط، دون ربطه بهويتك الشخصية. يمكنك تعطيل الإشعارات في أي وقت من إعدادات جهازك.</li>
+      <li><strong>مزامنة الأذكار والتحديثات:</strong> عند توفر الإنترنت، يطالع التطبيق ملفاً صغيراً بالكيلوبايت لجلب الأذكار الجديدة وفحص التحديثات.</li>
+      <li><strong>إحصاء مجهول لإجمالي الأجهزة النشطة:</strong> لتحسين الأداء فقط، يرسل التطبيق عند فحص التحديث التلقائي معرّفاً عشوائياً مجهولاً لا يرتبط بهويتك أو هاتفك أو عنوان IP أو موقعك الجغرافي، مع رقم الإصدار ونوع المعالج فقط (<code>arm64</code> / <code>armv7</code>).</li>
+      <li><strong>لا إعلانات ولا تتبّع سلوكي:</strong> التطبيق خالٍ تماماً من الإعلانات ومن شبكات تتبّع المستخدمين.</li>
     </ul>
 
     <h2>2. الأذونات المستخدمة ولماذا نطلبها</h2>
     <ul>
       <li><strong>الموقع الجغرافي (اختياري):</strong> يُستخدم محلياً لحساب مواقيت الصلاة الدقيقة واتجاه القبلة فقط عند الضغط على زر «تحديد موقعي». يمكنك اختيار مدينتك يدوياً دون منح إذن الموقع إطلاقاً.</li>
-      <li><strong>الإشعارات والمنبّهات الدقيقة (اختياري):</strong> لتنبيهك بمواقيت الأذان وأذكار الصباح والمساء وورد الختمة في وقتها الدقيق.</li>
-      <li><strong>الإنترنت (اختياري):</strong> لا يحتاجه التطبيق للعمل الأساسي، ويُستخدم فقط عند رغبتك في تحميل أحد التفاسير الموسوعية أو صفحات مصحف المدينة أو التلاوات لحفظها على جهازك، أو لفحص التحديثات والإعدادات الفورية، أو لجلب اسم المدينة عند استخدام GPS.</li>
+      <li><strong>الإشعارات والمنبّهات الدقيقة (اختياري):</strong> لتنبيهك بمواقيت الأذان وأذكار الصباح والمساء وورد الختمة وإشعارات التحديث.</li>
+      <li><strong>الإنترنت (اختياري):</strong> لتحميل التفاسير أو صفحات مصحف المدينة أو التلاوات لحفظها على جهازك، ولمزامنة الأذكار الجديدة ونسختك السحابية الاختيارية، وفحص التحديثات.</li>
     </ul>
 
-    <h2>3. التواصل معنا</h2>
-    <p>لأي استفسار أو ملاحظة حول الخصوصية، راسلنا عبر البريد الرسمي: <a href="mailto:ghallabsoft4@gmail.com">ghallabsoft4@gmail.com</a> أو مباشرة عبر واتساب: <a href="https://wa.me/967772206778" target="_blank" rel="noopener noreferrer">772206778</a></p>
+    <h2>3. أمان البيانات وحذف الحساب</h2>
+    <ul>
+      <li>تُنقل جميع الاتصالات عبر تشفير HTTPS الآمن.</li>
+      <li><strong>حقك الكامل في الحذف الفوري:</strong> إذا ربطت حساب جوجل، يمكنك حذف نسختك السحابية وفصل الحساب نهائياً في أي وقت من داخل التطبيق (<strong>الإعدادات ← حساب جوجل ← حذف الحساب والبيانات السحابية</strong>) أو عبر صفحة الحذف المباشرة: <a href="https://islam-app.cloud.run/account-deletion">https://islam-app.cloud.run/account-deletion</a>. يتم المسح فوراً دون فترة احتفاظ.</li>
+    </ul>
+
+    <h2>4. التواصل معنا</h2>
+    <p>لأي استفسار أو ملاحظة حول الخصوصية أو طلبات البيانات، راسلنا عبر البريد الرسمي: <a href="mailto:ghallabsoft4@gmail.com">ghallabsoft4@gmail.com</a> أو عبر واتساب: <a href="https://wa.me/967772206778" target="_blank" rel="noopener noreferrer">772206778</a></p>
 
     <hr />
 
     <section class="en">
       <h1>Privacy Policy — Islam App</h1>
-      <p><strong>Last Updated:</strong> December 2026 • <strong>Developer:</strong> Ghallab Software Systems (غلاب سوفت للأنظمة البرمجية)</p>
-      <p>Your privacy is strictly respected. The <strong>Islam</strong> app (<code>com.ghallab.muslimcompanion</code>) is designed as a 100% offline-first, ad-free Islamic companion.</p>
+      <p><strong>Last Updated:</strong> January 2027 • <strong>Developer:</strong> Ghallab Software Systems (غلاب سوفت للأنظمة البرمجية) • <strong>Package:</strong> <code>com.ghallab.muslimcompanion</code></p>
+      <p>Your privacy is strictly respected. The <strong>Islam</strong> app is an offline-first, 100% free, and ad-free Islamic companion.</p>
 
-      <h2>1. Data Collection &amp; Storage</h2>
+      <h2>1. Data Collection, Usage &amp; Third-Party Services</h2>
       <ul>
-        <li><strong>Zero personal data is collected, sold, or uploaded to external servers.</strong></li>
-        <li>All user preferences, Quran bookmarks, Khatmah plans, Tasbih counts, custom Duas, and daily worship logs (Taatak) are stored exclusively on your local device.</li>
-        <li>The app contains no ads, no third-party analytics SDKs, and no behavioral tracking.</li>
-        <li>To estimate anonymous active-install counts and app version adoption only, the app sends a randomly generated anonymous install identifier (unrelated to your identity, hardware IDs, IP address, or location) together with the app version and CPU ABI (<code>arm64</code> / <code>armv7</code>) during the automatic update check.</li>
+        <li><strong>Offline-First by Default:</strong> All core features (Quran, Tafsir, Adhkar, Prayer Times, Qibla, Tasbih, Khatmah) work without an account, storing data strictly on your device.</li>
+        <li><strong>Optional Google Sign-In &amp; Cloud Backup:</strong> If you optionally choose to sign in with Google via Firebase Authentication, we process only your <strong>email address, display name, and profile photo</strong> to authenticate your session and store/restore your optional cloud backup (Quran bookmarks, last-read position, and Khatmah plan). We never sell, rent, or share your personal information for advertising.</li>
+        <li><strong>Push Notifications (Firebase Cloud Messaging):</strong> The app may register an anonymous FCM token to receive optional update alerts and newly added Adhkar announcements. You may disable notifications at any time in Android system settings.</li>
+        <li><strong>Anonymous Active-Install Counter:</strong> During automatic update checks, the app sends a randomly generated anonymous install identifier (unrelated to your identity, hardware IDs, IP address, or location) together with the app version and CPU ABI (<code>arm64</code> / <code>armv7</code>) solely to estimate total active installs and version adoption.</li>
+        <li><strong>No Ads &amp; No Behavioral Tracking:</strong> The app contains zero advertising SDKs and zero cross-app tracking.</li>
       </ul>
 
       <h2>2. Permissions Used</h2>
       <ul>
-        <li><strong>Location (Optional):</strong> Used strictly on-device to calculate accurate prayer times and Qibla direction when you tap "Detect Location". You may also select any city manually without granting location permission.</li>
-        <li><strong>Notifications &amp; Exact Alarms (Optional):</strong> Used strictly to deliver local Adhan alerts, Adhkar reminders, and Khatmah reminders on schedule.</li>
-        <li><strong>Internet (Optional):</strong> Used if you choose to download optional Tafsir books, Madinah Mushaf pages, or recitations for permanent offline use, to check for app updates and lightweight prayer calendar config, or for optional reverse geocoding of your city name.</li>
+        <li><strong>Location (Optional):</strong> Used strictly on-device to calculate accurate prayer times and Qibla direction when you tap "Detect Location". Manual city selection works without location permission.</li>
+        <li><strong>Notifications &amp; Exact Alarms (Optional):</strong> Used strictly to deliver Adhan alerts, Adhkar reminders, Khatmah reminders, and optional app update notices.</li>
+        <li><strong>Internet (Optional):</strong> Used for optional offline downloads (Tafsir, Madinah Mushaf pages, audio recitations), lightweight KB Adhkar sync, optional Google cloud backup, and update checks.</li>
       </ul>
 
-      <h2>3. Contact Us</h2>
-      <p>If you have any questions about this Privacy Policy, please contact us at: <a href="mailto:ghallabsoft4@gmail.com">ghallabsoft4@gmail.com</a> or WhatsApp: <a href="https://wa.me/967772206778" target="_blank" rel="noopener noreferrer">+967 772 206 778</a></p>
+      <h2>3. Data Security &amp; Account Deletion</h2>
+      <ul>
+        <li>All network traffic is encrypted in transit via HTTPS/TLS.</li>
+        <li><strong>Account &amp; Data Deletion:</strong> Users who sign in with Google can permanently erase their cloud backup and unlink their account immediately from inside the app (<em>Settings → Google Account &amp; Sync → Delete Account &amp; Cloud Data</em>) or via our public deletion portal: <a href="https://islam-app.cloud.run/account-deletion">https://islam-app.cloud.run/account-deletion</a>. Data is permanently deleted immediately upon request.</li>
+      </ul>
+
+      <h2>4. Contact Us</h2>
+      <p>For any privacy questions or data deletion inquiries, contact us at: <a href="mailto:ghallabsoft4@gmail.com">ghallabsoft4@gmail.com</a> or WhatsApp: <a href="https://wa.me/967772206778" target="_blank" rel="noopener noreferrer">+967 772 206 778</a></p>
     </section>
   </main>
 </body>

@@ -21,6 +21,8 @@ class MushafBottomDock extends StatelessWidget {
     required this.onStopAudio,
     required this.onOpenReciterSheet,
     required this.onCycleRepeat,
+    this.onTogglePlaybackScope,
+    this.onSwitchToAyahReciter,
     required this.onToggleAutoScroll,
     required this.onAutoScrollSpeedChanged,
     required this.onToggleTajweedColors,
@@ -39,6 +41,8 @@ class MushafBottomDock extends StatelessWidget {
   final VoidCallback onStopAudio;
   final VoidCallback onOpenReciterSheet;
   final VoidCallback onCycleRepeat;
+  final VoidCallback? onTogglePlaybackScope;
+  final VoidCallback? onSwitchToAyahReciter;
   final VoidCallback onToggleAutoScroll;
   final ValueChanged<double> onAutoScrollSpeedChanged;
   final VoidCallback onToggleTajweedColors;
@@ -51,6 +55,8 @@ class MushafBottomDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final reciter = audioState.selectedReciter;
+    final isSingleAyah =
+        audioState.playbackScope == QuranPlaybackScope.singleAyah;
     final repeatLabel = switch (audioState.repeatPerAyah) {
       0 => '∞',
       1 => '١×',
@@ -85,27 +91,87 @@ class MushafBottomDock extends StatelessWidget {
               ),
             ),
 
-            // رسالة خطأ صوتية موجزة إن وجدت
+            // رسالة خطأ صوتية موجزة مع زر تبديل سريع عند اختيار قارئ سورة كاملة في وضع الآية الواحدة
             if (audioState.errorMessage != null) ...[
               Container(
                 width: double.infinity,
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
-                  vertical: 6,
+                  vertical: 7,
                 ),
                 decoration: BoxDecoration(
                   color: Colors.redAccent.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text(
-                  audioState.errorMessage!,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: preset == MushafThemePreset.dark
-                        ? Colors.redAccent.shade100
-                        : Colors.red.shade800,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      audioState.errorMessage!,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: preset == MushafThemePreset.dark
+                            ? Colors.redAccent.shade100
+                            : Colors.red.shade800,
+                      ),
+                    ),
+                    if (audioState.needsAyahByAyahReciter &&
+                        onSwitchToAyahReciter != null) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          InkWell(
+                            onTap: onSwitchToAyahReciter,
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: preset.accentColor,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                'التبديل للعفاسي وتشغيل الآية',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: preset == MushafThemePreset.dark
+                                      ? Colors.black
+                                      : Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: onOpenReciterSheet,
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: preset.borderColor),
+                              ),
+                              child: Text(
+                                'اختيار قارئ آخر',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: preset.textColor,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],
@@ -145,7 +211,7 @@ class MushafBottomDock extends StatelessWidget {
                           ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
 
                 // بطاقة اسم القارئ + فتح قائمة القراء الـ 21 والتحميل
                 Expanded(
@@ -205,15 +271,57 @@ class MushafBottomDock extends StatelessWidget {
                   ),
                 ),
 
+                // زر تبديل وضع التلاوة (آية فقط / مستمر) لقراء آية بآية
+                if (reciter.mode == ReciterAudioMode.ayahByAyah &&
+                    onTogglePlaybackScope != null) ...[
+                  const SizedBox(width: 5),
+                  Tooltip(
+                    message: isSingleAyah
+                        ? 'وضع الآية فقط — اضغط للتبديل إلى تلاوة مستمرة'
+                        : 'وضع التلاوة المستمرة — اضغط للتبديل إلى آية فقط',
+                    child: InkWell(
+                      onTap: onTogglePlaybackScope,
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSingleAyah
+                              ? preset.accentColor.withValues(alpha: 0.16)
+                              : preset.backgroundColor.withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isSingleAyah
+                                ? preset.accentColor
+                                : preset.borderColor,
+                          ),
+                        ),
+                        child: Text(
+                          isSingleAyah ? 'آية فقط' : 'مستمر',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: isSingleAyah
+                                ? preset.accentColor
+                                : preset.textColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+
                 // زر تكرار الآية للحفظ (لقراء آية بآية)
                 if (reciter.mode == ReciterAudioMode.ayahByAyah) ...[
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 5),
                   InkWell(
                     onTap: onCycleRepeat,
                     borderRadius: BorderRadius.circular(10),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
+                        horizontal: 7,
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
@@ -232,12 +340,12 @@ class MushafBottomDock extends StatelessWidget {
                         children: [
                           Icon(
                             Icons.repeat_rounded,
-                            size: 15,
+                            size: 14,
                             color: audioState.repeatPerAyah != 1
                                 ? AppColors.gold
                                 : preset.mutedTextColor,
                           ),
-                          const SizedBox(width: 3),
+                          const SizedBox(width: 2),
                           Text(
                             repeatLabel,
                             style: TextStyle(

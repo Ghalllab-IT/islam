@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:islam/core/config/app_branding.dart';
 import 'package:islam/core/services/app_update_service.dart';
+import 'package:islam/core/services/auth_service.dart';
+import 'package:islam/core/services/dynamic_content_service.dart';
 import 'package:islam/core/services/remote_config_service.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_colors.dart';
@@ -15,6 +17,8 @@ import 'package:islam/features/prayer_times/domain/prayer_models.dart';
 import 'package:islam/features/prayer_times/presentation/prayer_times_provider.dart';
 import 'package:islam/features/prayer_times/presentation/widgets/calculation_method_picker_sheet.dart';
 import 'package:islam/features/prayer_times/presentation/widgets/city_picker_sheet.dart';
+import 'package:islam/features/quran/domain/quran_models.dart';
+import 'package:islam/features/quran/presentation/quran_providers.dart';
 import 'package:islam/l10n/app_localizations.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
@@ -33,6 +37,132 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
   bool _refreshingGps = false;
   bool _awaitingGpsSettingsReturn = false;
+
+  Future<void> _openExternalUrl(BuildContext context, String url) async {
+    bool opened = false;
+    try {
+      opened = (await _launcherChannel.invokeMethod<bool>(
+            'openExternalUrl',
+            {'url': url},
+          )) ??
+          false;
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) {
+      await Clipboard.setData(ClipboardData(text: url));
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تم نسخ الرابط: $url')),
+      );
+    }
+  }
+
+  Future<void> _backupToCloud(BuildContext context) async {
+    final storage = ref.read(quranStorageRepositoryProvider);
+    final prefs = ref.read(sharedPreferencesProvider);
+    final payload = <String, dynamic>{
+      'bookmarks': storage
+          .loadBookmarks()
+          .map((b) => b.toJson())
+          .toList(growable: false),
+      'lastRead': storage.loadLastRead()?.toJson(),
+      'khatmahPlanJson': prefs.getString('khatmah_plan_json'),
+      'savedAt': DateTime.now().toIso8601String(),
+    };
+    final ok = await ref.read(authProvider.notifier).uploadCloudBackup(payload);
+    if (!context.mounted) return;
+    final auth = ref.read(authProvider);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? (auth.statusMessage ?? 'تم حفظ النسخة السحابية بنجاح.')
+              : (auth.errorMessage ?? 'تعذّر حفظ النسخة السحابية.'),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _restoreFromCloud(BuildContext context) async {
+    final data = await ref.read(authProvider.notifier).downloadCloudBackup();
+    if (!context.mounted) return;
+    if (data == null) {
+      final auth = ref.read(authProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            auth.errorMessage ??
+                auth.statusMessage ??
+                'لا توجد نسخة احتياطية محفوظة بعد.',
+          ),
+        ),
+      );
+      return;
+    }
+    final storage = ref.read(quranStorageRepositoryProvider);
+    final prefs = ref.read(sharedPreferencesProvider);
+    final rawBookmarks = data['bookmarks'];
+    if (rawBookmarks is List) {
+      final restored = rawBookmarks
+          .whereType<Map<String, dynamic>>()
+          .map(QuranBookmark.fromJson)
+          .toList(growable: false);
+      await storage.saveBookmarks(restored);
+      ref.invalidate(bookmarksProvider);
+    }
+    final rawLastRead = data['lastRead'];
+    if (rawLastRead is Map<String, dynamic>) {
+      await storage.saveLastRead(LastReadPosition.fromJson(rawLastRead));
+      ref.invalidate(lastReadProvider);
+    }
+    final rawKhatmah = data['khatmahPlanJson'];
+    if (rawKhatmah is String && rawKhatmah.isNotEmpty) {
+      await prefs.setString('khatmah_plan_json', rawKhatmah);
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('تمت استعادة العلامات المرجعية وموضع القراءة والختمة بنجاح.'),
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('حذف الحساب والبيانات السحابية'),
+        content: const Text(
+          'سيتم مسح نسختك الاحتياطية السحابية وفصل حساب جوجل نهائياً وفوراً (تبقى بياناتك المحلية على جهازك دون تغيير). هل تريد المتابعة؟',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('حذف نهائي'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final ok = await ref.read(authProvider.notifier).deleteAccountAndCloudData();
+    if (!context.mounted) return;
+    final auth = ref.read(authProvider);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? (auth.statusMessage ?? 'تم حذف البيانات السحابية نهائياً.')
+              : (auth.errorMessage ?? 'تعذّر حذف البيانات السحابية.'),
+        ),
+      ),
+    );
+  }
 
   Future<void> _openWhatsappSupport(BuildContext context) async {
     bool opened = false;
@@ -801,6 +931,158 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
           const SizedBox(height: 18),
 
+          // 4.5 حساب جوجل والمزامنة السحابية (اختياري بالكامل) + بوابة المسؤول المخفية
+          const _SectionTitle(title: 'حساب جوجل والمزامنة (اختياري)'),
+          Consumer(
+            builder: (context, ref, _) {
+              final auth = ref.watch(authProvider);
+              final user = auth.user;
+              return Card(
+                child: Column(
+                  children: [
+                    if (user == null) ...[
+                      ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: primary.withValues(alpha: 0.14),
+                          child: Icon(Icons.account_circle_outlined, color: primary),
+                        ),
+                        title: const Text(
+                          'ربط حساب جوجل (اختياري)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: const Text(
+                          'احفظ علاماتك المرجعية وموضع القراءة والختمة واستعدها في أي وقت',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.8),
+                        ),
+                        trailing: auth.isLoading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.login_rounded),
+                        onTap: auth.isLoading
+                            ? null
+                            : () => ref.read(authProvider.notifier).startGoogleSignIn(),
+                      ),
+                    ] else ...[
+                      ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: primary.withValues(alpha: 0.16),
+                          child: Icon(
+                            auth.isAdmin
+                                ? Icons.admin_panel_settings_rounded
+                                : Icons.verified_user_rounded,
+                            color: auth.isAdmin ? AppColors.gold : primary,
+                          ),
+                        ),
+                        title: Text(
+                          user.name.isNotEmpty ? user.name : user.email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        subtitle: Text(
+                          auth.isAdmin
+                              ? '${user.email} • حساب المسؤول'
+                              : user.email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                        trailing: TextButton(
+                          onPressed: () =>
+                              ref.read(authProvider.notifier).signOut(),
+                          child: const Text('خروج'),
+                        ),
+                      ),
+                      if (auth.isAdmin) ...[
+                        const Divider(),
+                        ListTile(
+                          leading: const Icon(
+                            Icons.dashboard_customize_rounded,
+                            color: AppColors.gold,
+                          ),
+                          title: const Text(
+                            'لوحة المسؤول (الأذكار والإشعارات والإحصائيات)',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.8,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          subtitle: const Text(
+                            'إضافة أذكار متجددة • إرسال إشعارات FCM • إشعار تحديث',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () => context.push('/admin'),
+                        ),
+                      ],
+                      const Divider(),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            FilledButton.tonalIcon(
+                              onPressed: auth.isSyncingBackup
+                                  ? null
+                                  : () => _backupToCloud(context),
+                              icon: const Icon(Icons.cloud_upload_outlined, size: 17),
+                              label: const Text('حفظ نسخة سحابية'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: auth.isSyncingBackup
+                                  ? null
+                                  : () => _restoreFromCloud(context),
+                              icon: const Icon(Icons.cloud_download_outlined, size: 17),
+                              label: const Text('استعادة النسخة'),
+                            ),
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                foregroundColor: Colors.redAccent,
+                              ),
+                              onPressed: auth.isLoading
+                                  ? null
+                                  : () => _confirmDeleteAccount(context),
+                              icon: const Icon(Icons.delete_forever_outlined, size: 17),
+                              label: const Text('حذف الحساب والبيانات السحابية'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (auth.errorMessage != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                        child: Text(
+                          auth.errorMessage!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.redAccent,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+
+          const SizedBox(height: 18),
+
           // 5. عن التطبيق والمطوّر
           _SectionTitle(title: l10n.sectionAbout),
           Card(
@@ -823,6 +1105,72 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 11.5),
                   ),
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(Icons.privacy_tip_outlined, color: primary),
+                  title: const Text(
+                    'سياسة الخصوصية وحذف البيانات',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13.8, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'عرض سياسة الخصوصية الكاملة المتوافقة مع Google Play',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5),
+                  ),
+                  trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                  onTap: () =>
+                      _openExternalUrl(context, AppBranding.privacyPolicyUrl),
+                ),
+                const Divider(),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final dyn = ref.watch(dynamicContentProvider);
+                    return ListTile(
+                      leading: Icon(Icons.auto_awesome_outlined, color: primary),
+                      title: const Text(
+                        'مزامنة الأذكار المتجددة (بالكيلوبايت)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13.8, fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        dyn.isSyncing
+                            ? 'جارٍ فحص الأذكار الجديدة...'
+                            : 'الأذكار المتجددة المحفوظة محلياً: ${dyn.adhkar.length}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+                      trailing: dyn.isSyncing
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.refresh_rounded, size: 19),
+                      onTap: dyn.isSyncing
+                          ? null
+                          : () async {
+                              await ref
+                                  .read(dynamicContentProvider.notifier)
+                                  .syncNow();
+                              if (!context.mounted) return;
+                              final count =
+                                  ref.read(dynamicContentProvider).adhkar.length;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'تمت المزامنة بنجاح (الأذكار المتجددة: $count).',
+                                  ),
+                                ),
+                              );
+                            },
+                    );
+                  },
                 ),
                 const Divider(),
                 Consumer(

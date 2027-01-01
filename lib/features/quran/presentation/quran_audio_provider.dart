@@ -12,6 +12,12 @@ final quranAudioStorageProvider = Provider<QuranAudioStorageService>(
   (ref) => QuranAudioStorageService(),
 );
 
+/// نطاق التلاوة الصوتية: آية واحدة فقط أم تلاوة مستمرة للآيات التالية
+enum QuranPlaybackScope {
+  continuous,
+  singleAyah,
+}
+
 class QuranAudioState {
   const QuranAudioState({
     required this.selectedReciter,
@@ -19,10 +25,14 @@ class QuranAudioState {
     this.isLoading = false,
     this.currentSurah,
     this.currentAyah,
+    this.playbackScope = QuranPlaybackScope.continuous,
     this.repeatPerAyah = 1,
     this.playbackSpeed = 1.0,
     this.isOfflineSource = false,
     this.errorMessage,
+    this.needsAyahByAyahReciter = false,
+    this.pendingSingleSurah,
+    this.pendingSingleAyah,
     this.downloadingReciterId,
     this.downloadProgress = 0.0,
     this.downloadLabel,
@@ -34,12 +44,18 @@ class QuranAudioState {
   final bool isLoading;
   final int? currentSurah;
   final int? currentAyah;
+  final QuranPlaybackScope playbackScope;
 
   /// عدد مرات تكرار الآية (1 = عادي، 3، 5، 0 = تكرار مستمر للآية)
   final int repeatPerAyah;
   final double playbackSpeed;
   final bool isOfflineSource;
   final String? errorMessage;
+
+  /// يظهر عند طلب «تلاوة الآية فقط» بينما القارئ الحالي بنظام السورة الكاملة
+  final bool needsAyahByAyahReciter;
+  final int? pendingSingleSurah;
+  final int? pendingSingleAyah;
 
   final String? downloadingReciterId;
   final double downloadProgress;
@@ -64,11 +80,15 @@ class QuranAudioState {
     int? currentSurah,
     int? currentAyah,
     bool clearCurrent = false,
+    QuranPlaybackScope? playbackScope,
     int? repeatPerAyah,
     double? playbackSpeed,
     bool? isOfflineSource,
     String? errorMessage,
     bool clearError = false,
+    bool? needsAyahByAyahReciter,
+    int? pendingSingleSurah,
+    int? pendingSingleAyah,
     String? downloadingReciterId,
     bool clearDownload = false,
     double? downloadProgress,
@@ -81,10 +101,20 @@ class QuranAudioState {
       isLoading: isLoading ?? this.isLoading,
       currentSurah: clearCurrent ? null : (currentSurah ?? this.currentSurah),
       currentAyah: clearCurrent ? null : (currentAyah ?? this.currentAyah),
+      playbackScope: playbackScope ?? this.playbackScope,
       repeatPerAyah: repeatPerAyah ?? this.repeatPerAyah,
       playbackSpeed: playbackSpeed ?? this.playbackSpeed,
       isOfflineSource: isOfflineSource ?? this.isOfflineSource,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      needsAyahByAyahReciter: clearError
+          ? false
+          : (needsAyahByAyahReciter ?? this.needsAyahByAyahReciter),
+      pendingSingleSurah: clearError
+          ? null
+          : (pendingSingleSurah ?? this.pendingSingleSurah),
+      pendingSingleAyah: clearError
+          ? null
+          : (pendingSingleAyah ?? this.pendingSingleAyah),
       downloadingReciterId: clearDownload
           ? null
           : (downloadingReciterId ?? this.downloadingReciterId),
@@ -183,12 +213,72 @@ class QuranAudioNotifier extends Notifier<QuranAudioState> {
     );
   }
 
+  /// تشغيل آية واحدة محددة فقط (مع احترام عدّاد التكرار ثم التوقف دون الانتقال للتالية)
+  Future<void> playSingleAyah({
+    required QuranDataset dataset,
+    required int surahNumber,
+    required int ayahNumber,
+  }) async {
+    _dataset = dataset;
+    final reciter = state.selectedReciter;
+    if (reciter.mode == ReciterAudioMode.fullSurah) {
+      state = state.copyWith(
+        isPlaying: false,
+        isLoading: false,
+        playbackScope: QuranPlaybackScope.singleAyah,
+        errorMessage:
+            'القارئ ${reciter.nameAr} يعمل بنظام السورة الكاملة. بدّل لقارئ آية بآية لتلاوة آية محددة فقط.',
+        needsAyahByAyahReciter: true,
+        pendingSingleSurah: surahNumber,
+        pendingSingleAyah: ayahNumber,
+      );
+      return;
+    }
+    await playFrom(
+      dataset: dataset,
+      surahNumber: surahNumber,
+      ayahNumber: ayahNumber,
+      scope: QuranPlaybackScope.singleAyah,
+    );
+  }
+
+  /// تبديل سريع لقارئ آية بآية (العفاسي افتراضياً) وتشغيل الآية المعلّقة
+  Future<void> switchToAyahByAyahAndPlayPending({
+    QuranReciter? targetReciter,
+  }) async {
+    final dataset = _dataset;
+    final surah = state.pendingSingleSurah ?? state.currentSurah;
+    final ayah = state.pendingSingleAyah ?? state.currentAyah ?? 1;
+    final nextReciter = targetReciter ?? QuranReciter.catalog.first;
+    await selectReciter(nextReciter, dataset: dataset);
+    if (dataset != null && surah != null) {
+      await playSingleAyah(
+        dataset: dataset,
+        surahNumber: surah,
+        ayahNumber: ayah,
+      );
+    }
+  }
+
+  void setPlaybackScope(QuranPlaybackScope scope) {
+    state = state.copyWith(playbackScope: scope, clearError: true);
+  }
+
+  void togglePlaybackScope() {
+    final next = state.playbackScope == QuranPlaybackScope.singleAyah
+        ? QuranPlaybackScope.continuous
+        : QuranPlaybackScope.singleAyah;
+    state = state.copyWith(playbackScope: next, clearError: true);
+  }
+
   Future<void> playFrom({
     required QuranDataset dataset,
     required int surahNumber,
     int ayahNumber = 1,
+    QuranPlaybackScope? scope,
   }) async {
     _dataset = dataset;
+    final effectiveScope = scope ?? state.playbackScope;
     final reciter = state.selectedReciter;
     if (!reciter.supportsSurah(surahNumber)) {
       state = state.copyWith(
@@ -200,12 +290,28 @@ class QuranAudioNotifier extends Notifier<QuranAudioState> {
       return;
     }
 
+    if (effectiveScope == QuranPlaybackScope.singleAyah &&
+        reciter.mode == ReciterAudioMode.fullSurah) {
+      state = state.copyWith(
+        isPlaying: false,
+        isLoading: false,
+        playbackScope: QuranPlaybackScope.singleAyah,
+        errorMessage:
+            'القارئ ${reciter.nameAr} يعمل بنظام السورة الكاملة. بدّل لقارئ آية بآية لتلاوة آية محددة فقط.',
+        needsAyahByAyahReciter: true,
+        pendingSingleSurah: surahNumber,
+        pendingSingleAyah: ayahNumber,
+      );
+      return;
+    }
+
     _repeatCounter = 0;
     state = state.copyWith(
       isLoading: true,
       currentSurah: surahNumber,
       currentAyah:
           reciter.mode == ReciterAudioMode.ayahByAyah ? ayahNumber : null,
+      playbackScope: effectiveScope,
       clearError: true,
     );
 
@@ -252,6 +358,7 @@ class QuranAudioNotifier extends Notifier<QuranAudioState> {
       dataset: dataset,
       surahNumber: state.currentSurah ?? fallbackSurah,
       ayahNumber: state.currentAyah ?? fallbackAyah,
+      scope: state.playbackScope,
     );
   }
 
@@ -308,12 +415,13 @@ class QuranAudioNotifier extends Notifier<QuranAudioState> {
     }
 
     final ayahNum = state.currentAyah ?? 1;
-    // التحقق من تكرار الآية للحفظ
+    // التحقق من تكرار الآية للحفظ (يعمل في كلا الوضعين)
     if (state.repeatPerAyah == 0) {
       await playFrom(
         dataset: dataset,
         surahNumber: surahNum,
         ayahNumber: ayahNum,
+        scope: state.playbackScope,
       );
       return;
     }
@@ -324,18 +432,26 @@ class QuranAudioNotifier extends Notifier<QuranAudioState> {
     }
     _repeatCounter = 0;
 
+    // في وضع «تلاوة الآية فقط»: نتوقف بلطف بعد إتمام الآية (أو عدد تكراراتها) دون الانتقال للتالية
+    if (state.playbackScope == QuranPlaybackScope.singleAyah) {
+      await stop();
+      return;
+    }
+
     final surah = dataset.surahByNumber(surahNum);
     if (ayahNum < surah.ayahCount) {
       await playFrom(
         dataset: dataset,
         surahNumber: surahNum,
         ayahNumber: ayahNum + 1,
+        scope: QuranPlaybackScope.continuous,
       );
     } else if (surahNum < 114) {
       await playFrom(
         dataset: dataset,
         surahNumber: surahNum + 1,
         ayahNumber: 1,
+        scope: QuranPlaybackScope.continuous,
       );
     } else {
       await stop();

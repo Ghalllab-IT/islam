@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:islam/core/theme/app_colors.dart';
 import 'package:islam/core/utils/arabic_formatters.dart';
+import 'package:islam/features/quran/domain/gharib_entry.dart';
 import 'package:islam/features/quran/domain/quran_models.dart';
 import 'package:islam/features/quran/domain/tajweed_parser.dart';
 import 'package:islam/features/tajweed/domain/tajweed_book_models.dart';
@@ -26,6 +27,8 @@ class TajweedLinedPageView extends StatefulWidget {
     required this.bookmarks,
     required this.highlightedKey,
     required this.onAyahLongPress,
+    this.gharibDataset,
+    this.onGharibTap,
   });
 
   final QuranDataset dataset;
@@ -37,6 +40,9 @@ class TajweedLinedPageView extends StatefulWidget {
   final List<QuranBookmark> bookmarks;
   final String? highlightedKey;
   final ValueChanged<QuranAyah> onAyahLongPress;
+  final GharibDataset? gharibDataset;
+  final void Function(QuranAyah ayah, GharibEntry entry, Offset? globalPos)?
+      onGharibTap;
 
   @override
   State<TajweedLinedPageView> createState() => _TajweedLinedPageViewState();
@@ -51,6 +57,7 @@ class _TajweedLinedPageViewState extends State<TajweedLinedPageView> {
   double? _cachedLineWidth;
   double? _cachedFontSize;
   bool? _cachedHasTajweed;
+  bool? _cachedHasGharib;
   List<_LinedBlock>? _cachedBlocks;
 
   @override
@@ -93,11 +100,13 @@ class _TajweedLinedPageViewState extends State<TajweedLinedPageView> {
     required double bigFontSize,
   }) {
     final hasTajweed = widget.tajweedMatrix != null;
+    final hasGharib = widget.gharibDataset != null;
     if (_cachedBlocks != null &&
         _cachedPageNumber == widget.pageNumber &&
         _cachedLineWidth == lineWidth &&
         _cachedFontSize == bigFontSize &&
-        _cachedHasTajweed == hasTajweed) {
+        _cachedHasTajweed == hasTajweed &&
+        _cachedHasGharib == hasGharib) {
       return _cachedBlocks!;
     }
 
@@ -138,12 +147,21 @@ class _TajweedLinedPageViewState extends State<TajweedLinedPageView> {
               .map((w) => [TajweedSegment(text: w)])
               .toList(growable: false);
 
-      for (final wSegs in words) {
+      final gharibEntries = widget.gharibDataset?.forKey(ayah.key) ?? const [];
+      final matchedByIdx = gharibEntries.isEmpty
+          ? const <int, GharibEntry>{}
+          : GharibMatcher.matchWordList(
+              words.map((segs) => segs.map((s) => s.text).join()).toList(),
+              gharibEntries,
+            );
+
+      for (int wIdx = 0; wIdx < words.length; wIdx++) {
         wordTokens.add(
           _TajweedToken(
             ayah: ayah,
-            segments: wSegs,
+            segments: words[wIdx],
             isEndMarker: false,
+            gharibEntry: matchedByIdx[wIdx],
           ),
         );
       }
@@ -168,6 +186,7 @@ class _TajweedLinedPageViewState extends State<TajweedLinedPageView> {
     _cachedLineWidth = lineWidth;
     _cachedFontSize = bigFontSize;
     _cachedHasTajweed = hasTajweed;
+    _cachedHasGharib = hasGharib;
     _cachedBlocks = blocks;
     return blocks;
   }
@@ -344,6 +363,7 @@ class _TajweedLinedPageViewState extends State<TajweedLinedPageView> {
                                   bookmarkedKeys: bookmarkedKeys,
                                   highlightedKey: widget.highlightedKey,
                                   onAyahLongPress: widget.onAyahLongPress,
+                                  onGharibTap: widget.onGharibTap,
                                 ),
                               ),
                             );
@@ -534,6 +554,7 @@ class _LinedTajweedTextRow extends StatefulWidget {
     required this.bookmarkedKeys,
     required this.highlightedKey,
     required this.onAyahLongPress,
+    this.onGharibTap,
   });
 
   final List<_TajweedToken> tokens;
@@ -543,6 +564,8 @@ class _LinedTajweedTextRow extends StatefulWidget {
   final Set<String> bookmarkedKeys;
   final String? highlightedKey;
   final ValueChanged<QuranAyah> onAyahLongPress;
+  final void Function(QuranAyah ayah, GharibEntry entry, Offset? globalPos)?
+      onGharibTap;
 
   @override
   State<_LinedTajweedTextRow> createState() => _LinedTajweedTextRowState();
@@ -550,6 +573,7 @@ class _LinedTajweedTextRow extends StatefulWidget {
 
 class _LinedTajweedTextRowState extends State<_LinedTajweedTextRow> {
   final Map<String, LongPressGestureRecognizer> _recognizers = {};
+  final Map<int, TapGestureRecognizer> _gharibRecognizers = {};
 
   @override
   void initState() {
@@ -561,7 +585,8 @@ class _LinedTajweedTextRowState extends State<_LinedTajweedTextRow> {
   void didUpdateWidget(covariant _LinedTajweedTextRow oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.tokens != widget.tokens ||
-        oldWidget.onAyahLongPress != widget.onAyahLongPress) {
+        oldWidget.onAyahLongPress != widget.onAyahLongPress ||
+        oldWidget.onGharibTap != widget.onGharibTap) {
       _rebuild();
     }
   }
@@ -571,17 +596,35 @@ class _LinedTajweedTextRowState extends State<_LinedTajweedTextRow> {
       r.dispose();
     }
     _recognizers.clear();
-    for (final tk in widget.tokens) {
+    for (final r in _gharibRecognizers.values) {
+      r.dispose();
+    }
+    _gharibRecognizers.clear();
+
+    for (int i = 0; i < widget.tokens.length; i++) {
+      final tk = widget.tokens[i];
       _recognizers.putIfAbsent(tk.ayah.key, () {
         return LongPressGestureRecognizer()
           ..onLongPress = () => widget.onAyahLongPress(tk.ayah);
       });
+      final entry = tk.gharibEntry;
+      if (entry != null && widget.onGharibTap != null) {
+        Offset? lastTapPos;
+        _gharibRecognizers[i] = TapGestureRecognizer()
+          ..onTapDown = (d) {
+            lastTapPos = d.globalPosition;
+          }
+          ..onTap = () => widget.onGharibTap?.call(tk.ayah, entry, lastTapPos);
+      }
     }
   }
 
   @override
   void dispose() {
     for (final r in _recognizers.values) {
+      r.dispose();
+    }
+    for (final r in _gharibRecognizers.values) {
       r.dispose();
     }
     super.dispose();
@@ -596,6 +639,8 @@ class _LinedTajweedTextRowState extends State<_LinedTajweedTextRow> {
       final isHighlighted = widget.highlightedKey == key;
       final isBookmarked = widget.bookmarkedKeys.contains(key);
       final recognizer = _recognizers[key];
+      final gharibRecognizer = _gharibRecognizers[i];
+      final isGharib = tk.gharibEntry != null && gharibRecognizer != null;
       final Color? bg = isHighlighted
           ? widget.preset.accentColor.withValues(alpha: 0.28)
           : (isBookmarked ? AppColors.gold.withValues(alpha: 0.16) : null);
@@ -631,12 +676,18 @@ class _LinedTajweedTextRowState extends State<_LinedTajweedTextRow> {
           spans.add(
             TextSpan(
               text: seg.text,
-              recognizer: recognizer,
+              recognizer: isGharib ? gharibRecognizer : recognizer,
               style: TextStyle(
                 color: seg.category == null
                     ? widget.preset.textColor
                     : seg.category!.colorFor(isDark: widget.isDark),
                 backgroundColor: bg,
+                decoration: isGharib ? TextDecoration.underline : null,
+                decorationStyle: isGharib ? TextDecorationStyle.dotted : null,
+                decorationColor: isGharib
+                    ? AppColors.gold.withValues(alpha: 0.85)
+                    : null,
+                decorationThickness: isGharib ? 1.5 : null,
               ),
             ),
           );
@@ -672,11 +723,13 @@ class _TajweedToken {
     required this.ayah,
     required this.segments,
     required this.isEndMarker,
+    this.gharibEntry,
   });
 
   final QuranAyah ayah;
   final List<TajweedSegment> segments;
   final bool isEndMarker;
+  final GharibEntry? gharibEntry;
 
   String get plainText => segments.map((s) => s.text).join();
 }

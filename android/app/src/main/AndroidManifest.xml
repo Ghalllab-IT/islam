@@ -36,7 +36,21 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- عودة تسجيل الدخول الاختياري بحساب جوجل عبر المتصفح الآمن -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="islamapp"
+                    android:host="auth-callback" />
+            </intent-filter>
         </activity>
+
+        <!-- قناة الإشعارات الافتراضية لرسائل Firebase Cloud Messaging -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="islam_admin_channel" />
 
         <!-- مستقبلات جدولة إشعارات الأذان واستعادتها بعد إعادة تشغيل الهاتف -->
         <receiver

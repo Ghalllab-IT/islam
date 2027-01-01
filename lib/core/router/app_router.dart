@@ -7,6 +7,7 @@ import 'package:islam/features/adhkar/presentation/adhkar_reader_screen.dart';
 import 'package:islam/features/adhkar/presentation/duas_screen.dart';
 import 'package:islam/features/adhkar/presentation/hisn_muslim_screen.dart';
 import 'package:islam/features/adhkar/presentation/kunooz_screen.dart';
+import 'package:islam/features/admin/presentation/admin_panel_screen.dart';
 import 'package:islam/features/calendar/presentation/calendar_screen.dart';
 import 'package:islam/features/home/presentation/home_screen.dart';
 import 'package:islam/features/khatmah/presentation/khatmah_screen.dart';
@@ -36,6 +37,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/admin',
+        builder: (context, state) => const AdminPanelScreen(),
       ),
       GoRoute(
         path: '/quran/read',

@@ -26,10 +26,47 @@ class MainActivity : FlutterActivity() {
         private const val WIDGET_CHANNEL = "com.ghallab.muslimcompanion/widgets"
         private const val LAUNCHER_CHANNEL = "com.ghallab.muslimcompanion/launcher"
         private const val UPDATER_CHANNEL = "com.ghallab.muslimcompanion/updater"
+        private const val AUTH_CHANNEL = "com.ghallab.muslimcompanion/auth"
+    }
+
+    private var authMethodChannel: MethodChannel? = null
+    private var pendingAuthToken: String? = null
+
+    private fun extractAuthToken(intent: Intent?): String? {
+        val data = intent?.data ?: return null
+        if (data.scheme == "islamapp" && data.host == "auth-callback") {
+            return data.getQueryParameter("token")
+        }
+        return null
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val token = extractAuthToken(intent)
+        if (!token.isNullOrBlank()) {
+            pendingAuthToken = token
+            authMethodChannel?.invokeMethod("onAuthCallback", token)
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        // 0. قناة استقبال عودة تسجيل الدخول بحساب جوجل (islamapp://auth-callback)
+        extractAuthToken(intent)?.let { pendingAuthToken = it }
+        authMethodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, AUTH_CHANNEL).apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "consumePendingToken" -> {
+                        val tok = pendingAuthToken
+                        pendingAuthToken = null
+                        result.success(tok)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
 
         // 1. قناة مستشعر البوصلة الأصلي لبوصلة القبلة
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, COMPASS_CHANNEL)
@@ -52,7 +89,7 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
-        // 3. قناة فتح الروابط الخارجية (مثل رابط التواصل المباشر عبر واتساب)
+        // 3. قناة فتح الروابط الخارجية (مثل رابط التواصل المباشر عبر واتساب أو تسجيل جوجل)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LAUNCHER_CHANNEL)
             .setMethodCallHandler { call, result ->
                 if (call.method == "openExternalUrl") {
