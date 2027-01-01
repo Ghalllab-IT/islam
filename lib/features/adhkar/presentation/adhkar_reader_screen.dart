@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_colors.dart';
+import 'package:islam/core/utils/app_haptics.dart';
 import 'package:islam/core/utils/arabic_formatters.dart';
 import 'package:islam/features/adhkar/domain/adhkar_models.dart';
 import 'package:islam/features/adhkar/presentation/adhkar_providers.dart';
@@ -53,9 +54,9 @@ class _AdhkarReaderScreenState extends ConsumerState<AdhkarReaderScreen> {
     final completedItem = next >= item.repeatCount;
     if (prefs.hapticEnabled) {
       if (completedItem) {
-        HapticFeedback.mediumImpact();
+        AppHaptics.complete();
       } else {
-        HapticFeedback.lightImpact();
+        AppHaptics.tick();
       }
     }
 
@@ -775,6 +776,7 @@ class _CardCounterDock extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // شريط البيانات العلوي (عدد مرات الذكر • العدّاد الحالي • إجمالي الأذكار) فوق منطقة الضغط حتى لا تغطيه اليد
             Row(
               children: [
                 Expanded(
@@ -805,56 +807,34 @@ class _CardCounterDock extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
 
-                // زر العدّاد الدائري المركزي التفاعلي
-                GestureDetector(
-                  onTap: onTapCounter,
-                  child: SizedBox(
-                    width: 88,
-                    height: 88,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox(
-                          width: 88,
-                          height: 88,
-                          child: CircularProgressIndicator(
-                            value: progress,
-                            strokeWidth: 6,
-                            backgroundColor: primary.withValues(alpha: 0.16),
-                            valueColor: AlwaysStoppedAnimation(
-                              isDone ? AppColors.gold : primary,
-                            ),
-                            strokeCap: StrokeCap.round,
-                          ),
-                        ),
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          width: 72,
-                          height: 72,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: isDone
-                                ? primary
-                                : primary.withValues(alpha: isDark ? 0.24 : 0.12),
-                          ),
-                          alignment: Alignment.center,
-                          child: isDone
-                              ? Icon(
-                                  Icons.check_rounded,
-                                  size: 34,
-                                  color:
-                                      isDark ? AppColors.navyDeep : Colors.white,
-                                )
-                              : Text(
-                                  countStr,
-                                  style: TextStyle(
-                                    fontSize: 26,
-                                    fontWeight: FontWeight.w700,
-                                    color: primary,
-                                  ),
-                                ),
-                        ),
-                      ],
+                // بطاقة الرقم الحالي بارزة وواضحة فوق زر الضغط
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  constraints: const BoxConstraints(minWidth: 84),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDone
+                        ? AppColors.gold.withValues(alpha: isDark ? 0.24 : 0.16)
+                        : primary.withValues(alpha: isDark ? 0.22 : 0.11),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isDone
+                          ? AppColors.gold
+                          : primary.withValues(alpha: 0.45),
+                      width: 1.4,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    countStr,
+                    style: TextStyle(
+                      fontSize: 25,
+                      fontWeight: FontWeight.w800,
+                      color: isDone ? AppColors.gold : primary,
+                      height: 1.15,
                     ),
                   ),
                 ),
@@ -888,19 +868,80 @@ class _CardCounterDock extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
+
+            // منطقة الضغط السفلية المريحة للإبهام مع زري النسخ والإعادة على الجانبين
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                TextButton.icon(
-                  onPressed: onShareCopy,
-                  icon: const Icon(Icons.copy_all_rounded, size: 18),
-                  label: const Text('نسخ ومشاركة'),
+                Expanded(
+                  child: TextButton.icon(
+                    onPressed: onShareCopy,
+                    icon: const Icon(Icons.copy_all_rounded, size: 18),
+                    label: const Text(
+                      'نسخ ومشاركة',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ),
-                TextButton.icon(
-                  onPressed: onReset,
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: Text(l10n.tasbihReset),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: onTapCounter,
+                  child: SizedBox(
+                    width: 84,
+                    height: 84,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox(
+                          width: 84,
+                          height: 84,
+                          child: CircularProgressIndicator(
+                            value: progress,
+                            strokeWidth: 6,
+                            backgroundColor: primary.withValues(alpha: 0.16),
+                            valueColor: AlwaysStoppedAnimation(
+                              isDone ? AppColors.gold : primary,
+                            ),
+                            strokeCap: StrokeCap.round,
+                          ),
+                        ),
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          width: 68,
+                          height: 68,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isDone
+                                ? primary
+                                : primary.withValues(alpha: isDark ? 0.26 : 0.14),
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            isDone
+                                ? Icons.check_rounded
+                                : Icons.touch_app_rounded,
+                            size: 32,
+                            color: isDone
+                                ? (isDark ? AppColors.navyDeep : Colors.white)
+                                : primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextButton.icon(
+                    onPressed: onReset,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: Text(
+                      l10n.tasbihReset,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ),
               ],
             ),

@@ -8,6 +8,9 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.net.Uri
 import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
@@ -27,6 +30,7 @@ class MainActivity : FlutterActivity() {
         private const val LAUNCHER_CHANNEL = "com.ghallab.muslimcompanion/launcher"
         private const val UPDATER_CHANNEL = "com.ghallab.muslimcompanion/updater"
         private const val AUTH_CHANNEL = "com.ghallab.muslimcompanion/auth"
+        private const val HAPTICS_CHANNEL = "com.ghallab.muslimcompanion/haptics"
     }
 
     private var authMethodChannel: MethodChannel? = null
@@ -50,6 +54,34 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    @Suppress("DEPRECATION")
+    private fun triggerNativeVibration(durationMs: Long, amplitude: Int): Boolean {
+        return try {
+            val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                vm?.defaultVibrator
+            } else {
+                getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            }
+            if (vibrator == null || !vibrator.hasVibrator()) return false
+            val safeDuration = durationMs.coerceIn(10L, 200L)
+            val safeAmplitude = amplitude.coerceIn(1, 255)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val effect = if (vibrator.hasAmplitudeControl()) {
+                    VibrationEffect.createOneShot(safeDuration, safeAmplitude)
+                } else {
+                    VibrationEffect.createOneShot(safeDuration, VibrationEffect.DEFAULT_AMPLITUDE)
+                }
+                vibrator.vibrate(effect)
+            } else {
+                vibrator.vibrate(safeDuration)
+            }
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
@@ -67,6 +99,18 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+
+        // 0.5 قناة الاهتزاز الفعلي للأذكار والسبحة عبر Vibrator الأصلي
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, HAPTICS_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "vibrate") {
+                    val durationMs = (call.argument<Number>("durationMs")?.toLong()) ?: 24L
+                    val amplitude = (call.argument<Number>("amplitude")?.toInt()) ?: 150
+                    result.success(triggerNativeVibration(durationMs, amplitude))
+                } else {
+                    result.notImplemented()
+                }
+            }
 
         // 1. قناة مستشعر البوصلة الأصلي لبوصلة القبلة
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, COMPASS_CHANNEL)

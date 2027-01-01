@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:islam/core/storage/settings_provider.dart';
 import 'package:islam/core/theme/app_colors.dart';
+import 'package:islam/core/utils/app_haptics.dart';
 import 'package:islam/core/utils/arabic_formatters.dart';
 import 'package:islam/features/tasbih/domain/tasbih_models.dart';
 import 'package:islam/features/tasbih/presentation/tasbih_provider.dart';
@@ -24,9 +24,9 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> {
     final next = await ref.read(tasbihProvider.notifier).increment();
     if (next.hapticEnabled) {
       if (next.justHitTarget) {
-        HapticFeedback.heavyImpact();
+        AppHaptics.complete();
       } else {
-        HapticFeedback.lightImpact();
+        AppHaptics.tick();
       }
     }
     if (next.justHitTarget && mounted) {
