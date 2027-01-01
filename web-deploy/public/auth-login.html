@@ -144,8 +144,14 @@
     <h1>تسجيل الدخول بحساب جوجل</h1>
     <p>ربط حساب جوجل اختياري تماماً؛ يتيح حفظ علاماتك المرجعية وموضع القراءة وخطة الختمة واستعادتها بسهولة، ويمكنك حذف بياناتك في أي وقت.</p>
 
+    <button id="continueSavedBtn" type="button" class="btn hidden"></button>
+
     <button id="googleBtn" type="button" class="btn">
       <span>المتابعة بحساب Google</span>
+    </button>
+
+    <button id="redirectBtn" type="button" class="btn btn-secondary">
+      <span>التسجيل داخل نفس الصفحة (بديل للهاتف)</span>
     </button>
 
     <a id="returnBtn" href="#" class="btn btn-secondary hidden">العودة إلى تطبيق إسلام</a>
@@ -163,48 +169,120 @@
     import {
       getAuth,
       GoogleAuthProvider,
+      browserLocalPersistence,
+      setPersistence,
+      onAuthStateChanged,
       signInWithPopup,
       signInWithRedirect,
       getRedirectResult,
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
     const firebaseConfig = __FIREBASE_WEB_CONFIG__;
+    const continueSavedBtn = document.getElementById("continueSavedBtn");
     const btn = document.getElementById("googleBtn");
+    const redirectBtn = document.getElementById("redirectBtn");
     const returnBtn = document.getElementById("returnBtn");
     const statusEl = document.getElementById("status");
+    const REDIRECT_FLAG = "islam_auth_redirect_pending_v1";
+
+    let completingSession = false;
+    let cachedFbUser = null;
 
     function setStatus(msg, cls = "") {
       statusEl.textContent = msg;
       statusEl.className = `status ${cls}`.trim();
     }
 
+    function setBusy(busy) {
+      btn.disabled = busy;
+      redirectBtn.disabled = busy;
+      continueSavedBtn.disabled = busy;
+    }
+
     if (!firebaseConfig || !firebaseConfig.apiKey) {
       setStatus("إعدادات Firebase غير متوفرة حالياً.", "error");
-      btn.disabled = true;
+      setBusy(true);
     } else {
       const app = initializeApp(firebaseConfig);
       const auth = getAuth(app);
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
 
+      setPersistence(auth, browserLocalPersistence).catch(() => {});
+
       async function completeServerSession(fbUser) {
+        if (completingSession || !fbUser) return;
+        completingSession = true;
+        setBusy(true);
         setStatus("جاري التحقق من الحساب بأمان...");
-        btn.disabled = true;
-        const idToken = await fbUser.getIdToken(true);
-        const res = await fetch("/api/auth/session", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ idToken }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.token) {
-          throw new Error(data.error || "تعذّر إتمام تسجيل الدخول");
+        try {
+          const idToken = await fbUser.getIdToken(true);
+          const res = await fetch("/api/auth/session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ idToken }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.token) {
+            throw new Error(data.error || "تعذّر إتمام تسجيل الدخول");
+          }
+          try {
+            sessionStorage.removeItem(REDIRECT_FLAG);
+          } catch {}
+          const deepLink = `islamapp://auth-callback?token=${encodeURIComponent(data.token)}`;
+          returnBtn.href = deepLink;
+          returnBtn.classList.remove("hidden");
+          setStatus("تم تسجيل الدخول بنجاح! جاري العودة إلى التطبيق...", "ok");
+          window.location.href = deepLink;
+          setBusy(false);
+        } catch (err) {
+          completingSession = false;
+          setBusy(false);
+          setStatus(err?.message || "تعذّر التحقق من الحساب. حاول مجدداً.", "error");
         }
-        const deepLink = `islamapp://auth-callback?token=${encodeURIComponent(data.token)}`;
-        returnBtn.href = deepLink;
-        returnBtn.classList.remove("hidden");
-        setStatus("تم تسجيل الدخول بنجاح! جاري العودة إلى التطبيق...", "ok");
-        window.location.href = deepLink;
+      }
+
+      // إذا كان المستخدم قد سجّل دخوله سابقاً في المتصفح نتيح له المتابعة بضغطة واحدة بدون نافذة منبثقة
+      onAuthStateChanged(auth, (fbUser) => {
+        cachedFbUser = fbUser || null;
+        if (fbUser && fbUser.email) {
+          continueSavedBtn.textContent = `المتابعة بحسابك (${fbUser.email})`;
+          continueSavedBtn.classList.remove("hidden");
+          btn.classList.add("btn-secondary");
+          btn.querySelector("span").textContent = "اختيار حساب Google آخر";
+
+          let pendingRedirect = false;
+          try {
+            pendingRedirect = sessionStorage.getItem(REDIRECT_FLAG) === "1";
+          } catch {}
+          if (pendingRedirect && !completingSession) {
+            completeServerSession(fbUser);
+          }
+        } else {
+          continueSavedBtn.classList.add("hidden");
+          btn.classList.remove("btn-secondary");
+          btn.querySelector("span").textContent = "المتابعة بحساب Google";
+        }
+      });
+
+      continueSavedBtn.addEventListener("click", () => {
+        if (cachedFbUser) {
+          completeServerSession(cachedFbUser);
+        }
+      });
+
+      async function startSamePageRedirect() {
+        setBusy(true);
+        setStatus("جاري التحويل لصفحة تسجيل جوجل داخل نفس الصفحة...");
+        try {
+          sessionStorage.setItem(REDIRECT_FLAG, "1");
+        } catch {}
+        try {
+          await signInWithRedirect(auth, provider);
+        } catch (err) {
+          setBusy(false);
+          setStatus(err?.message || "تعذّر التحويل لصفحة جوجل. حاول مجدداً.", "error");
+        }
       }
 
       // معالجة نتيجة العودة من Redirect في متصفحات الهواتف
@@ -215,12 +293,17 @@
           }
         })
         .catch((err) => {
-          btn.disabled = false;
+          try {
+            sessionStorage.removeItem(REDIRECT_FLAG);
+          } catch {}
+          setBusy(false);
           setStatus(err?.message || "تعذّر إكمال تسجيل الدخول. حاول مرة أخرى.", "error");
         });
 
+      redirectBtn.addEventListener("click", startSamePageRedirect);
+
       btn.addEventListener("click", async () => {
-        btn.disabled = true;
+        setBusy(true);
         setStatus("جاري فتح اختيار حساب جوجل...");
         try {
           const result = await signInWithPopup(auth, provider);
@@ -231,13 +314,27 @@
             code === "auth/popup-blocked" ||
             code === "auth/operation-not-supported-in-this-environment"
           ) {
-            setStatus("جاري التحويل لصفحة تسجيل جوجل...");
-            await signInWithRedirect(auth, provider);
+            await startSamePageRedirect();
             return;
           }
-          btn.disabled = false;
-          if (code === "auth/popup-closed-by-user") {
-            setStatus("تم إلغاء تسجيل الدخول.", "");
+          // بعض متصفحات الهاتف تغلق النافذة بعد إتمام المصادقة مباشرةً؛ نتحقق إن كان الحساب قد سُجّل فعلاً
+          if (auth.currentUser && code === "auth/popup-closed-by-user") {
+            setBusy(false);
+            setStatus(
+              "أغلق المتصفح نافذة جوجل. اضغط على «المتابعة بحسابك» بالأعلى أو استخدم «التسجيل داخل نفس الصفحة».",
+              ""
+            );
+            return;
+          }
+          setBusy(false);
+          if (
+            code === "auth/popup-closed-by-user" ||
+            code === "auth/cancelled-popup-request"
+          ) {
+            setStatus(
+              "تم إغلاق نافذة جوجل قبل إكمال الدخول. جرّب زر «التسجيل داخل نفس الصفحة» بالأسفل.",
+              ""
+            );
           } else {
             setStatus(err?.message || "حدث خطأ أثناء تسجيل الدخول. حاول مجدداً.", "error");
           }

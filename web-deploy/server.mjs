@@ -707,6 +707,8 @@ const server = http.createServer(async (req, res) => {
     const body = Buffer.from(renderWithFirebaseConfig(AUTH_LOGIN_HTML), "utf8");
     res.writeHead(200, {
       ...SECURITY_HEADERS,
+      "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+      "Cross-Origin-Resource-Policy": "same-origin",
       "Content-Type": "text/html; charset=utf-8",
       "Content-Length": body.length,
       "Cache-Control": "no-store, no-cache, must-revalidate",
@@ -724,6 +726,8 @@ const server = http.createServer(async (req, res) => {
     const body = Buffer.from(renderWithFirebaseConfig(ACCOUNT_DELETION_HTML), "utf8");
     res.writeHead(200, {
       ...SECURITY_HEADERS,
+      "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+      "Cross-Origin-Resource-Policy": "same-origin",
       "Content-Type": "text/html; charset=utf-8",
       "Content-Length": body.length,
       "Cache-Control": "no-store, no-cache, must-revalidate",
