@@ -1,18 +1,17 @@
 {
-  "version": "1.5.2",
-  "baseVersionCode": 21,
-  "arm64VersionCode": 2021,
-  "armv7VersionCode": 1021,
-  "releaseDate": "2027-01-01",
-  "arm64Url": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.5.2-21",
-  "armv7Url": "https://islam-app.cloud.run/downloads/islam-android-armv7.apk?v=1.5.2-21",
-  "universalUrl": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.5.2-21",
-  "arm64SizeMb": 30.6,
+  "version": "1.5.3",
+  "baseVersionCode": 22,
+  "arm64VersionCode": 2022,
+  "armv7VersionCode": 1022,
+  "releaseDate": "2027-01-02",
+  "arm64Url": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.5.3-22",
+  "armv7Url": "https://islam-app.cloud.run/downloads/islam-android-armv7.apk?v=1.5.3-22",
+  "universalUrl": "https://islam-app.cloud.run/downloads/islam-android-arm64.apk?v=1.5.3-22",
+  "arm64SizeMb": 30.7,
   "armv7SizeMb": 28.9,
   "changelogAr": [
-    "إصلاح جذري لتوقف التشغيل في v1.5.1 عبر استبدال WorkManager بخدمة أندرويد أصلية خفيفة (JobScheduler) بلا مكتبات خارجية",
-    "إصلاح العودة السلسة إلى التطبيق بعد تسجيل الدخول الاختياري بحساب جوجل دون أي شاشة خطأ",
-    "تفعيل وصول إشعارات التحديث والتنبيهات العامة فعلياً لشريط إشعارات أندرويد حتى أثناء إغلاق التطبيق، مع بطاقة تنبيه قابلة للإغلاق في الشاشة الرئيسية",
-    "تنقية رسائل لوحة المسؤول، مع كامل مزايا v1.5.0 (تلاوة الآية الواحدة أو المستمرة، تفسير الكلمات الغريبة بلمسة واحدة، وإصلاح الاهتزاز وتنسيق الأذكار)"
+    "إضافة 3 قراء جدد (ليصبح الإجمالي 24 قارئاً): محمد الفقيه (114 سورة كاملة)، خالد الجليل (114 سورة كاملة)، وعبدالعزيز سحيم (18 سورة كاملة برواية ورش عن نافع)",
+    "تنظيم قائمة القراء في قسمين واضحين («تلاوة سورة كاملة» و«تلاوة آية بآية») مع بحث ذكي وزر تفاعلي لاستعراض وتشغيل السور الـ 18 المتاحة للشيخ عبدالعزيز سحيم",
+    "إبراز خيار تحميل مصحف المدينة النبوية كاملاً (604 صفحات ≈ 35.6 م.ب): نافذة اختيار عند التبديل لأول مرة، شريط مدمج مع أشرطة الأدوات داخل القارئ، وبطاقة وصول سريع في شاشة القرآن والإعدادات"
   ]
 }
