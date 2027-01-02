@@ -567,6 +567,57 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
     );
   }
 
+  static const _kMadinahFullPromptKey = 'madinah_full_download_prompted_v1';
+
+  Future<void> _maybePromptMadinahFullDownload() async {
+    if (!mounted) return;
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs.getBool(_kMadinahFullPromptKey) == true) return;
+    final mushafState = ref.read(madinahMushafProvider);
+    if (mushafState.isComplete || mushafState.isBulkDownloading) return;
+
+    await prefs.setBool(_kMadinahFullPromptKey, true);
+    if (!mounted) return;
+
+    final startFull = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(
+          Icons.download_for_offline_rounded,
+          color: AppColors.emerald,
+          size: 32,
+        ),
+        title: const Text(
+          'تحميل مصحف المدينة كاملاً؟',
+          textAlign: TextAlign.center,
+        ),
+        content: const Text(
+          'يمكنك تحميل صفحات مصحف المدينة النبوية الـ 604 دفعة واحدة الآن (~35.6 م.ب فقط) للقراءة السريعة بدون إنترنت وبقابلية الاستئناف عند الانقطاع، أو التصفح فوراً صفحة بصفحة.',
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('قراءة فورية صفحة بصفحة'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            icon: const Icon(Icons.download_rounded, size: 18),
+            label: const Text('تحميل الكامل (35.6 م.ب)'),
+          ),
+        ],
+      ),
+    );
+
+    if (startFull == true && mounted) {
+      unawaited(
+        ref.read(madinahMushafProvider.notifier).startOrResumeFullDownload(),
+      );
+      unawaited(showMadinahDownloadManagerSheet(context));
+    }
+  }
+
   void _showReaderSettingsSheet(QuranDataset dataset) {
     final l10n = AppLocalizations.of(context);
     showModalBottomSheet<void>(
@@ -617,10 +668,24 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                           selected: rs.mushafEdition == MushafEdition.madinah1405,
                           accentColor: rs.themePreset.accentColor,
                           onTap: () async {
+                            final wasMadinah =
+                                rs.mushafEdition == MushafEdition.madinah1405;
                             _stopAutoScroll();
                             setState(() => _isPageZoomed = false);
                             await notifier
                                 .setMushafEdition(MushafEdition.madinah1405);
+                            if (!wasMadinah && context.mounted) {
+                              final prefs = ref.read(sharedPreferencesProvider);
+                              final alreadyPrompted =
+                                  prefs.getBool(_kMadinahFullPromptKey) == true;
+                              final st = ref.read(madinahMushafProvider);
+                              if (!alreadyPrompted &&
+                                  !st.isComplete &&
+                                  !st.isBulkDownloading) {
+                                Navigator.of(context).pop();
+                                unawaited(_maybePromptMadinahFullDownload());
+                              }
+                            }
                           },
                         ),
                       ),
@@ -951,10 +1016,19 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                             context: this.context,
                             dataset: dataset,
                             currentSurahNumber: _currentSurah,
+                            onJumpToSurah: (surahNum) {
+                              final target = dataset.surahByNumber(surahNum);
+                              _jumpToExactAyah(
+                                dataset,
+                                page: target.ayahs.first.page,
+                                surahNumber: target.number,
+                                ayahNumber: 1,
+                              );
+                            },
                           );
                         },
                         icon: const Icon(Icons.headphones_rounded, size: 18),
-                        label: const Text('القراء (٢١)'),
+                        label: const Text('القراء (٢٤)'),
                       ),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
@@ -1350,6 +1424,137 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                             ),
                           ],
                         ),
+                      ),
+
+                    // شريط تحميل مصحف المدينة كاملاً (يظهر فقط مع أشرطة الأدوات ويختفي في القراءة الخاشعة وعند الاكتمال)
+                    if (!_immersive &&
+                        rs.mushafEdition == MushafEdition.madinah1405)
+                      Consumer(
+                        builder: (context, ref, _) {
+                          final madinah = ref.watch(madinahMushafProvider);
+                          if (madinah.isComplete) {
+                            return const SizedBox.shrink();
+                          }
+                          final downloadedStr = ArabicFormatters.formatInt(
+                            madinah.downloadedCount,
+                            useArabicDigits: useArabicDigits,
+                          );
+                          final totalStr = ArabicFormatters.formatInt(
+                            604,
+                            useArabicDigits: useArabicDigits,
+                          );
+                          final pctStr = ArabicFormatters.formatInt(
+                            (madinah.progress * 100).round(),
+                            useArabicDigits: useArabicDigits,
+                          );
+                          return InkWell(
+                            onTap: () => showMadinahDownloadManagerSheet(context),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: preset.accentColor.withValues(alpha: 0.11),
+                                border: Border(
+                                  bottom: BorderSide(
+                                    color: preset.accentColor
+                                        .withValues(alpha: 0.22),
+                                  ),
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        madinah.isBulkDownloading
+                                            ? Icons.downloading_rounded
+                                            : Icons.download_for_offline_rounded,
+                                        size: 17,
+                                        color: preset.accentColor,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          madinah.isBulkDownloading
+                                              ? 'جاري تحميل مصحف المدينة: $downloadedStr / $totalStr ($pctStr%)'
+                                              : 'مصحف المدينة: محفوظ $downloadedStr / $totalStr صفحة',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11.8,
+                                            fontWeight: FontWeight.w700,
+                                            color: preset.textColor,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      TextButton.icon(
+                                        style: TextButton.styleFrom(
+                                          visualDensity: VisualDensity.compact,
+                                          tapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 2,
+                                          ),
+                                          foregroundColor: preset.accentColor,
+                                        ),
+                                        onPressed: () {
+                                          final n = ref.read(
+                                            madinahMushafProvider.notifier,
+                                          );
+                                          if (madinah.isBulkDownloading) {
+                                            n.pauseFullDownload();
+                                          } else {
+                                            unawaited(
+                                              n.startOrResumeFullDownload(),
+                                            );
+                                          }
+                                        },
+                                        icon: Icon(
+                                          madinah.isBulkDownloading
+                                              ? Icons.pause_rounded
+                                              : Icons.download_rounded,
+                                          size: 16,
+                                        ),
+                                        label: Text(
+                                          madinah.isBulkDownloading
+                                              ? 'إيقاف'
+                                              : (madinah.downloadedCount > 0
+                                                  ? 'استئناف الكل'
+                                                  : 'تحميل الكل'),
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (madinah.isBulkDownloading) ...[
+                                    const SizedBox(height: 4),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(4),
+                                      child: LinearProgressIndicator(
+                                        value: madinah.progress.clamp(0.01, 1.0),
+                                        minHeight: 4,
+                                        backgroundColor: preset.accentColor
+                                            .withValues(alpha: 0.16),
+                                        valueColor: AlwaysStoppedAnimation<Color>(
+                                          preset.accentColor,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          );
+                        },
                       ),
 
                     // عرض مصحف المدينة المتواصل أثناء التمرير التلقائي، أو الصفحات الـ 604، أو السورة المتصلة
@@ -1778,6 +1983,15 @@ class _MushafReaderScreenState extends ConsumerState<MushafReaderScreen>
                         context: context,
                         dataset: dataset,
                         currentSurahNumber: activeSurah.number,
+                        onJumpToSurah: (surahNum) {
+                          final target = dataset.surahByNumber(surahNum);
+                          _jumpToExactAyah(
+                            dataset,
+                            page: target.ayahs.first.page,
+                            surahNumber: target.number,
+                            ayahNumber: 1,
+                          );
+                        },
                       );
                     },
                     onCycleRepeat: () => unawaited(

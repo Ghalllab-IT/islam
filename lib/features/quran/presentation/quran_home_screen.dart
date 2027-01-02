@@ -6,7 +6,9 @@ import 'package:islam/core/theme/app_colors.dart';
 import 'package:islam/core/utils/arabic_formatters.dart';
 import 'package:islam/features/khatmah/presentation/khatmah_provider.dart';
 import 'package:islam/features/prayer_times/data/cities_repository.dart';
+import 'package:islam/features/quran/data/madinah_mushaf_service.dart';
 import 'package:islam/features/quran/domain/quran_models.dart';
+import 'package:islam/features/quran/presentation/madinah_mushaf_provider.dart';
 import 'package:islam/features/quran/presentation/quran_providers.dart';
 import 'package:islam/features/quran/presentation/widgets/madinah_download_manager_sheet.dart';
 import 'package:islam/features/quran/presentation/widgets/tafsir_manager_sheet.dart';
@@ -64,6 +66,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
     final lastRead = ref.watch(lastReadProvider);
     final bookmarks = ref.watch(bookmarksProvider);
     final khatmah = ref.watch(khatmahProvider);
+    final madinahState = ref.watch(madinahMushafProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -104,11 +107,12 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
         error: (err, _) => Center(child: Text('تعذّر تحميل المصحف: $err')),
         data: (dataset) {
           final isSearching = _query.trim().length >= 2;
+          final isCompactHeight = MediaQuery.sizeOf(context).height < 520;
           return Column(
             children: [
               // بطاقة متابعة القراءة السريعة + وصول سريع للختمة
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                padding: EdgeInsets.fromLTRB(16, 4, 16, isCompactHeight ? 6 : 8),
                 child: _ContinueReadingBanner(
                   lastRead: lastRead,
                   khatmahProgressPercent: khatmah?.progressPercent,
@@ -127,6 +131,25 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                   onKhatmahTap: () => context.push('/khatmah'),
                 ),
               ),
+
+              // بطاقة تحميل مصحف المدينة النبوية كاملاً (604 صفحات) — تُخفى في الوضع الأفقي الضيق وتبقى أيقونتها في الشريط العلوي
+              if (!isCompactHeight)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: _MadinahOfflineQuickCard(
+                    state: madinahState,
+                    useArabicDigits: useArabicDigits,
+                    onOpenManager: () => showMadinahDownloadManagerSheet(context),
+                    onQuickAction: () {
+                      final n = ref.read(madinahMushafProvider.notifier);
+                      if (madinahState.isBulkDownloading) {
+                        n.pauseFullDownload();
+                      } else {
+                        n.startOrResumeFullDownload();
+                      }
+                    },
+                  ),
+                ),
 
               // حقل البحث الفوري في السور والآيات
               Padding(
@@ -718,6 +741,146 @@ class _QuranSearchResults extends ConsumerWidget {
             ),
         ],
       ],
+    );
+  }
+}
+
+class _MadinahOfflineQuickCard extends StatelessWidget {
+  const _MadinahOfflineQuickCard({
+    required this.state,
+    required this.useArabicDigits,
+    required this.onOpenManager,
+    required this.onQuickAction,
+  });
+
+  final MadinahMushafState state;
+  final bool useArabicDigits;
+  final VoidCallback onOpenManager;
+  final VoidCallback onQuickAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.emeraldLight : AppColors.emerald;
+    final muted = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.lightTextSecondary;
+
+    final downloadedStr = ArabicFormatters.formatInt(
+      state.downloadedCount,
+      useArabicDigits: useArabicDigits,
+    );
+    final totalStr = ArabicFormatters.formatInt(
+      MadinahMushafService.totalPages,
+      useArabicDigits: useArabicDigits,
+    );
+    final pctStr = ArabicFormatters.formatInt(
+      (state.progress * 100).round(),
+      useArabicDigits: useArabicDigits,
+    );
+
+    return Material(
+      color: primary.withValues(alpha: isDark ? 0.13 : 0.06),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onOpenManager,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: primary.withValues(alpha: 0.22)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: primary.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      state.isComplete
+                          ? Icons.offline_pin_rounded
+                          : (state.isBulkDownloading
+                              ? Icons.downloading_rounded
+                              : Icons.download_for_offline_rounded),
+                      color: primary,
+                      size: 19,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          state.isComplete
+                              ? 'مصحف المدينة محفوظ بالكامل'
+                              : 'تحميل مصحف المدينة كاملاً (604 صفحات)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          state.isComplete
+                              ? 'جاهز بدون إنترنت • ${state.diskSizeLabel} • اضغط للإدارة'
+                              : state.isBulkDownloading
+                                  ? 'جاري التحميل: $downloadedStr / $totalStr ($pctStr%)'
+                                  : 'محفوظ $downloadedStr / $totalStr صفحة • الحجم الكامل ~35.6 م.ب',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.2, color: muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  if (!state.isComplete)
+                    FilledButton.tonal(
+                      style: FilledButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        minimumSize: const Size(0, 34),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                      onPressed: onQuickAction,
+                      child: Text(
+                        state.isBulkDownloading
+                            ? 'إيقاف'
+                            : (state.downloadedCount > 0 ? 'استئناف' : 'تحميل الكل'),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    )
+                  else
+                    Icon(Icons.chevron_right_rounded, color: primary, size: 20),
+                ],
+              ),
+              if (state.isBulkDownloading) ...[
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: state.progress.clamp(0.01, 1.0),
+                    minHeight: 5,
+                    backgroundColor: primary.withValues(alpha: 0.14),
+                    valueColor: AlwaysStoppedAnimation<Color>(primary),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -2,7 +2,7 @@ name: islam
 description: "تطبيق إسلام — أوقات الصلاة، الأذان، المصحف الشريف، الختمة، والتقويم الهجري بدون إنترنت."
 publish_to: 'none'
 
-version: 1.5.2+21
+version: 1.5.3+22
 
 environment:
   sdk: ^3.12.0

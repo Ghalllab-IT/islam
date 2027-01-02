@@ -108,9 +108,9 @@ void main() {
     });
   });
 
-  group('v1.3 21 Quran Reciters & Library Downloads', () {
-    test('includes 21 reciters with Islam Sobhi (109) and Al-Luhaidan (114)', () {
-      expect(QuranReciter.catalog.length, 21);
+  group('v1.3 Quran Reciters & Library Downloads', () {
+    test('includes 24 reciters with Islam Sobhi (109) and Al-Luhaidan (114)', () {
+      expect(QuranReciter.catalog.length, 24);
 
       final sobhi = QuranReciter.byId('islam_sobhi');
       expect(sobhi.mode, ReciterAudioMode.fullSurah);

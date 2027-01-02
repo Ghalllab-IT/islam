@@ -17,8 +17,11 @@ import 'package:islam/features/prayer_times/domain/prayer_models.dart';
 import 'package:islam/features/prayer_times/presentation/prayer_times_provider.dart';
 import 'package:islam/features/prayer_times/presentation/widgets/calculation_method_picker_sheet.dart';
 import 'package:islam/features/prayer_times/presentation/widgets/city_picker_sheet.dart';
+import 'package:islam/features/quran/data/madinah_mushaf_service.dart';
 import 'package:islam/features/quran/domain/quran_models.dart';
+import 'package:islam/features/quran/presentation/madinah_mushaf_provider.dart';
 import 'package:islam/features/quran/presentation/quran_providers.dart';
+import 'package:islam/features/quran/presentation/widgets/madinah_download_manager_sheet.dart';
 import 'package:islam/l10n/app_localizations.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
@@ -1124,6 +1127,56 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                   onTap: () =>
                       _openExternalUrl(context, AppBranding.privacyPolicyUrl),
+                ),
+                const Divider(),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final madinah = ref.watch(madinahMushafProvider);
+                    final downloadedStr = ArabicFormatters.formatInt(
+                      madinah.downloadedCount,
+                      useArabicDigits: settings.useArabicDigits,
+                    );
+                    final totalStr = ArabicFormatters.formatInt(
+                      MadinahMushafService.totalPages,
+                      useArabicDigits: settings.useArabicDigits,
+                    );
+                    final subtitle = madinah.isComplete
+                        ? 'مكتمل بدون إنترنت ($totalStr/$totalStr صفحة • ${madinah.diskSizeLabel})'
+                        : madinah.isBulkDownloading
+                            ? 'جارٍ التحميل: $downloadedStr / $totalStr صفحة (${(madinah.progress * 100).round()}%)'
+                            : 'محفوظ $downloadedStr / $totalStr صفحة — اضغط لتحميل المصحف كاملاً';
+                    return ListTile(
+                      leading: Icon(
+                        madinah.isComplete
+                            ? Icons.offline_pin_rounded
+                            : Icons.download_for_offline_outlined,
+                        color: primary,
+                      ),
+                      title: const Text(
+                        'مصحف المدينة النبوية (تحميل كامل)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.8,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+                      trailing: madinah.isBulkDownloading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.chevron_right_rounded),
+                      onTap: () => showMadinahDownloadManagerSheet(context),
+                    );
+                  },
                 ),
                 const Divider(),
                 Consumer(

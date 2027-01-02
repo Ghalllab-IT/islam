@@ -11,6 +11,7 @@ import 'package:islam/features/quran/domain/gharib_entry.dart';
 import 'package:islam/features/quran/domain/quran_models.dart';
 import 'package:islam/features/quran/domain/quran_reciter.dart';
 import 'package:islam/features/quran/presentation/quran_audio_provider.dart';
+import 'package:islam/features/quran/presentation/widgets/reciter_manager_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -229,6 +230,114 @@ void main() {
         dismissedBannerIds: {'ann_1'},
       );
       expect(state.visibleHomeAnnouncement?.id, 'ann_2');
+    });
+  });
+
+  group('v1.5.3 New Reciters (Al-Faqih, Al-Jalil, Al-Suhaim) & Grouped Picker', () {
+    test('catalog has 24 reciters with exact verified URLs and 18 complete surahs for Al-Suhaim', () {
+      expect(QuranReciter.catalog.length, 24);
+
+      final faqih = QuranReciter.byId('muhammad_faqih');
+      expect(faqih.nameAr, 'محمد الفقيه');
+      expect(faqih.mode, ReciterAudioMode.fullSurah);
+      expect(faqih.availableSurahCount, 114);
+      expect(
+        faqih.remoteUrlFor(1, 1),
+        'https://cdn.mp3quran.net/audio/muhammad-faqih/r1/001.mp3',
+      );
+
+      final jalil = QuranReciter.byId('khalid_jalil');
+      expect(jalil.nameAr, 'خالد الجليل');
+      expect(jalil.mode, ReciterAudioMode.fullSurah);
+      expect(jalil.availableSurahCount, 114);
+      expect(
+        jalil.remoteUrlFor(114, 1),
+        'https://cdn.mp3quran.net/audio/khalid-jalil/r1/114.mp3',
+      );
+
+      final suhaim = QuranReciter.byId('abdulaziz_suhaim');
+      expect(suhaim.nameAr, 'عبدالعزيز سحيم');
+      expect(suhaim.mode, ReciterAudioMode.fullSurah);
+      expect(suhaim.availableSurahCount, 18);
+      expect(
+        suhaim.availableSurahNumbers,
+        const [1, 18, 19, 31, 49, 50, 51, 55, 56, 66, 67, 72, 75, 76, 87, 89, 100, 112],
+      );
+      expect(suhaim.supportsSurah(18), isTrue);
+      expect(suhaim.supportsSurah(2), isFalse);
+      expect(suhaim.searchAliases, contains('السحيم'));
+      expect(
+        suhaim.remoteUrlFor(18, 1),
+        'https://media.way2quran.com/abdul-aziz-shym/warsh-an-nafi/018.mp3',
+      );
+    });
+
+    testWidgets('ReciterManagerSheet groups sections, matches السحيم alias, and lists 18 surahs', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final dataset = await QuranRepository().loadQuran();
+
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Scaffold(
+                body: Builder(
+                  builder: (ctx) => Center(
+                    child: ElevatedButton(
+                      onPressed: () => showReciterManagerSheet(
+                        context: ctx,
+                        dataset: dataset,
+                        currentSurahNumber: 2,
+                      ),
+                      child: const Text('open'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('قراء القرآن الكريم'), findsOneWidget);
+      expect(find.textContaining('تلاوة سورة كاملة'), findsOneWidget);
+      expect(find.text('محمد الفقيه'), findsOneWidget);
+      expect(find.text('خالد الجليل'), findsOneWidget);
+
+      // البحث بـ «السحيم» يجد «عبدالعزيز سحيم» عبر searchAliases
+      await tester.enterText(find.byType(TextField), 'السحيم');
+      await tester.pumpAndSettle();
+      expect(find.text('عبدالعزيز سحيم'), findsOneWidget);
+      expect(find.text('محمد الفقيه'), findsNothing);
+
+      // اختيار عبدالعزيز سحيم يُظهر زر «السور المتاحة (18)»
+      await tester.tap(find.text('عبدالعزيز سحيم'));
+      await tester.pumpAndSettle();
+      final availBtn = find.text('السور المتاحة (18)');
+      expect(availBtn, findsOneWidget);
+
+      // فتح قائمة السور الـ 18 المتاحة
+      await tester.ensureVisible(availBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(availBtn);
+      await tester.pumpAndSettle();
+      expect(find.text('سورة الفاتحة'), findsOneWidget);
+      expect(find.text('سورة الكهف'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

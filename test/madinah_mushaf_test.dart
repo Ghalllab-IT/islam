@@ -174,9 +174,14 @@ void main() {
 
       await tester.tap(find.text('مصحف المدينة'));
       await tester.pumpAndSettle();
-      Navigator.of(tester.element(find.text('إعدادات قراءة المصحف'))).pop();
+
+      // في أول تبديل لمصحف المدينة تظهر نافذة اختيار التحميل الكامل أو القراءة صفحة بصفحة
+      expect(find.text('تحميل مصحف المدينة كاملاً؟'), findsOneWidget);
+      await tester.tap(find.text('قراءة فورية صفحة بصفحة'));
       await tester.pumpAndSettle();
 
+      // يظهر الشريط المدمج لتحميل المصحف كاملاً مع أشرطة الأدوات
+      expect(find.textContaining('مصحف المدينة: محفوظ'), findsOneWidget);
       expect(find.byType(MadinahPaperPageView), findsOneWidget);
       expect(find.text('الجزء الأول، ثلاثة أرباع الحزب ٢'), findsOneWidget);
       expect(find.text('١٩'), findsOneWidget);

@@ -6,7 +6,7 @@ enum ReciterAudioMode {
   fullSurah,
 }
 
-/// بيانات قارئ من قراء القرآن الكريم الـ ٢١ المتاحين للبث والتحميل حسب الطلب
+/// بيانات قارئ من قراء القرآن الكريم الـ ٢٤ المتاحين للبث والتحميل حسب الطلب
 class QuranReciter {
   const QuranReciter({
     required this.id,
@@ -15,6 +15,7 @@ class QuranReciter {
     required this.mode,
     required this.baseUrl,
     this.unavailableSurahs = const {},
+    this.searchAliases = const [],
   });
 
   final String id;
@@ -23,11 +24,18 @@ class QuranReciter {
   final ReciterAudioMode mode;
   final String baseUrl;
   final Set<int> unavailableSurahs;
+  final List<String> searchAliases;
 
   bool supportsSurah(int surahNumber) =>
       !unavailableSurahs.contains(surahNumber);
 
   int get availableSurahCount => 114 - unavailableSurahs.length;
+
+  /// قائمة أرقام السور المتاحة مرتّبة (1..114) لهذا القارئ
+  List<int> get availableSurahNumbers => [
+        for (int s = 1; s <= 114; s++)
+          if (!unavailableSurahs.contains(s)) s,
+      ];
 
   /// رابط ملف MP3 البعيد (آية بآية أو سورة كاملة)
   String remoteUrlFor(int surahNumber, int ayahNumber) {
@@ -50,6 +58,23 @@ class QuranReciter {
   }
 
   static const String _ea = 'https://everyayah.com/data/';
+
+  /// السور غير المسجّلة كاملةً للشيخ عبدالعزيز سحيم (المتوفّر 18 سورة كاملة برواية ورش:
+  /// 1، 18، 19، 31، 49، 50، 51، 55، 56، 66، 67، 72، 75، 76، 87، 89، 100، 112)
+  static const Set<int> _suhaimUnavailableSurahs = {
+    2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
+    20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+    32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48,
+    52, 53, 54,
+    57, 58, 59, 60, 61, 62, 63, 64, 65,
+    68, 69, 70, 71,
+    73, 74,
+    77, 78, 79, 80, 81, 82, 83, 84, 85, 86,
+    88,
+    90, 91, 92, 93, 94, 95, 96, 97, 98, 99,
+    101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111,
+    113, 114,
+  };
 
   static const List<QuranReciter> catalog = [
     // ١٩ قارئاً بنظام آية بآية (تظليل الآية + تقليب تلقائي + تكرار للحفظ)
@@ -187,7 +212,38 @@ class QuranReciter {
       baseUrl: '${_ea}Ayman_Sowaid_64kbps/',
     ),
 
-    // قارئان بنظام السور الكاملة (تحميل واستماع كامل بدون إنترنت)
+    // ٥ قراء بنظام السور الكاملة (تحميل واستماع كامل بدون إنترنت)
+    QuranReciter(
+      id: 'muhammad_faqih',
+      nameAr: 'محمد الفقيه',
+      styleAr: 'مرتّل • سورة كاملة (١١٤ سورة)',
+      mode: ReciterAudioMode.fullSurah,
+      baseUrl: 'https://cdn.mp3quran.net/audio/muhammad-faqih/r1/',
+      searchAliases: ['محمد الفقيه الصنعاني', 'الفقيه'],
+    ),
+    QuranReciter(
+      id: 'khalid_jalil',
+      nameAr: 'خالد الجليل',
+      styleAr: 'مرتّل • سورة كاملة (١١٤ سورة)',
+      mode: ReciterAudioMode.fullSurah,
+      baseUrl: 'https://cdn.mp3quran.net/audio/khalid-jalil/r1/',
+      searchAliases: ['خالد بن فهد الجليل', 'الجليل'],
+    ),
+    QuranReciter(
+      id: 'abdulaziz_suhaim',
+      nameAr: 'عبدالعزيز سحيم',
+      styleAr: 'ورش عن نافع • سورة كاملة (١٨ سورة)',
+      mode: ReciterAudioMode.fullSurah,
+      baseUrl: 'https://media.way2quran.com/abdul-aziz-shym/warsh-an-nafi/',
+      unavailableSurahs: _suhaimUnavailableSurahs,
+      searchAliases: [
+        'عبدالعزيز السحيم',
+        'عبد العزيز السحيم',
+        'عبد العزيز سحيم',
+        'السحيم',
+        'سحيم',
+      ],
+    ),
     QuranReciter(
       id: 'muhammad_luhaidan',
       nameAr: 'محمد اللحيدان',
